@@ -160,7 +160,7 @@ enum OpenCodeTileLookupSeam {
 /// account's shared database restarts the running turns of the other tiles and takes over their suspended
 /// sessions ("server restarted", "Command cancelled", SENDER_FOREIGN). A new OpenCode start therefore lands
 /// only on an account without an open tile whose service runs. The reason is data integrity alone, not a
-/// quota: nothing is counted, and a free second account takes the start. Whether a worker goes to light-host or
+/// quota: nothing is counted, and a free second account takes the start. Whether a worker goes to lightHost or
 /// Inhouse is decided only at its launch, after this choice, so tiles count per account on every host.
 enum OpenCodeServicePerAccount {
     /// One OpenCode tile as the rule reads it.

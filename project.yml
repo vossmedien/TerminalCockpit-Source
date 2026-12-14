@@ -111,7 +111,7 @@ targets:
           mkdir -p "$helper_directory"
           ditto "$BUILT_PRODUCTS_DIR/TerminalCockpitMemoryServer" "$helper_directory/TerminalCockpitMemoryServer"
           ditto "$BUILT_PRODUCTS_DIR/TerminalCockpitPTYHost" "$helper_directory/TerminalCockpitPTYHost"
-          # Remote sites on macOS 15 (light-host, ADR 0063) get this copy; this Mac runs the one above.
+          # Remote sites on macOS 15 (lightHost, ADR 0063) get this copy; this Mac runs the one above.
           "$SRCROOT/Scripts/build-legacy-pty-host.sh" "$SRCROOT" \
             "$helper_directory/TerminalCockpitPTYHost-macOS15" $ARCHS
         basedOnDependencyAnalysis: false

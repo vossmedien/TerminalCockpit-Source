@@ -7,7 +7,7 @@ import RemoteSessionHostAdapter
 import TerminalAPI
 import TerminalSwiftTermAdapter
 
-/// Claude workers on Inhouse or light-host (ADR 0063; light-host in `CockpitRemoteHost+light-host`). A new worker of
+/// Claude workers on Inhouse or lightHost (ADR 0063; lightHost in `CockpitRemoteHost+lightHost`). A new worker of
 /// an enabled project may start on a site whose setting is on; a tile recorded on a site always
 /// reattaches there and never starts a second process on this Mac. Everything else launches as before.
 enum CockpitRemoteWorkers {

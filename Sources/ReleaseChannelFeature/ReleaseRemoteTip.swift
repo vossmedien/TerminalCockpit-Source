@@ -3,9 +3,9 @@ import ProjectFeature
 
 /// What the return path from a remote site knows about a branch the release channel could not verify.
 public struct RemoteTipHint: Sendable, Equatable {
-    /// The site holding the branch, such as `inhouse` or `light-host`.
+    /// The site holding the branch, such as `inhouse` or `lightHost`.
     public let site: String
-    /// Why the branch is not here, such as „Branch liegt nur auf light-host“ or „Rückweg divergiert“.
+    /// Why the branch is not here, such as „Branch liegt nur auf lightHost“ or „Rückweg divergiert“.
     public let reason: String
 
     public init(site: String, reason: String) {

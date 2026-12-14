@@ -24,7 +24,7 @@ final class CockpitHostLoads {
         refreshing = true
         lastRequest = now
         let enabled = RemoteSessionService.all.filter { service in
-            service.site.name == RemoteHostSite.light-host().name
+            service.site.name == RemoteHostSite.lightHost().name
                 ? CockpitRemoteWorkers.isMac99Enabled : CockpitRemoteWorkers.isEnabled
         }.map(\.site)
         Task {

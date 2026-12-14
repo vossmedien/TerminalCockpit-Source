@@ -7,7 +7,7 @@ import TerminalAPI
 extension OpenCodeSessionSupport {
     /// Builds one launch from the account's state: an existing account creates and provisions its
     /// home, a removed account may only use a home that already exists (review 3, D5). A tile on
-    /// another Mac gets that Mac's launch and lookups (`CockpitRemoteHost+light-hostOpenCode`).
+    /// another Mac gets that Mac's launch and lookups (`CockpitRemoteHost+lightHostOpenCode`).
     static func preparedConfiguration(
         _ mode: OpenCodeLaunchMode, directory: URL, model: String?, tileID: SessionID?,
         environment: [String: String], writesServiceDigest: Bool, home homeOverride: URL?,

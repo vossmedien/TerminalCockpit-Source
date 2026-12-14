@@ -4,17 +4,17 @@ import PerformanceSupport
 import RemoteSessionHostAdapter
 import TerminalAPI
 
-/// light-host as the second site of the remote session host (ADR 0063, delegation 3d7927fd): light workers
-/// (mechanical work or a Haiku model) may run on light-host, Inhouse or this Mac; other workers, routine work
+/// lightHost as the second site of the remote session host (ADR 0063, delegation 3d7927fd): light workers
+/// (mechanical work or a Haiku model) may run on lightHost, Inhouse or this Mac; other workers, routine work
 /// with build included, only on Inhouse or this Mac. Which one comes first is the measured load
 /// (delegation 8a026ada, `RemoteSiteRanking`): this Mac counts like a site, hosts under 80 % first.
 /// A site that is busy or unreachable passes the worker on, and with no site left it starts on this Mac
 /// as before. A delegation's `placement: local` skips every site.
 extension CockpitRemoteWorkers {
-    nonisolated static let light-hostEnabledKey = "cockpit.remote.light-host.workers"
+    nonisolated static let lightHostEnabledKey = "cockpit.remote.lightHost.workers"
 
     static var isMac99Enabled: Bool {
-        UserDefaults.cockpit.bool(forKey: light-hostEnabledKey)
+        UserDefaults.cockpit.bool(forKey: lightHostEnabledKey)
     }
 
     /// The sites a new worker tries, in order; empty keeps it here.
@@ -25,11 +25,11 @@ extension CockpitRemoteWorkers {
     ) -> [RemoteSessionService] {
         let effective = mergedRequirements(requirements, workingDirectory: workingDirectory)
         if light, isMac99Enabled, !local,
-           let reason = RemoteHostSite.light-host().refusalReason(for: effective) {
-            logger.notice("light-host skipped: \(reason, privacy: .public)")
+           let reason = RemoteHostSite.lightHost().refusalReason(for: effective) {
+            logger.notice("lightHost skipped: \(reason, privacy: .public)")
         }
         return siteNames(
-            light: light, light-host: isMac99Enabled, inhouse: isEnabled, local: local,
+            light: light, lightHost: isMac99Enabled, inhouse: isEnabled, local: local,
             requirements: effective, sites: allSites.map(\.site),
         ).compactMap { name in
             allSites.first { $0.site.name == name }
@@ -39,14 +39,14 @@ extension CockpitRemoteWorkers {
     /// `local` (the delegator asked for this Mac) allows no site at all, whatever the switches say.
     /// Sites that cannot satisfy `requirements` (pushable remote or build tools, TC#205) are excluded.
     nonisolated static func siteNames(
-        light: Bool, light-host: Bool, inhouse: Bool, local: Bool = false,
+        light: Bool, lightHost: Bool, inhouse: Bool, local: Bool = false,
         requirements: RemoteTaskRequirements = .none,
-        sites: [RemoteHostSite] = [.light-host(), .inhouse()],
+        sites: [RemoteHostSite] = [.lightHost(), .inhouse()],
     ) -> [String] {
         guard !local else { return [] }
         var names: [String] = []
-        if light, light-host {
-            names.append(RemoteHostSite.light-host().name)
+        if light, lightHost {
+            names.append(RemoteHostSite.lightHost().name)
         }
         if inhouse {
             names.append(RemoteHostSite.inhouse().name)
@@ -76,7 +76,7 @@ extension CockpitRemoteWorkers {
         placesWorker: Bool, resumes: Bool, requiresLocal: Bool,
     ) -> Bool {
         let request = placementRequest(
-            placesWorker: placesWorker, resumes: resumes, sites: [RemoteSessionService.light-host],
+            placesWorker: placesWorker, resumes: resumes, sites: [RemoteSessionService.lightHost],
             worker: true, projectAllowed: true, requiresLocal: requiresLocal,
         )
         return RemotePlacementPolicy().candidate(request) == .remote

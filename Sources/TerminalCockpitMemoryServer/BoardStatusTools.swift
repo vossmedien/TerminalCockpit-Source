@@ -3,7 +3,7 @@ import Foundation
 import SessionInsightFeature
 
 /// TC#208: `cockpit_board_set` lets a session set the board status of an issue in its own project's repository
-/// without `gh` on its host (Inhouse answered 401, light-host has none). The helper runs on this Mac for remote workers
+/// without `gh` on its host (Inhouse answered 401, lightHost has none). The helper runs on this Mac for remote workers
 /// too (ADR 0063 §5), checks only the form and the calling tile, and writes the request beside the inbox. The app
 /// (`Sources/AppShell/CockpitBoardStatusRequests.swift`) re-checks session, project and repository, applies the
 /// board rules and writes with its own adapter; the helper waits briefly and returns the app's outcome.

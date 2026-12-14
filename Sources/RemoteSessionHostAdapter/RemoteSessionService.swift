@@ -36,8 +36,8 @@ public final class RemoteSessionService: @unchecked Sendable {
     }
 
     public static let inhouse = RemoteSessionService(site: .inhouse(), registry: .standard)
-    public static let light-host = RemoteSessionService(site: .light-host(), registry: .standard)
-    public static let all = [inhouse, light-host]
+    public static let lightHost = RemoteSessionService(site: .lightHost(), registry: .standard)
+    public static let all = [inhouse, lightHost]
 
     /// The service of the site a tile is recorded on. A record of a site this build does not know
     /// throws: the tile then starts nowhere rather than on the wrong Mac.

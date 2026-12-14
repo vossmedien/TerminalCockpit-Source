@@ -43,7 +43,7 @@ public struct RemoteHostProbe: Sendable {
     }
 
     /// What every worker calls (its board and its pull requests): a host without one takes no worker (TC#256,
-    /// 8753CFAA asked the user on light-host for want of both). Name and probe key.
+    /// 8753CFAA asked the user on lightHost for want of both). Name and probe key.
     static let requiredTools = [("gh", "gh"), ("board-ticket", "board_ticket")]
 
     /// `$1` host folder, `$2` helper, `$3` Claude configuration folder or OpenCode home, `$4` runtime.

@@ -12,7 +12,7 @@ import Foundation
 /// runs in that project's folder, so its report and `LEAD` lines reach that project's lead
 /// (board-intake-71eda5fc4c38668d reached the Cockpit's lead with BetterIPTV#390). It stays on this Mac and
 /// writes no board status: it reports one exit per issue and the Cockpit writes the status with its own
-/// adapter (`exits`, BetterIPTV#390: `gh` on Inhouse/light-host lacks the project scope or is invalid).
+/// adapter (`exits`, BetterIPTV#390: `gh` on Inhouse/lightHost lacks the project scope or is invalid).
 enum CockpitBoardIntakeRun {
     /// The declared identity of the receipt; it grants nothing (`ExternalDelegationReceipt`).
     static let agentID = "board-intake"

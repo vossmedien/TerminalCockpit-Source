@@ -2,7 +2,7 @@ import Foundation
 import TerminalAPI
 
 /// One other Mac that runs session processes for this app (ADR 0063). Both Macs use the same uid and
-/// the same home path (on light-host a link to its own user's home), so a path written on this Mac names
+/// the same home path (on lightHost a link to its own user's home), so a path written on this Mac names
 /// the same place there; that is what keeps worktree, transcript and configuration paths identical.
 public struct RemoteHostSite: Equatable, Sendable {
     /// Short name for the tile and logs.
@@ -25,7 +25,7 @@ public struct RemoteHostSite: Equatable, Sendable {
     public let helperName: String
     /// The other Mac is the build host itself: `inhouse-run` and `build-run` run their step in place there.
     public let runsBuildsItself: Bool
-    /// Whether this site has full Xcode / Apple / Swift build capability (Inhouse only, never light-host).
+    /// Whether this site has full Xcode / Apple / Swift build capability (Inhouse only, never lightHost).
     public let supportsAppleBuilds: Bool
     /// Whether this site has a pushable Git remote (`origin`) and credentials for GitHub pushes (TC#205).
     /// `RemoteWorkspaceSync` keeps the GitHub remote and tokens on this Mac, so false until provisioned.
@@ -82,14 +82,14 @@ public struct RemoteHostSite: Equatable, Sendable {
         )
     }
 
-    /// light-host: the user's Intel MacBook for light workers (no Xcode, Computer Use or Chromium there).
-    /// Its user is `christianvoss`; `light-host-remote-host-setup` links this Mac's home path to that
+    /// lightHost: the user's Intel MacBook for light workers (no Xcode, Computer Use or Chromium there).
+    /// Its user is `christianvoss`; `lightHost-remote-host-setup` links this Mac's home path to that
     /// user's home and adds the data volume, so every path stays the same (delegation 3d7927fd).
-    public static func light-host(home: String = NSHomeDirectory()) -> Self {
+    public static func lightHost(home: String = NSHomeDirectory()) -> Self {
         let support = home + "/Library/Application Support"
         return Self(
-            name: "light-host", destination: "light-host",
-            localDirectory: support + "/Terminal Cockpit/Remote/light-host",
+            name: "lightHost", destination: "lightHost",
+            localDirectory: support + "/Terminal Cockpit/Remote/lightHost",
             remoteDirectory: support + "/Terminal Cockpit Remote",
             repositoryDirectory: home + "/inhouse/agents/repos",
             launchAgentLabel: "de.exampleorg.terminalcockpit.remotehost",
