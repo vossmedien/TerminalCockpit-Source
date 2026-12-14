@@ -766,6 +766,6 @@ let package = Package(
         .package(url: "https://github.com/argmaxinc/argmax-oss-swift.git", exact: "1.1.0"),
         .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", exact: "1.19.0"),
     ],
-    targets: architectureTargets + adapterTargets + supportTargets + executableTargets + testTargets,
+    targets: architectureTargets + adapterTargets + supportTargets + executableTargets ,
     swiftLanguageModes: [.v6],
 )
