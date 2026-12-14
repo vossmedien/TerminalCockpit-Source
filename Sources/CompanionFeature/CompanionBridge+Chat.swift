@@ -1,0 +1,29 @@
+import CompanionAPI
+import Foundation
+
+public extension CompanionBridge {
+    nonisolated static let mirroredChat = 50
+    /// Visible Cockpit notices ("Dateiansprüche von Worker … freigegeben") the iPhone keeps.
+    nonisolated static let mirroredNotices = 20
+
+    nonisolated static func mirroredChat(_ chat: [CompanionChatMessage]) -> [CompanionChatMessage] {
+        let channels = Dictionary(grouping: chat) { message -> String in
+            // A worker report the Mac awaits an acknowledgement for stays, as on the Mac and the iPhone.
+            if message.workerReportAwaitingAcknowledgement == true {
+                return "awaiting"
+            }
+            if let project = message.targetBinding?.projectID ?? message.projectRequest?.projectID {
+                return "project:" + project.uuidString
+            }
+            // An answer names its request; a coordinator line without one is a Cockpit notice, and
+            // agents' traffic does not evict the user's words either, as on the iPhone.
+            return message.isInformational || (message.role == .coordinator && message.inReplyTo == nil)
+                ? "notice" : "conversation"
+        }
+        return channels.flatMap { channel, messages in
+            let ordered = messages.sorted { $0.createdAt < $1.createdAt }
+            return channel == "awaiting" ? ordered[...]
+                : ordered.suffix(channel == "notice" ? mirroredNotices : mirroredChat)
+        }.sorted { $0.createdAt < $1.createdAt }
+    }
+}

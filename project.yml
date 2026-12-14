@@ -1,0 +1,174 @@
+name: TerminalCockpit
+options:
+  bundleIdPrefix: de.exampleorg
+  developmentLanguage: de
+  deploymentTarget:
+    macOS: "26.0"
+  xcodeVersion: "27.1"
+  createIntermediateGroups: true
+configs:
+  Debug: debug
+  Test: debug
+  Release: release
+configFiles:
+  Debug: Configurations/Debug.xcconfig
+  Test: Configurations/Test.xcconfig
+  Release: Configurations/Release.xcconfig
+packages:
+  TerminalCockpitKit:
+    path: .
+targets:
+  TerminalCockpit:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+    dependencies:
+      - package: TerminalCockpitKit
+        product: AppShell
+      - package: TerminalCockpitKit
+        product: CockpitInboxFeature
+      - package: TerminalCockpitKit
+        product: SessionInsightFeature
+      - package: TerminalCockpitKit
+        product: ReleaseChannelFeature
+      - package: TerminalCockpitKit
+        product: AccountFeature
+      - package: TerminalCockpitKit
+        product: AccountRuntimeAdapter
+      - package: TerminalCockpitKit
+        product: CodexAPI
+      - package: TerminalCockpitKit
+        product: CodexAppServerAdapter
+      - package: TerminalCockpitKit
+        product: CodexLaunchAdapter
+      - package: TerminalCockpitKit
+        product: CodexRuntime
+      - package: TerminalCockpitKit
+        product: CoreDomain
+      - package: TerminalCockpitKit
+        product: Diagnostics
+      - package: TerminalCockpitKit
+        product: GitWorkspaceAdapter
+      - package: TerminalCockpitKit
+        product: MacIntegration
+      - package: TerminalCockpitKit
+        product: InstructionFeature
+      - package: TerminalCockpitKit
+        product: MemoryFeature
+      - package: TerminalCockpitKit
+        product: ModelFeature
+      - package: TerminalCockpitKit
+        product: OrchestrationFeature
+      - package: TerminalCockpitKit
+        product: OrchestrationRuntimeAdapter
+      - package: TerminalCockpitKit
+        product: PersistenceAPI
+      - package: TerminalCockpitKit
+        product: SQLitePersistenceAdapter
+      - package: TerminalCockpitKit
+        product: SessionFeature
+      - package: TerminalCockpitKit
+        product: TerminalAPI
+      - package: TerminalCockpitKit
+        product: TerminalHostRuntimeAdapter
+      - package: TerminalCockpitKit
+        product: TerminalSwiftTermAdapter
+      - package: TerminalCockpitKit
+        product: UsageFeature
+      - package: TerminalCockpitKit
+        product: VoiceInputFeature
+      - package: TerminalCockpitKit
+        product: VoiceInputSpeechAdapter
+      - package: TerminalCockpitKit
+        product: JevDecisionAdapter
+      - target: TerminalCockpitMemoryServer
+        embed: false
+      - target: TerminalCockpitPTYHost
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.exampleorg.TerminalCockpit
+        PRODUCT_NAME: Terminal Cockpit
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_KEY_CFBundleDisplayName: Terminal Cockpit
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_NSHumanReadableCopyright: Copyright 2026 VOSS MEDIEN
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Terminal Cockpit verwendet das Mikrofon im sichtbaren Diktat oder Gespräch. Diktat läuft lokal; nur bei hinterlegtem Soniox-Schlüssel wird Audio an Soniox übertragen. Im Gespräch wird Audio an OpenAI übertragen.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Terminal Cockpit wandelt dein Diktat auf diesem Mac in Text um; nur bei hinterlegtem Soniox-Schlüssel erfolgt die Erkennung über Soniox.
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: Terminal Cockpit liest auf deinen Auftrag Konten, Postfächer und ausgewählte Nachrichten aus dem gewählten Mailprogramm, um Projektaufträge vorzubereiten.
+        MARKETING_VERSION: 0.9.0
+        CURRENT_PROJECT_VERSION: 911
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SUPPORTS_MACCATALYST: false
+        CODE_SIGN_ENTITLEMENTS: Configurations/Release.entitlements
+    postBuildScripts:
+      - name: Embed Memory Helper
+        script: |
+          set -e
+          helper_directory="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
+          mkdir -p "$helper_directory"
+          ditto "$BUILT_PRODUCTS_DIR/TerminalCockpitMemoryServer" "$helper_directory/TerminalCockpitMemoryServer"
+          ditto "$BUILT_PRODUCTS_DIR/TerminalCockpitPTYHost" "$helper_directory/TerminalCockpitPTYHost"
+          # Remote sites on macOS 15 (lightHost, ADR 0063) get this copy; this Mac runs the one above.
+          "$SRCROOT/Scripts/build-legacy-pty-host.sh" "$SRCROOT" \
+            "$helper_directory/TerminalCockpitPTYHost-macOS15" $ARCHS
+        basedOnDependencyAnalysis: false
+  TerminalCockpitMemoryServer:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/TerminalCockpitMemoryServer
+        excludes:
+          - CONTEXT.md
+    dependencies:
+      - package: TerminalCockpitKit
+        product: CoreDomain
+      - package: TerminalCockpitKit
+        product: GitWorkspaceAdapter
+      - package: TerminalCockpitKit
+        product: MemoryFeature
+      - package: TerminalCockpitKit
+        product: PersistenceAPI
+      - package: TerminalCockpitKit
+        product: ProjectFeature
+      - package: TerminalCockpitKit
+        product: SQLitePersistenceAdapter
+      - package: TerminalCockpitKit
+        product: CockpitInboxFeature
+      - package: TerminalCockpitKit
+        product: SessionInsightFeature
+      - package: TerminalCockpitKit
+        product: ReleaseChannelFeature
+    settings:
+      base:
+        PRODUCT_NAME: TerminalCockpitMemoryServer
+        SKIP_INSTALL: true
+        INFOPLIST_FILE: Configurations/TerminalCockpitMemoryServer-Info.plist
+        CREATE_INFOPLIST_SECTION_IN_BINARY: true
+  TerminalCockpitPTYHost:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/TerminalCockpitPTYHost
+    dependencies:
+      - package: TerminalCockpitKit
+        product: TerminalHostProtocol
+      - package: TerminalCockpitKit
+        product: PerformanceSupport
+    settings:
+      base:
+        PRODUCT_NAME: TerminalCockpitPTYHost
+        SKIP_INSTALL: true
+schemes:
+  TerminalCockpit:
+    build:
+      targets:
+        TerminalCockpit: all
+    run:
+      config: Debug
+    test:
+      config: Test
+    archive:
+      config: Release

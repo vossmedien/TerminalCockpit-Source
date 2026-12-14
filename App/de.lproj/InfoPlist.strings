@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Terminal Cockpit verwendet das Mikrofon nur während eines sichtbaren Diktats.";
+"NSSpeechRecognitionUsageDescription" = "Terminal Cockpit wandelt dein Diktat ausschließlich auf diesem Mac in Text um.";

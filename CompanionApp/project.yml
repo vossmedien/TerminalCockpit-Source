@@ -1,0 +1,122 @@
+name: CompanionApp
+options:
+  bundleIdPrefix: de.exampleorg
+  developmentLanguage: de
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: XXXXXXXXXX
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1786
+    GENERATE_INFOPLIST_FILE: true
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  TerminalCockpitKit:
+    path: ..
+targets:
+  TerminalCockpitCompanion:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Views
+      - Voice
+      - Shared
+      - Resources
+    dependencies:
+      - package: TerminalCockpitKit
+        product: CompanionAPI
+      - package: TerminalCockpitKit
+        product: VoiceConversationAPI
+      - package: TerminalCockpitKit
+        product: VoiceConversationFeature
+      - package: TerminalCockpitKit
+        product: VoiceConversationAdapter
+      - package: TerminalCockpitKit
+        product: CloudKitCompanionAdapter
+      - package: TerminalCockpitKit
+        product: CompanionSecurity
+      - package: TerminalCockpitKit
+        product: LeitstandFeature
+      - package: TerminalCockpitKit
+        product: LeitstandRelayAdapter
+      - target: CompanionNotificationService
+    entitlements:
+      path: Configurations/Companion.entitlements
+      properties: &entitlements
+        aps-environment: development
+        com.apple.developer.icloud-container-identifiers: [iCloud.de.exampleorg.TerminalCockpit]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-environment: Production
+        com.apple.security.application-groups: [group.de.exampleorg.TerminalCockpit.Companion]
+    info:
+      path: Configurations/Companion-Info.plist
+      properties:
+        CFBundleDisplayName: Cockpit
+        UIBackgroundModes: [remote-notification]
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: Antworten auf sensible Fragen bestätigst du vor dem Senden mit Face ID.
+        NSMicrophoneUsageDescription: Cockpit hört im sichtbaren Gesprächsmodus zu und überträgt Audio an OpenAI. Beim Diktieren bleibt die Erkennung lokal.
+        NSSpeechRecognitionUsageDescription: Cockpit wandelt deine Sprache auf diesem iPhone in Text um.
+        NSCameraUsageDescription: Cockpit nimmt ein Foto nur auf, wenn du es an eine Nachricht oder Antwort anhängst.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.exampleorg.TerminalCockpit.Companion
+        PRODUCT_NAME: Cockpit
+        PRODUCT_MODULE_NAME: Cockpit
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+  CompanionNotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - NotificationService
+      - Shared
+    dependencies:
+      - package: TerminalCockpitKit
+        product: CompanionAPI
+      - package: TerminalCockpitKit
+        product: CloudKitCompanionAdapter
+      - package: TerminalCockpitKit
+        product: CompanionSecurity
+    entitlements:
+      path: Configurations/NotificationService.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.de.exampleorg.TerminalCockpit]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-environment: Production
+        com.apple.security.application-groups: [group.de.exampleorg.TerminalCockpit.Companion]
+    info:
+      path: Configurations/NotificationService-Info.plist
+      properties:
+        CFBundleDisplayName: Cockpit-Mitteilungen
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.exampleorg.TerminalCockpit.Companion.NotificationService
+        PRODUCT_NAME: CompanionNotificationService
+        APPLICATION_EXTENSION_API_ONLY: YES
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  TerminalCockpitCompanion:
+    build:
+      targets:
+        TerminalCockpitCompanion: all
+    run:
+      config: Debug
+    archive:
+      config: Release

@@ -1,0 +1,4 @@
+#include "Debug.xcconfig"
+
+OTHER_SWIFT_FLAGS = $(inherited) -D TESTING
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) TESTING=1

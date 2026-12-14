@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "reviewed": "2026-11-01",
+  "expires": "2027-02-01",
+  "source": "https://opencode.ai/docs/zen/ (free models), https://opencode.ai/docs/console/go/ (Go plan privacy)",
+  "footnote": "DeepSeek renews its zero-retention statement monthly; re-check the Zen/Console pages and renew this table before `expires`. After that date the table counts as unreviewed (docs/SPAR-MODUS.md).",
+  "policies": {
+    "glm-5.3-flash-free": { "policy": "zero-retention", "note": "Zero retention, no training" },
+    "deepseek-v4.1-flash-free": { "policy": "zero-retention", "note": "Zero retention, no training" },
+    "deepseek-v4.1-flash": { "policy": "zero-retention", "note": "Go/Console: not used for training, 0 days retention" },
+    "space-bunny-free": { "policy": "zero-retention", "note": "Zero retention, no training" },
+    "longcat-2.5-preview-free": { "policy": "zero-retention", "note": "Zero retention, no training" },
+    "glm-5.3-flash": { "policy": "zero-retention", "note": "Go/Console: not used for training, 0 days retention" },
+    "glm-5.3": { "policy": "zero-retention", "note": "Go/Console: not used for training, 0 days retention" },
+    "glm-5.2": { "policy": "zero-retention", "note": "Go/Console: not used for training, 0 days retention" },
+    "big-pickle": { "policy": "training", "note": "Data may be used to improve the model" },
+    "mimo-v2.6-flash-free": { "policy": "training", "note": "Data may be used to improve the model" },
+    "mimo-v2.5-free": { "policy": "training", "note": "Data may be used to improve the model" },
+    "exo-free": { "policy": "training", "note": "Data may be used to improve the model" },
+    "ll-alpha-free": { "policy": "training", "note": "May improve the model, 30 days retention" },
+    "nemotron-3-ultra-free": { "policy": "logging", "note": "NVIDIA trial use, logged for product improvement" },
+    "nemotron-3.5-lightning-free": { "policy": "logging", "note": "NVIDIA trial use, logged for product improvement" },
+    "nemotron-3.5-super-vl-free": { "policy": "logging", "note": "NVIDIA trial use, logged for product improvement" },
+    "beam-free": { "policy": "logging", "note": "No training, 30 days retention, blocked in many countries" },
+    "jev-1.13-free": { "policy": "unknown", "note": "Typed decision service, not a coding model; never a worker model" }
+  }
+}

@@ -1,0 +1,23 @@
+"companion.push.title" = "Cockpit";
+"companion.push.body" = "Eine Session braucht dich.";
+"Nachrichten konnten lokal nicht gesichert werden" = "Nachrichten konnten lokal nicht gesichert werden";
+"Nicht gekoppelt · in den Einstellungen „Mit Mac koppeln“" = "Nicht gekoppelt · in den Einstellungen „Mit Mac koppeln“";
+"Mit Mac koppeln" = "Mit Mac koppeln";
+"Suche Mac …" = "Suche Mac …";
+"Starte am Mac Einstellungen › iPhone-Companion › iPhone koppeln …" = "Starte am Mac Einstellungen › iPhone-Companion › iPhone koppeln …";
+"Stimmt der Code mit dem Mac überein?" = "Stimmt der Code mit dem Mac überein?";
+"Code stimmt überein" = "Code stimmt überein";
+"Auf dem iPhone bestätigt – warte auf den Mac …" = "Auf dem iPhone bestätigt – warte auf den Mac …";
+"Verbindung hergestellt" = "Verbindung hergestellt";
+"Eine fremde Kopplungsnachricht wurde ignoriert." = "Eine fremde Kopplungsnachricht wurde ignoriert.";
+"Zeit abgelaufen. Starte die Kopplung auf dem Mac neu." = "Zeit abgelaufen. Starte die Kopplung auf dem Mac neu.";
+"Noch %lld:%@" = "Noch %lld:%@";
+"Fertig" = "Fertig";
+"Abbrechen" = "Abbrechen";
+
+"companion.inbox.question.title" = "Rückfrage";
+"companion.inbox.instruction.working" = "Nachricht wird bearbeitet";
+"companion.inbox.instruction.delivered" = "Nachricht zugestellt";
+"companion.inbox.instruction.failed" = "Nachricht nicht zugestellt";
+"companion.inbox.instruction.unknown" = "Nachrichtenzustellung unklar";
+"companion.inbox.instruction.source" = "Vom iPhone an den Mac";
