@@ -91,6 +91,7 @@ enum AccountStatusChecks {
         }
     }
 
+    /// The card's line for a subscription login, from the shared login state (TC#98).
     static func claudeLogin(
         _ account: ClaudeAccount, state: ClaudeLoginState?, now: Date = Date(),
     ) -> AccountFeedbackResult {
@@ -172,7 +173,7 @@ enum AccountStatusChecks {
     }
 
     /// "Kontingent 83 % frei · Woche · <Modell> 2 % frei · Reset 10:00 · Reserve 20 % · Reserve
-    /// erreicht, automatische Arbeit pausiert · letzter Wechsel 10:02 von Sample". Absent facts are
+    /// erreicht, automatische Arbeit pausiert · letzter Wechsel 10:02 von Caeli". Absent facts are
     /// left out; nil when none is known.
     static func facts(
         _ id: AccountID, remaining: Double?, reserve: Int?, modelWindows: [LabeledUsageWindow] = [],

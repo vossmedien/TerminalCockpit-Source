@@ -2,6 +2,10 @@ import CoreDomain
 import Foundation
 import Synchronization
 
+/// The bounded window in which one account's free model counts as limited. A limit or 429 starts it;
+/// after it the next start prefers the free model again without any user action (user rule
+/// 1.11.2026). The window is persisted per account, so a restart and a second account keep their own
+/// honest state instead of one account's limit rerouting another.
 enum OpenCodeFreeLimitState {
     /// The provider's free window is not exposed; one hour is the shortest honest retry interval.
     static let window: TimeInterval = 60 * 60
@@ -37,6 +41,9 @@ enum OpenCodeFreeLimitState {
         defaults.set(stored, forKey: accountsKey)
     }
 
+    /// An OpenCode error that names a provider limit moves this account's next start to the Go model.
+    /// The strings are the provider's real error texts observed in the lab (1.11.2026):
+    /// `AI.Error: Free usage limit reached.` and `AI.Error: Go usage limit exceeded`.
     static func note(
         ifLimitIn message: String, account: AccountID, now: Date = Date(), defaults: UserDefaults = .cockpit,
     ) {

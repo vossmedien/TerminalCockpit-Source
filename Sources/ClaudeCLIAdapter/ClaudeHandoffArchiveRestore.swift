@@ -8,6 +8,14 @@ public extension ClaudeHandoffArchive {
         case gone
     }
 
+    /// Makes sure a conversation can be resumed. A transcript that left the configuration directory
+    /// (31.10.2026: 92 project folders under `~/.claude/projects` lost theirs in one go) comes back
+    /// from the newest handoff archive that proves it is this conversation in this working directory.
+    /// A tile moved to another account left its transcript in the old one (31.10.2026: 72 sessions,
+    /// 16 of them project leads). Of both copies the longer one comes back: a transcript only grows.
+    /// A tile moved out of a removed folder (a worker worktree) left it under that folder's name:
+    /// `formerWorkingDirectories` names the folders this tile ran this conversation in (TC#99).
+    /// An existing transcript is never replaced. The new file date keeps retention from taking it again.
     static func ensureTranscript(
         sessionID: UUID, workingDirectory: URL, configurationDirectory: URL?,
         formerWorkingDirectories: [URL] = [], archives: URL = archiveRoot,

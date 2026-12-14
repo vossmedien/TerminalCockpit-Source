@@ -4,6 +4,13 @@ import ModelFeature
 import ProjectFeature
 import SessionFeature
 
+/// The fallback behind the quota spread (`quotaSpreadRoute`, TC#115), for when it has no candidate or its
+/// choice fails the account's catalog: routine and demanding work then runs on Claude Opus. When no Claude
+/// subscription account admits the class (fresh quota above its reserve, its group threshold and the
+/// class minimum), the worker runs on Codex with the class effort instead of being declined or starting
+/// into the limit (user finding 26.10.2026: "Kein Claude-Abokonto hat Kontingent frei" while "OpenAi
+/// Vossmedien" had 83 %). API accounts start only when named; without an admitted OpenAI account Claude's
+/// refusal stands.
 struct CodexClassFallback: Equatable {
     let account: AccountID
     let selection: SessionModelSelection

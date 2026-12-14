@@ -1,5 +1,12 @@
 import Foundation
 
+/// Finished history must not grow the single persisted orchestration document without bound: on
+/// 16.10.2026 it reached its 4 MiB ceiling and every later save failed; on 26.10.2026 again, now
+/// mostly through live tasks of closed tiles and restorable orphan archives (ceiling raised to 8 MiB). Ceiling: a fixed
+/// count of
+/// archived tasks and a byte budget for resolved journal text; a separate history table is the
+/// upgrade path if longer retention is ever needed. Open work, packages and unresolved deliveries
+/// are never dropped.
 public extension OrchestrationState {
     static let retainedArchivedTasks = 32
     /// Reversibly archived orphans stay restorable up to this count, newest first; older ones

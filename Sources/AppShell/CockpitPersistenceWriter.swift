@@ -2,6 +2,12 @@ import Dispatch
 import Foundation
 import os
 
+/// Collects changed regions and writes them on its own queue, never on the caller's thread.
+///
+/// A changed region waits for one quiet second; under steady changes it is written at the latest
+/// five seconds after its first unsaved change (Orca's profile writer, TC#85). An urgent region is
+/// written before `writeNow` returns, in order with the pending ones, so nothing older overtakes it.
+/// A failed write keeps its region pending and is retried with the next change or deadline.
 final class CockpitPersistenceWriter: @unchecked Sendable {
     struct Timing: Equatable, Sendable {
         var debounce: TimeInterval = 1

@@ -2,6 +2,15 @@ import Darwin
 import Foundation
 import TerminalAPI
 
+/// Launches that outlive the app (ADR 0028): the process runs in the persistent host, and the
+/// terminal subscribes to it over the host socket (direct stream, the default since TC#83) or
+/// runs the host's attach client. Everything the view does with its local process (input,
+/// paste, mouse, size) passes through either unchanged.
+///
+/// The process is proven here, synchronously: `open`/`reopen` name it and the identity checks
+/// below decide before `start` returns. Since TC#84 a direct stream then attaches off the main
+/// actor (`TerminalAttachQueue`): replay, connect and attach request run in the background, and
+/// the replay reaches only the headless emulator on the parse queue.
 extension SwiftTermSession {
     public var persistenceKey: String? {
         isRunning ? hostedSession?.key ?? remoteAttach?.launch.key : nil
@@ -143,6 +152,8 @@ extension SwiftTermSession {
         }
     }
 
+    /// Protocol v2 subscribes over the socket, the default since TC#83; the attach client
+    /// remains selectable (`cockpit.terminal.host-direct-stream` = false) until it is removed.
     private func attachHosted(
         _ host: TerminalHostClient, result: TerminalHostClient.OpenResult, key: String, directory: URL,
     ) {

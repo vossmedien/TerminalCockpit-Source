@@ -17,6 +17,9 @@ enum CockpitExternalNoteAdmission: Error, Equatable {
         }) else {
             throw rejected("NOTE_TARGET_SESSION_UNAVAILABLE: Die ursprüngliche Zielsession fehlt.")
         }
+        // A note addressed by the lead binding alone names the lead, not the conversation it had at
+        // acceptance: it follows a thread change of this same session, and `requireCurrentExternalNoteLead`
+        // must then still find this session holding that binding (TC#231). A named thread stays exact.
         guard note.followsLeadThread == true || target.threadID == note.targetThreadID else {
             throw Self.rejected(
                 "NOTE_TARGET_THREAD_CHANGED: Der aktuelle Zielthread stimmt nicht mehr mit der Notiz überein.",
@@ -88,6 +91,10 @@ extension CockpitRootView {
         }
     }
 
+    /// The tile already runs its new conversation while the binding still names the old one: the
+    /// runtime switch rebinds only after its commit (`rebindHandedOffProjectLead`), and a binding
+    /// update in flight resolves nothing. The same binding on this same session is waited for, never
+    /// delivered early; the note's delivery window still bounds the wait (TC#231).
     private func externalNoteLeadRebindPending(_ binding: String, target: WorkspaceSession) -> Bool {
         guard let orchestration,
               projectController.listedProjects.filter({ $0.id == target.projectID }).count == 1 else { return false }

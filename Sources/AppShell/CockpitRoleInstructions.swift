@@ -52,6 +52,7 @@ enum CockpitRoleInstructions {
         return (text.text, text.fromFile)
     }
 
+    /// The role text; a text over the limit reaches the session cut and is reported here (TC#100).
     private static func loaded(
         _ role: CockpitRole, directory: URL?, fallback: String?, files: CockpitRoleFiles,
     ) async -> CockpitRoleFiles.Text? {
@@ -70,6 +71,8 @@ enum CockpitRoleInstructions {
         CockpitSessionNotices.post(notice(cut), sessionID: nil, topic: "role-text-cut")
     }
 
+    /// Role, cut part, real size and limit, the way the banner and the log name them. The part is named
+    /// because the file and its project addition have budgets of their own (TC#100).
     static func notice(_ cut: CockpitRoleFiles.Cut) -> CockpitSessionNotices.Part {
         CockpitSessionNotices.Part(
             kind: .roleTextCut,

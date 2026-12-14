@@ -118,6 +118,7 @@ private extension WindowConfigurationView {
     }
 }
 
+/// The titlebar look of a cockpit window, kept free to drag the window by (TC#108).
 enum CockpitWindowChrome {
     @MainActor
     static func apply(to window: NSWindow) {

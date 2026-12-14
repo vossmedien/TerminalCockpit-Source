@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// One sender-visible inbox failure notice when an external or peer `cockpit_note` reaches a
+/// terminal `.failed` state (TC#248). One entry per note, never merged, and never carrying the raw
+/// note text so project or customer contents stay out of inbox notices (`PRIVACY_AND_LOCAL_DATA.md`).
 public struct ExternalNoteFailureNotice: Equatable, Sendable {
     public static let eventPrefix = "external-note-failed|"
 
@@ -41,6 +44,7 @@ public struct ExternalNoteFailureNotice: Equatable, Sendable {
         guard receipt.phase == .failed else { return nil }
         let cleanReason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         let effectiveReason = cleanReason.isEmpty ? (receipt.error ?? "NOTE_REJECTED") : cleanReason
+        // An expired delivery window cannot be rescued by the user; do not create an open inbox failure (TC#320).
         guard !effectiveReason.contains("NOTE_DELIVERY_EXPIRED") else { return nil }
         let caller = receipt.request.caller
         let senderUUID = caller.isManaged ? UUID(uuidString: caller.sessionID) : nil

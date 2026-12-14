@@ -2,6 +2,10 @@ import CoreDomain
 import Foundation
 import SessionFeature
 
+/// Signal before screen (TC#80, ADR 0060). The periodic pass reads a tile's screen only where no live
+/// agent signal speaks, or where a live signal says blocked and the dialog itself is only on screen;
+/// and then only after new output (`outputSequence`). The text is taken on the main actor, because
+/// the terminal lives there; classifying it runs off the main thread.
 extension CodexScreenActivity {
     /// One running tile as the periodic pass sees it.
     struct PassTile {

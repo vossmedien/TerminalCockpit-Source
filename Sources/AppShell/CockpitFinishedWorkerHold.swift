@@ -88,10 +88,16 @@ extension CockpitRootView {
         )
     }
 
+    /// A stopped lead takes no report: the dashboard lead's was rejected and the result reached nobody
+    /// (31.10.2026). A closed Claude lead does, its report starts it (ADR 0055 point 1); only a Codex
+    /// lead needs its open tile. A lead its account holds or its provider refuses cannot answer, so
+    /// the coordinator takes the report (point 21).
     func projectLeadIsReachable(_ project: ProjectID) -> Bool {
         projectLeadAbsence(project) == nil
     }
 
+    /// Why the project's lead cannot take a report; nil when it can. A project without any lead is no
+    /// outage: "Projekt-Lead gerade nicht erreichbar" for it was a false alarm (TC#61).
     func projectLeadAbsence(_ project: ProjectID) -> ProjectLeadAbsence? {
         guard let binding = orchestration?.projectLead(for: project), let lead = projectLeadSession(binding) else {
             return switch orchestration?.projectLeadPresence(for: project) {

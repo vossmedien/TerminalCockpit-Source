@@ -9,6 +9,10 @@ struct CockpitNotificationLedger {
     static let key = "cockpit.questions.notified-by-session"
     static let sameQuestionQuiet: TimeInterval = 30 * 60
     static let changedQuestionQuiet: TimeInterval = 3 * 60
+    /// How long after its ring a session's banner stands for the situation it rang for, while nothing
+    /// reached the session: another read of that situation takes the banner over without a sound. The
+    /// turn's end, then its dialog or the selection on screen, a hidden tile's list, then the live one,
+    /// rang a banner each (30.09.2026).
     static let situationWindow: TimeInterval = sameQuestionQuiet
     var defaults: UserDefaults = .cockpit
 
@@ -153,6 +157,11 @@ struct CockpitNotificationLedger {
         return prompt.hasPrefix(shown) || shown.hasPrefix(prompt)
     }
 
+    /// Notice keys (`CockpitQuestionCenter.noticeKey`) that rang and whose question has not closed
+    /// since, kept across restarts and missed reads: the in-memory list alone let the same open
+    /// questions ring again after a restart and after a read that missed them, each time the half
+    /// hour above was over (01:10, 01:40 and 01:42 on 30.09.2026). Only digests and the session's ID
+    /// are kept.
     static let announcedKey = "cockpit.questions.announced"
 
     func wasAnnounced(_ noticeKey: String) -> Bool {

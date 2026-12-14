@@ -2,6 +2,10 @@ import Darwin
 import Foundation
 
 public extension CodexSessionServerPolicy {
+    /// A start aborted before its receipt leaves token and configuration that `retainedProcessState`
+    /// keeps `unknown` for good (6a8ae434, 1a54eb11: 20.10.). Without a host process for the scope,
+    /// without a receipt and without any process of this user naming its token file, no backend of
+    /// that scope runs. Read-only; any doubt answers false.
     static func unrecordedStartEnded(
         scope: String, lookup: @Sendable (String) async throws -> Int32?,
     ) async -> Bool {

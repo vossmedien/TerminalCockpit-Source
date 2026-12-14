@@ -26,6 +26,9 @@ enum CockpitDelegationFailures {
     }
 }
 
+/// A worker counts as ended only when this run of the Cockpit saw its process stopped for a while:
+/// right after an app restart every worker is briefly not running while it resumes, and counting
+/// that as a cancel ended the link of a worker that went on working (BetterIPTV, 29.09.).
 @MainActor
 enum CockpitWorkerLiveness {
     static let grace: TimeInterval = 120
@@ -60,6 +63,7 @@ extension CockpitRootView {
         _ provider: WorkerProvider, preferring parent: WorkspaceSession?, projectID: ProjectID? = nil,
         excluding sessionID: SessionID? = nil, minimum: Int? = nil, among accounts: Set<AccountID>? = nil,
     ) throws -> AccountID {
+        // A binding below the class minimum gives way like an exhausted one (projectx ce3d5803, 19.11.2026).
         let intent = automaticWorkerAccount(provider: provider.rawValue, projectID: projectID, parent: parent)
         let (binding, candidates) = CockpitDelegationAccountSelection.admissionCandidates(
             registryAccounts().filter { $0.provider == provider.rawValue && accounts?.contains($0.id) != false },
@@ -68,6 +72,7 @@ extension CockpitRootView {
         // Model "" weighs the plan's windows only; the model is chosen from the account's catalog after.
         let (admitted, refusal) = admittedWorkerAccounts(candidates, excluding: sessionID, minimum: minimum)
         let ranked = AccountBalancer.rank(automaticCandidates(admitted), model: "", now: Date())
+        // An account without a running worker first; a busy one only when no idle one is admitted (TC#139).
         if let best = idleFirst(ranked) {
             CockpitOrchestrationLog.logger.info(
                 "worker account \(provider.rawValue, privacy: .public): \(Self.balanceLog(ranked), privacy: .public)",
@@ -109,6 +114,9 @@ extension CockpitRootView {
         return (zip(candidates, refusals).compactMap { $1 == nil ? $0 : nil }, refusals.lazy.compactMap(\.self).first)
     }
 
+    /// The bound account's own refusal, not a bare "not available" (TC#124: a class minimum of 20 % at 3 %
+    /// rest read like a broken account). An account the requester names keeps only the user's general
+    /// minimum (`readmitForClass`), so the refusal says how to start there anyway.
     nonisolated static func bindingRefusal(_ provider: WorkerProvider, binding: AccountID, refusal: String?) -> String {
         let reason = refusal.map { " (\($0))" } ?? ""
         return "Das gewählte \(provider.title)-Konto \(binding.rawValue.uuidString) ist für einen automatischen "
@@ -136,7 +144,7 @@ extension CockpitRootView {
         )
     }
 
-    /// "Sample expiringSoon 40; Main ample 70" – the order the balance chose from.
+    /// "Caeli expiringSoon 40; Main ample 70" – the order the balance chose from.
     nonisolated static func balanceLog(_ ranked: [AccountBalancer.Ranked]) -> String {
         ranked.prefix(4).map { entry in
             "\(entry.account.alias) \(entry.standing) \(entry.headroom.map { String(Int($0)) } ?? "?")"
@@ -157,13 +165,18 @@ extension CockpitRootView {
             return String(localized: "\(provider.title) ist bis \(time) erschöpft.", bundle: .main)
         } ?? String(localized: "Kein \(provider.title)-Account ist gerade nutzbar.", bundle: .main)
         guard !reserved.isEmpty else { return base }
-        // A user rule keeps such an account for its own work (e.g. Sample); say so, not "none usable".
+        // A user rule keeps such an account for its own work (e.g. Caeli); say so, not "none usable".
         let names = reserved.joined(separator: ", ")
         return base + " " + String(
             localized: "\(names) hat noch Kontingent, hält aber seine Arbeitsreserve.", bundle: .main,
         )
     }
 
+    /// When the tightest window of an account resets, if that window is used up.
+    /// Subscription accounts only (API billing runs only when named: the first account was an API key
+    /// without credit and every automatic Claude worker started there, 17.10.2026), and of them the one
+    /// with the most quota left; an exhausted account never wins by position. Unconfirmed quota ranks
+    /// below any confirmed rest; the lead's or orchestrator's account breaks ties.
     nonisolated static func claudeWorkerAccount(
         _ accounts: [ClaudeAccount], blocked: Set<AccountID>, preferred: Set<AccountID>,
         remaining: (ClaudeAccount) -> Double?,

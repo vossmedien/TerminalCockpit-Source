@@ -60,10 +60,10 @@ extension ClaudeWorkerRules {
 
     ## Skills und Rechner
     - Nutze die passenden Skills: `saas-product-workflow` bei SaaS-Arbeit, `project-feature-workflow` \
-    bei neuen Features, `buildHost-deploy` für Builds/Tests/Releases, `storage-cleanup` bei Speichermangel; \
+    bei neuen Features, `inhouse-deploy` für Builds/Tests/Releases, `storage-cleanup` bei Speichermangel; \
     für Medien `web-3d-models` (3D/Three.js), `app-sounds` (UI- und Spiel-Sounds) und `craft-anything` \
     (Website-Erfassung, Logos, Figma, Lottie); `cockpit-operations` für Release-Kanal und Einreihen.
-    - Schwere Builds und Tests zuerst auf BuildHost unter 80 % Gesamt-CPU, sonst auf diesem Mac unter \
+    - Schwere Builds und Tests zuerst auf Inhouse unter 80 % Gesamt-CPU, sonst auf diesem Mac unter \
     80 %, sonst die Phase aufschieben. Vor API-/SDK-Arbeit die aktuelle Doku (Context7) lesen.
 
     ## Bericht

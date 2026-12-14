@@ -1,6 +1,6 @@
 import Foundation
 
-/// The last known load of each site (delegation sample): what the placement order and the tile read.
+/// The last known load of each site (delegation 8a026ada): what the placement order and the tile read.
 /// A reading comes from a short probe (one `ssh`, three seconds of `top`, nothing changed) or from the
 /// full probe right before a placement. A site that does not answer has no CPU value and counts as full.
 public final class RemoteHostLoadMonitor: @unchecked Sendable {

@@ -7,6 +7,9 @@ enum CompanionChatRetention {
     /// Thirty JPEGs at the 600KB protocol limit need 18MB; leave headroom for unresolved messages.
     static let maximumBytes = 32 * 1024 * 1024
 
+    /// Display selection only. A pending Mac file acknowledgement never becomes a mobile retry.
+    /// The Mac already splits its mirror into 50 conversation lines and 20 notices; applying one
+    /// global window here let notices evict the conversation again (26.10.2026).
     static func visibleMirrors(
         _ messages: [CompanionChatMessage], conversationLimit: Int = 50, noticeLimit: Int = 20,
     ) -> [CompanionChatMessage] {

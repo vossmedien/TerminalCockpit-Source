@@ -1,6 +1,8 @@
 import Foundation
 
 public extension LeitstandHourlyReport {
+    /// Structured German prose of the last hour (TC#339), built by the relay. Optional so older relays and
+    /// clients keep decoding. An hour without activity carries the fixed `headline` and no sections.
     struct Narrative: Codable, Equatable, Sendable {
         public struct Section: Codable, Equatable, Sendable {
             public var project: String

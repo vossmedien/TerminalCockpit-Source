@@ -3,6 +3,15 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#41: a correction round after `changesRequested` starts from the board although the item still carries
+/// the first round's binding. A binding holds nothing once its worker tile is closed or its delegation
+/// finished (TC#399, below): the click starts as if it were not there, the new
+/// binding replaces it, and the lead's decision goes to the new worker as briefing context. Any other
+/// binding is running work and refuses the start as before.
+/// TC#399: a ticket back in „Bereit“ or „Briefing“ (a failed journey, a hand reset) whose delegation already ended
+/// (reported, accepted, ended, declined, failed start, superseded) is released too, also with its tile still open:
+/// on 11.12.2026 #320 stayed bound to the finished board start board-320-ac5214dc41950977 and the lead had to fall
+/// back to „kein Ticket“. A started worker keeps its binding (no second parallel start).
 enum CockpitBoardStaleBinding {
     /// The columns a released binding is hidden in: those a lead's start takes (`BoardStartRule.lead`).
     static let releasedColumns: Set<BoardColumn> = [.bereit, .briefing]

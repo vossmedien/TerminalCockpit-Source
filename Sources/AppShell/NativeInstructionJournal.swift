@@ -36,6 +36,7 @@ final class NativeInstructionJournal {
     @ObservationIgnored var acceptances: [String: Acceptance] = [:]
     @ObservationIgnored var reconciling = Set<String>()
     @ObservationIgnored var lastReconciled: [String: Date] = [:]
+    /// Full projection rebuilds; a repeated lookup of a receipt the rebuild drops must not add one (TC#173).
     @ObservationIgnored private(set) var projectionRebuilds = 0
 
     enum Failure: Error {
@@ -212,6 +213,9 @@ final class NativeInstructionJournal {
         projectionRebuilds += 1
         // Sorts keys, not records: copying each receipt per comparison cost a third of the main thread (1753).
         let pendingKeys = projection.compactMap { $0.value.receipt.isUnresolved ? $0.key : nil }
+        // `queuedAt` alone leaves ties at the retention boundary arbitrary, so the prune dropped a
+        // different receipt on every pass and `remember` rebuilt it again. The receiptID breaks the tie
+        // in exactly the order `PruneIndex` counts (TC#178).
         let settled = projection.compactMap { entry -> (Date, String, String)? in
             let receipt = entry.value.receipt
             return receipt.isUnresolved ? nil : (receipt.queuedAt, receipt.receiptID.uuidString, entry.key)

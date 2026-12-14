@@ -61,6 +61,9 @@ struct CompletionStore {
         return .init(records: records, nextCursor: more ? records.last.map(Self.cursor) : nil)
     }
 
+    /// `totalCount` counts the whole table; every other number answers the basis filters without the
+    /// result filter. `startedAt` lives in the JSON payload, so the mean run time reads it with
+    /// `json_extract` instead of a schema migration (decision 28.10.2026).
     func summary(_ query: WorkerCompletionQuery) throws -> WorkerCompletionSummary {
         var clauses: [String] = []
         var values: [Value] = []

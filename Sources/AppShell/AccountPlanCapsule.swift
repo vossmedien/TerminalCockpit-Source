@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// What every account card and `cockpit_accounts` show beside quota and reserve (user request
+/// 21.11.2026): the plan, when the login ends, the next quota reset and the subscription end the user
+/// keeps by hand. Everything comes from the providers' own reports; billing pages are never fetched.
 struct AccountPlanFacts: Equatable {
     enum Provider: String, Equatable {
         case claude, codex, openCode, antigravity, api

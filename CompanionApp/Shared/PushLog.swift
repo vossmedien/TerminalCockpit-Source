@@ -67,6 +67,9 @@ enum PushLog {
     }
 }
 
+/// The delivery measurement (TC#59): for every command this phone sent, the times of its way. Times of
+/// the Mac (`macReadAt`, `sessionDeliveredAt`) against times of the phone (`createdAt`, `…VisibleAt`)
+/// carry the clocks' offset. IDs, kinds and times only, never words; bounded, on this device.
 extension PushLog {
     struct Delivery: Codable, Identifiable, Equatable {
         let commandID: UUID

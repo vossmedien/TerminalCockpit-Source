@@ -29,6 +29,7 @@ struct WorkerLink: Codable, Equatable {
     var taskClass: DelegationTaskClass?
     /// The delegator's placement wish; a relaunch keeps it so a local worker stays here.
     var placement: DelegationPlacement?
+    /// The app moved this worker's tile out of its removed folder (`adoptingFallbackWorkingDirectory`, TC#107).
     var relocation: WorkerRelocation?
 
     /// Claude, OpenCode and Antigravity workers have no Codex native Goal creation binding, so their
@@ -37,6 +38,8 @@ struct WorkerLink: Codable, Equatable {
         provider == "claude" || provider == "opencode" || provider == "antigravity"
     }
 
+    /// The folder the worker was launched in, for its tile now in `directory`: the recorded relocation maps
+    /// its replacement back, so the launch and its lead stay bound (TC#107). Any other folder stays itself.
     func launchDirectory(of directory: String) -> String {
         relocation.map { $0.to == directory ? $0.from : directory } ?? directory
     }
@@ -45,6 +48,10 @@ struct WorkerLink: Codable, Equatable {
         Date() > (deadline ?? startedAt.addingTimeInterval(Self.defaultTimeLimit))
     }
 
+    /// The worker works in `directory` under this launch: its own worktree, or, as a branchless worker
+    /// in the main checkout (`bindWorker` keeps `worktree` nil there), the launch's own directory. Before
+    /// TC#148 such a worker's reports and notes never found an authority (`nil == path`): 58 links
+    /// since 16.11.2026, none reported, their leads idle with the files waiting.
     func worksIn(_ directory: String, launchedAt plan: NativeInstructionLaunchPlan) -> Bool {
         if let worktree {
             return worktree == directory
@@ -92,6 +99,8 @@ extension CockpitWorkerLinks {
         links.filter { $0.value.parent == parent }.map(\.key)
     }
 
+    /// An indexed hit is checked against `links`; a miss indexes again. The report cycle asked several
+    /// times per report and scanned every link each time (build 1909: 14 main-thread samples, TC#81 E5f).
     func worker(for delegationID: String) -> SessionID? {
         if let worker = delegationIndex[delegationID], links[worker]?.delegationID == delegationID {
             return worker
@@ -108,6 +117,7 @@ extension CockpitWorkerLinks {
         queuedInputs[session]?.first(where: { $0.text == text })?.sender ?? .user
     }
 
+    /// Mirrors persisted `placement == .local` tile IDs for synchronous OpenCode placement (TC#205).
     func syncLocalPlacements(defaults: UserDefaults) {
         guard defaults === UserDefaults.cockpit else { return }
         var ids = Set(links.filter { $0.value.placement == .local }.keys)

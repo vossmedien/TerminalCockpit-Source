@@ -28,6 +28,8 @@ extension NativeInstructionJournal {
         return record
     }
 
+    /// The one fresh-session redelivery of a lost first brief (`canRedeliverInFreshSession`), bound to the new
+    /// process and conversation of the same tile, and queued again (TC#153).
     func redeliverInFreshSession(
         _ intentID: String, expected: NativeInstructionReceipt, to actual: NativeInstructionTarget,
     ) async throws -> NativeInstructionRecord {

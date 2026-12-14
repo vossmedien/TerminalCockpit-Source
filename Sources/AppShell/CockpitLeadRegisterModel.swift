@@ -4,6 +4,11 @@ import ModelFeature
 import OrchestrationFeature
 import SessionFeature
 
+/// A project lead's model under a dynamic coordinator strategy on Claude (user decision 9.11.2026, TC#42):
+/// the register ranks the lead like demanding work on the lead's account, Opus by default and Fable only
+/// where Fable is the configured model (user rule 23.11.2026, TC#155); the configured effort stays. A fixed
+/// strategy is the user's explicit choice and stays as configured (lead direction 9.11.2026); the configured
+/// model is also the fallback when the register has no candidate. Running leads are never switched here.
 enum CockpitLeadRegisterModel {
     /// Every account with its live quota windows (`registryAccounts`), supplied by the first window
     /// like the register's refresh; nil until then, which keeps the configured coordinator model.
@@ -27,6 +32,10 @@ enum CockpitLeadRegisterModel {
         return .init(model: model, reasoningEffort: configured.reasoningEffort)
     }
 
+    /// Opus is the default and Fable only an explicit choice (user rule 23.11.2026, TC#155): the register
+    /// picks a top-tier family (Fable) only when the configured model is one itself. It took
+    /// `claude-fable-5-2[1m]` for the coordinator twice although Opus was configured. Name-based through
+    /// `ModelCapabilityPrior`, so a learned tier cannot lift Opus out of the choice.
     static func eligible(_ models: [RegistryModel], configured: String) -> [RegistryModel] {
         namesTop(configured) ? models : models.filter { $0.priorTier != .top }
     }
@@ -35,6 +44,9 @@ enum CockpitLeadRegisterModel {
         ModelCapabilityPrior.tier(id: configured, name: "", isDefault: false, isFree: false) == .top
     }
 
+    /// Whether a running Claude lead on `model` stands where the register may lead under a dynamic
+    /// Claude strategy: a Claude model it admits like demanding work. Upkeep keeps such a lead; a lead on
+    /// Fable stays only where Fable is the configured model (TC#155); a changed quota never switches it.
     static func admits(
         _ model: String?, strategy: OrchestrationModelStrategy?, models: [RegistryModel],
         learning: ModelCapabilityLearning,
@@ -69,6 +81,8 @@ enum CockpitLeadRegisterModel {
         return nearest?.0 ?? offered.first
     }
 
+    /// Claude's models only, preferring routine coordination tier (Sonnet) over Opus unless explicitly configured
+    /// (TC#321).
     private static var policy: WorkerModelPolicy {
         var policy = WorkerModelPolicy(cheaperBeyondMechanical: true, isCustomerProject: true, freeClasses: [])
         policy.provider = WorkerProvider.claude.rawValue
@@ -119,6 +133,7 @@ extension CockpitRootView {
     }
 }
 
+/// The coordinator's side of the register (TC#42): ranked like a lead on its Claude account.
 public extension OrchestrationRuntimeRouter {
     /// The register's choice where the coordinator's login lists it, with the configured effort or the
     /// nearest one the model offers; else nil, the configured model.

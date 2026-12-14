@@ -1,5 +1,7 @@
 import Foundation
 
+/// A heavy build or test process on this Mac and the folder it runs in (TC#106). The shared host rule
+/// keeps such work on Inhouse; on this Mac it is only the measured fallback of `inhouse-run`.
 public struct HeavyBuildProcess: Equatable, Sendable {
     public let pid: Int32
     /// Short name of the work, e.g. "next build" or "xcodebuild".
@@ -21,6 +23,8 @@ public enum HeavyBuildRules {
         "xcodebuild", "swift-build", "swift-test", "node", "bun", "docker", "java", "simctl",
     ]
 
+    /// The kind of heavy work this command line starts, nil for anything else (asset builds included:
+    /// vite, sass, tailwind and the like stay local by the user's rule of 13.11.2026).
     public static func kind(arguments: [String]) -> String? {
         guard let first = arguments.first else { return nil }
         let name = (first as NSString).lastPathComponent
@@ -53,13 +57,13 @@ public enum HeavyBuildRules {
         return arguments.indices.contains(index + 1) && arguments[index + 1] == "build"
     }
 
-    /// Started through `buildHost-run` (its measured local fallback) or the guarded release script with its
+    /// Started through `inhouse-run` (its measured local fallback) or the guarded release script with its
     /// own capacity check: both are the sanctioned path and never reported.
     public static func isSanctioned(ancestorArguments: [[String]]) -> Bool {
         ancestorArguments.contains { arguments in
             arguments.prefix(3).contains {
                 let name = ($0 as NSString).lastPathComponent
-                return name == "buildHost-run" || name == "build-release.sh"
+                return name == "inhouse-run" || name == "build-release.sh"
             }
         }
     }

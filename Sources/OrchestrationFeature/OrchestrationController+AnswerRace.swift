@@ -38,6 +38,10 @@ public extension OrchestrationController {
         delivering.contains { $0.sessionID == sessionID }
     }
 
+    /// The user (or YOLO) answered the session's own question in the session. The coordinator's
+    /// escalation of it and the question its reply to a Cockpit message ended on are answered with it,
+    /// and a round that began before this answer does not raise the question again (a second card and
+    /// iPhone record whose answer went in as a second answer, 30.09.2026).
     func noteUserAnswered(sessionID: SessionID, at date: Date = Date()) {
         let latest = latestDecisionsByTask
         for index in state.tasks.indices where !state.tasks[index].isArchived

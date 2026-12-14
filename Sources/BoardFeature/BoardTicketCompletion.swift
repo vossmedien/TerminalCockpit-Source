@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// TC#364: whether accepted work closes its ticket or is one part of it. A delegation is a part by default
+/// (orchestrator decision of 11.12.2026); only a line that declares the ticket's own E2E step done makes it the
+/// ticket's completion. Read from the worker's report, the lead handback's evidence and the lead's decision on the
+/// reviewed commit; a lead's verdict on the ticket alone (TC#258) judges the whole ticket and counts as declared.
 public enum BoardTicketCompletion {
     /// The line a report or a lead decision writes, as the partial-progress comment names it.
     public static let marker = "Ticket-Abschluss: ja"
@@ -25,6 +29,9 @@ public enum BoardTicketCompletion {
         }
     }
 
+    /// TC#376: the structured `completes_ticket` before any free text. The lead's field (given on exactly the
+    /// judged commit) decides first; the worker's counts only when `reportCommitMatches` (the commit the receipt
+    /// noted for that report is the judged one). Nil: neither field applies, the free-text lines decide.
     public static func structured(lead: Bool?, report: Bool?, reportCommitMatches: Bool) -> Bool? {
         if let lead {
             return lead

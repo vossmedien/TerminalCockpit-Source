@@ -55,6 +55,7 @@ public enum BoardStatusDerivation {
         // A pending user decision holds the item until the work is proven done.
         case .wartetAufDich: proven == .erledigt ? .erledigt : .wartetAufDich
         case .inArbeit, .abnahme, .bittePruefen, .erledigt: proven ?? unprovenFallback
+        // TC#216: an unknown option, and the new stages until their derivation ships, stay as they stand.
         case .umgesetzt, .abgenommen, .unbekannt: item.column
         }
         let claimedRank = rank(item.column)

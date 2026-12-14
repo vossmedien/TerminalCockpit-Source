@@ -1,5 +1,10 @@
 import Foundation
 
+/// The reply convention of project leads and workers (ADR 0037): a reply that did not do what it was
+/// asked, did it another way, hit a blocker or needs the user's decision starts with one of these
+/// lines. Plain text any CLI writes (ADR 0025). A lead that routed two tasks around a failed
+/// orchestration to its own subagents said so only in prose, and the user learned of it by chance
+/// (vsmBooking, 13.10.2026).
 public enum ReplyMarker: String, CaseIterable, Sendable {
     case notDone, deviation, blocker, decision
 
@@ -68,6 +73,10 @@ public enum ReplyMarker: String, CaseIterable, Sendable {
             for label in marker.labels where rest.lowercased().hasPrefix(label.lowercased()) {
                 let raw = String(rest.dropFirst(label.count))
                 var after = plain(raw)
+                // A decision's tag before the colon still marks the line: "❓ Entscheidung W0-F: …" asked
+                // the user in build 1993 and is the only wait left once prose no longer counts (TC#142).
+                // One token in capitals or digits after a whole word: "❓ Entscheidungen offen:",
+                // "❓ Entscheidung getroffen:" and "⛔ Blocker gelöst:" are none.
                 if marker == .decision, !after.hasPrefix(":"),
                    raw.drop(while: { "*_".contains($0) }).first?.isWhitespace == true,
                    let tag = after.range(of: #"^[A-Z0-9][A-Za-z0-9#._/-]{0,15}\*{0,2}:"#, options: .regularExpression) {
@@ -85,6 +94,11 @@ public enum ReplyMarker: String, CaseIterable, Sendable {
         text.trimmingCharacters(in: CharacterSet(charactersIn: "*_#- ").union(.whitespaces))
     }
 
+    /// A project lead's reply without a marker that reports a failure together with a way around it:
+    /// "Die Orchestrierung ist ausgefallen … direkt an zwei eigene Hintergrund-Subagenten vergeben".
+    /// Both in one paragraph; either alone is a plan or a status ("stattdessen prüft er …"). Three of
+    /// 1700 lead turn ends hit, all three deviations; none of 1914 worker turn ends (13.10.2026,
+    /// ADR 0037). A deliberate ceiling: German and English wording only; the marker is the contract.
     public static func inferredDeviation(in reply: String) -> Found? {
         for paragraph in reply.components(separatedBy: "\n\n") {
             let text = paragraph.lowercased()

@@ -104,6 +104,8 @@ public enum ReleaseChannel {
         state.record("queue.dequeue", actor: actor, detail: entry.branch, at: now)
     }
 
+    /// Removes queued entries whose content the base already holds (TC#346), each with its reason as a
+    /// `queue.delivered` history line. An entry bound to a candidate and one without reason stay.
     @discardableResult
     public static func retireDelivered(
         _ state: inout ReleaseChannelState, reasons: [String: String], actor: String, now: Date,

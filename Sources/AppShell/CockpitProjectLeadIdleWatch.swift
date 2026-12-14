@@ -263,12 +263,15 @@ extension CockpitRootView {
         return await applyLimitSwitch(lead, choice: choice, early: running)
     }
 
+    /// The open sessions that may be working: a worker with the hang line does not count (TC#421).
     private func workingSessionIDs() -> Set<String> {
         Set(openSessions().map { $0.id.rawValue.uuidString.lowercased() }).subtracting(CockpitHungWorkers.sessions(
             links: CockpitWorkerLinks.shared.links, externalLinks: CockpitWorkerLinks.shared.externalLinks,
         ))
     }
 
+    /// A worker of the project runs: a delegated or external worker tile that has not reported, or a ticket
+    /// in „In Arbeit“ bound to an open session (TC#317).
     private func boardWorkerRuns(
         repositories: Set<String>, project: ProjectID, items: [BoardItem], open: Set<String>,
     ) -> Bool {

@@ -109,6 +109,13 @@ public actor OpenCodeLiveModelCatalog {
         return OpenCodeLaunchPlanner.environment(request, model: nil, base: base)
     }
 
+    /// Lists the models of one account by running the CLI in that account's environment. The list
+    /// follows the account's own login and enabled providers; the caller's home stays out.
+    ///
+    /// `--standalone` keeps the read one-shot: without it the CLI starts the home's *managed*
+    /// background service, which outlives the command and is used by nothing (8 orphaned
+    /// `serve --service` processes on the development Mac, 3.11.2026). The private server reads the
+    /// same home, login and cache, so the list is unchanged.
     public static func live(
         home: URL, configHome: URL?, base: [String: String] = ProcessInfo.processInfo.environment,
     ) -> Listing {
@@ -122,6 +129,7 @@ public actor OpenCodeLiveModelCatalog {
                 process.currentDirectoryURL = home
                 let stdout = Pipe()
                 process.standardOutput = stdout
+                // Nothing reads stderr; a pipe there only held descriptors (TC#120).
                 process.standardError = FileHandle.nullDevice
                 process.standardInput = FileHandle.nullDevice
                 do { try process.run() } catch {

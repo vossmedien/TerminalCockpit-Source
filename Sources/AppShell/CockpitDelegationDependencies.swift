@@ -75,6 +75,8 @@ enum CockpitDelegationDependencies {
             package.parentTaskID == parent.id && (package.owner == parent.responsibleSession
                 || archived.contains { $0.id == package.id })
         }
+        // A predecessor may come from another plan of the same lead binding in the same project folder (TC#355 B);
+        // another lead, another folder or a delegation outside every plan stays refused.
         let dependencies = try (request.dependsOn ?? []).map { id in
             let matches = known.filter { $0.sourceReferences.contains("delegation:" + id) }
             guard matches.count == 1, let package = matches.first, owned(package),
@@ -115,6 +117,9 @@ enum CockpitDelegationDependencies {
         }
     }
 
+    /// The lead's own task, exactly bound first. A runtime switch rebinds the lead at once while its task
+    /// follows only with the next supervision (TC#132); in between, the one live task of the same tile and
+    /// project serves. Another tile's task or two candidates never do.
     static func leadTask(of binding: ProjectLeadBinding, in state: OrchestrationState) -> OrchestrationTask? {
         let live = state.tasks.filter { task in
             !task.isArchived && task.responsibleSession.map {
@@ -130,6 +135,7 @@ enum CockpitDelegationDependencies {
     }
 }
 
+/// TC#132: a plan refused at the package ceiling is full, not unknown.
 struct DelegationPlanCapacityError: LocalizedError {
     var errorDescription: String? {
         "Planobergrenze erreicht (\(OrchestrationState.maximumWorkPackages) offene oder noch benötigte "
@@ -137,6 +143,7 @@ struct DelegationPlanCapacityError: LocalizedError {
     }
 }
 
+/// TC#187 + Wave Model: a plan part over the work-package entry limit is too large, not unknown.
 struct DelegationPlanEntryLimitError: LocalizedError, Equatable {
     /// Mirrors `normalizedWorkPackageDraft` in OrchestrationFeature (24 owned files for waves, 12 criteria).
     static let maximumEntries = 12

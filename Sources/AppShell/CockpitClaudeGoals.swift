@@ -3,6 +3,11 @@ import CoreDomain
 import Foundation
 import SessionFeature
 
+/// The objective a Claude tile pursues, taken over from the Codex goal it replaced. Claude Code
+/// keeps working toward a goal set with its own `/goal` command until a check after each turn
+/// finds it met. Every process the Cockpit starts with an open goal carries the command as its start
+/// argument (`ClaudeStartGoal`, #284); only a running process without it gets the command typed, as a
+/// marked fallback at a quiet tile (`ClaudeGoalFallback`).
 @MainActor
 enum CockpitClaudeGoals {
     static let key = "cockpit.claude.goals"
@@ -75,6 +80,8 @@ enum CockpitClaudeGoals {
         return true
     }
 
+    /// `/goal` takes its condition on one line, without control characters; a long goal is cut at a sentence
+    /// end and names only its own handover: the repository's goal prompt was demanded also for Git upkeep (TC#350).
     static func command(for goal: String) -> String {
         let line = goal
             .split { $0.isNewline || $0.unicodeScalars.contains { $0.properties.generalCategory == .control } }
@@ -115,15 +122,22 @@ struct ClaudeGoalSituation {
     var working: Bool
     /// The last transcript activity, for the resume message only.
     var lastActivity: Date?
+    /// The process's start goal shows set at the transcript's head, beyond its tail (TC#294).
     var startGoalShown = false
 }
 
 extension CockpitClaudeGoals {
+    /// A process started with its goal counts as attempted (`adoptStartArgument`) and is never typed into.
+    /// Any other running process has no way to the goal but typing (ADR 0027): that marked fallback waits
+    /// for a quiet tile and never goes in during a turn (lead decision #284, 6.12.2026). A "Goal set" from
+    /// before this run proves nothing: a resumed process may not carry the goal.
     static func step(_ situation: ClaudeGoalSituation, now: Date = Date()) -> ClaudeGoalStep {
         guard let attempt = situation.attempt else {
             return situation.working ? .hold("fallback waits for a quiet tile") : .command
         }
         if let transcript = situation.transcript {
+            // A goal paused by a usage limit resumes by itself at the reset; asking earlier only drew the
+            // limit reply again (7DC63B, 16.11.2026: 21 resume messages in 100 minutes).
             if transcript.isGoalPaused, !transcript.isGoalCheckCapped, !transcript.isUsageLimited(at: now),
                isQuiet(situation, now: now) {
                 return .resume
@@ -143,6 +157,8 @@ extension CockpitClaudeGoals {
             return .confirmed
         }
         guard now.timeIntervalSince(attempt.at) >= confirmation else { return .hold("awaiting Goal set") }
+        // Typed during a turn, "Goal set" stays a queued note until the turn ends (2.1.x, 1.11.2026):
+        // the transcript shows no goal yet, and the same command would only reach the tile again.
         let recentWork = situation.transcript?.lastWorkAt.map {
             $0 >= attempt.at && now.timeIntervalSince($0) < ClaudeTranscript.goalCheckWindow
         } ?? false
@@ -179,6 +195,12 @@ extension CockpitClaudeGoals {
 }
 
 extension CockpitRootView {
+    /// Confirms the tile's goal in Claude: a process started with it as argument is only read; a running
+    /// process without it gets the command typed as the marked fallback once the tile is quiet, and once
+    /// more without "Goal set". Claude is asked over its channel to go on when it paused its goal after
+    /// connection failures.
+    /// The screen guards (dialog, user typing) are read only for a round that types, after the transcript
+    /// read (TC#81 E5e): every pass read them for each tile with a goal (1909: 40 of the slot's 60 samples).
     func driveClaudeGoals() async {
         let ready = await readyClaudeConversations()
         refreshGoalFreeRoles()
@@ -268,6 +290,8 @@ extension CockpitClaudeGoals {
     /// seconds after `/goal`, read as ended from the transcript that did not show it yet.
     static func isFinished(_ goal: String, transcript: ClaudeTranscript, conversation: UUID) -> Bool {
         guard transcript.hasGoalNotice, !transcript.hasActiveGoal, !transcript.isGoalPaused else { return false }
+        // A cleared goal is ended for good, also after a restart lost the in-memory confirmation;
+        // setting it again looped lead and stop hook (capcom 83C388, sixt D7BFD1, 17.10.2026).
         let typed = String(command(for: goal).dropFirst("/goal ".count))
         return transcript.achievedGoal.map { CockpitSessionInputs.sameGoal($0, goal) } == true
             || transcript.clearedGoal.map { CockpitSessionInputs.sameGoal($0, typed) } == true

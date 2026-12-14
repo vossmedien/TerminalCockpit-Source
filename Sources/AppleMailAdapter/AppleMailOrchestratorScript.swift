@@ -6,7 +6,7 @@ enum AppleMailOrchestratorScript {
     ObjC.import("Foundation");
     const query = JSON.parse(ObjC.unwrap($.NSProcessInfo.processInfo.arguments.js.slice(-1)[0]));
     const Mail = Application("/System/Applications/Mail.app");
-    const allowed = ["Example Studio", "Example Agency"], started = Date.now();
+    const allowed = ["Vossmedien", "1Agency"], started = Date.now();
     const clean = (v, n = 1000) => String(v || "").replace(/\\u0000/g, "").slice(0, n);
     const contains = (v, term) => !term || String(v).toLowerCase().includes(term.toLowerCase());
     const matches = [], unavailableAccounts = []; let partial = false, boxes = 0, inspected = 0;

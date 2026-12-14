@@ -5,6 +5,9 @@ import Observation
 import PersistenceAPI
 import ProjectFeature
 
+/// What a closing worker leaves behind (user decision 26.10.2026: record completions independently of
+/// any session), assembled from what the Cockpit already holds: the worker link, the delegation receipt
+/// with its report, the lead's handback and the worktree's Git state. Accounts are names, never secrets.
 @MainActor
 enum CockpitCompletionRecords {
     struct Facts {

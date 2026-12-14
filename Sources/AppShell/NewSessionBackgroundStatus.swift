@@ -3,6 +3,10 @@ import DesignSystem
 import Foundation
 import SwiftUI
 
+/// Which start statuses the user closed. The closing outlived neither a project switch nor a restart
+/// while it lived in the view: the failed start of a closed notice came back (16.11.2026). A new phase,
+/// attempt or detail of the same request is a new status and shows again; starts end in any order, so
+/// each request keeps its own closed status instead of a "newest" rule.
 @MainActor @Observable
 final class NewSessionStartDismissals {
     static let shared = NewSessionStartDismissals()

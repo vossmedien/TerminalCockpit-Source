@@ -70,6 +70,7 @@ extension DelegationMCPServer {
         request.caller = try admission.authority.workerSwitchCaller(
             target: request.session, sessions: SessionInsightStore(inbox: inbox).read()?.sessions ?? [],
         )
+        // An unknown account gets the same ground as cockpit_delegate (TC#28), before anything is queued.
         _ = try unrefusedAccount(request.account, provider: nil)
         try inbox.submit(request)
         return try runtimeControlResult(request.id, waiting: inbox.isWaiting(request.id), includesSwitchOutcome: true)
@@ -86,6 +87,9 @@ extension DelegationMCPServer {
         let admission = try admitted(arguments) { try Self.sessionGoalRequest(goalArguments, origin: $0).get() }
         var request = admission.request
         if request.clear == true, case let .managedSelf(caller) = admission.authority {
+            // Ending a worker's goal is its lead's right, like stopping it; the app checks the link. A tile
+            // ending its own names itself too: no caller is the operator, whose end interrupts the turn
+            // (327E3832, 31.10.2026: Escape one second after its report, goal end refused).
             request.caller = caller
         } else if !admission.authority.allows(target: request.session) {
             throw SessionControlRefusal.foreignTarget
@@ -94,6 +98,8 @@ extension DelegationMCPServer {
         return try runtimeControlResult(request.id, waiting: inbox.isGoalWaiting(request.id))
     }
 
+    /// A tile steering itself need not know its own ID (AE8B5C, 26.10.2026: a worker could not end its
+    /// goal for lack of it): without `session` the helper's bound tile is meant.
     static func ownTileByDefault(_ arguments: [String: Any], authority: SessionControlAuthority) -> [String: Any] {
         guard arguments["session"] == nil, case let .managedSelf(own) = authority else { return arguments }
         var arguments = arguments
@@ -101,6 +107,11 @@ extension DelegationMCPServer {
         return arguments
     }
 
+    /// A stored receipt answers only whoever wrote its request: agents make up request IDs and they
+    /// collide (26DDCC63, 06.12.2026: a worker's own goal end returned another project's tile and receipt,
+    /// docs/qa/session-goal-foreign-tile). A tile owns its `managed` requests, the coordinator's helper
+    /// (`authority` nil) `app` ones, an external agent its own; the operator may read every receipt,
+    /// as it may steer every tile. A receipt without its request names no owner. Nothing foreign is read.
     func requireOwnRequest(_ id: String, authority: SessionControlAuthority?, reading: Bool) throws {
         let operatorReads = if reading, case .externalOperator? = authority {
             true

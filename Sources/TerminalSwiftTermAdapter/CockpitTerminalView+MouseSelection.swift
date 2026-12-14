@@ -1,6 +1,10 @@
 import AppKit
 import TerminalAPI
 
+/// A mouse selection in the CLI's input box acts like one in a Mac text field. Claude deletes its
+/// own selection only on a plain Backspace: its ⌘⌫ and ⌥⌫ act at the caret, and typed or pasted
+/// text lands at the caret beside the selection. Here those keys delete the selection first, in
+/// the same write as the text (replayed on Claude Code 2.1.284, 29.09.2026).
 extension CockpitTerminalView {
     private static let selectionDeletes: Set<TerminalEditCommand> = [
         .deleteToLineStart, .deleteWordBackward, .deleteToLineEnd, .deleteWordForward,

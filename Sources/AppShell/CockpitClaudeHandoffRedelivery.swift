@@ -46,6 +46,9 @@ extension CockpitRootView {
         return true
     }
 
+    /// A Claude tile from a handoff that never reached its first turn: its handover is still queued
+    /// and no conversation exists on disk (17.10.2026: tiles held by Claude's first-run dialog).
+    /// Restart and switch may then start it fresh and deliver the same handover once more.
     func claudeHandoffAwaitsFirstTurn(_ session: WorkspaceSession) async -> Bool {
         guard session.isClaudeSession, CockpitClaudeFirstMessages.isPending(session.id),
               let conversation = session.threadID.flatMap(UUID.init(uuidString:)) else { return false }

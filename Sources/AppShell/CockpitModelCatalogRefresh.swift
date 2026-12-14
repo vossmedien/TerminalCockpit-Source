@@ -10,6 +10,8 @@ extension CockpitRootView {
         if AntigravitySessionSupport.isAntigravityAccount(accountID) {
             return AntigravityModelCatalog.fallbackChoices
         }
+        // A provider whose account catalog cannot be queried still has documented offline models.
+        // Without them every switch onto it failed with "no model confirmed" (28.10.2026).
         return RuntimeProviderCatalog.fallbackModels(for: runtimeProvider(of: accountID))
     }
 
@@ -34,6 +36,7 @@ extension CockpitRootView {
         while !Task.isCancelled {
             let accounts = accountController.accounts.filter(\.status.permitsSessionCreation).map(\.id)
                 + ClaudeAccountsController.shared.accounts.map(\.id)
+            // Same hourly pass, first: Claude logins, with the inbox warning three days before their end (TC#98).
             await ClaudeAccountsController.shared.refreshLoginsAndWarn(inbox: automation?.inboxProjection)
             for accountID in accounts where !Task.isCancelled {
                 await modelCatalogController.load(accountID: accountID)

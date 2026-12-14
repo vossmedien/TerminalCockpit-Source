@@ -1,7 +1,7 @@
 import Foundation
 import TerminalAPI
 
-/// The app's own `opencode` calls for a tile that runs on the other Mac (delegation sample): session
+/// The app's own `opencode` calls for a tile that runs on the other Mac (delegation 3d7927fd): session
 /// list and export, goal and interrupt commands, service stop. They need that Mac's OpenCode
 /// database and service, so a shim here runs each one there over `ssh`, in the same folder, with the
 /// tile's translated environment (the positive list; nothing else of this Mac goes along). Every

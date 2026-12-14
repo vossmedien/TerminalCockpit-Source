@@ -4,6 +4,9 @@ import PersistenceAPI
 import ProjectFeature
 import SessionInsightFeature
 
+/// What `cockpit_delegation_status` adds to a receipt: the worker tile's runtime now. The receipt keeps
+/// the launch (account, provider, model, conversation); after a limit failover or runtime switch on the
+/// same tile this names the effective ones and why they changed (165954ca, 26.10.2026).
 public struct DelegationCurrentRuntime: Codable, Equatable, Sendable {
     public var sessionID: String
     public var accountID: String?

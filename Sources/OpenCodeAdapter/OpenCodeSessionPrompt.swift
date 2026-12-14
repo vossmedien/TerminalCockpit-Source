@@ -1,6 +1,20 @@
 import CryptoKit
 import Foundation
 
+/// Queues a text of the Cockpit into an OpenCode session's own inbox instead of typing it into the tile
+/// (F-A, `docs/qa/opencode-typed-enter-analysis.md`). A typed text was pasted without any readiness check
+/// and confirmed with up to 90 Returns; one of them answered an open `question` form with "ja".
+///
+/// The documented route is `POST /api/session/{id}/prompt` (OpenCode 2.3.0, lab 17.11.2026):
+/// * `delivery: "queue"` admits the text into the session inbox. An open form or a running turn keeps it
+///   waiting there; it never answers a form and never steers a turn. Without it the server steers.
+/// * `id` makes the admission idempotent: the same `msg_…` ID admitted twice stays one inbox entry, and a
+///   second admission after the delivery answers the first record again without a new turn (lab
+///   19.11.2026), so a retry after a lost answer cannot deliver the text twice.
+///
+/// The request goes in-process to the tile's own running service (`OpenCodeServiceClient`, lab 19.11.2026,
+/// ADR 0039): the text is never in a process argument list and never in a file; without the tile's
+/// registry nothing is sent.
 public enum OpenCodeSessionPrompt {
     /// How long the service may take to admit the text. The queued admission answers at once; the deadline
     /// only bounds a hung service.

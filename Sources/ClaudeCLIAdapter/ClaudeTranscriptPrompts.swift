@@ -1,6 +1,14 @@
 import Foundation
 
 public extension ClaudeTranscript {
+    /// A prompt entered at the session's input line, typed or pasted there by the user or by the
+    /// Cockpit for them, or the user's text over the tile's socket (`ClaudeUserChannel`); a paste
+    /// counts with its pasted text. Claude Code marks typed records with the origin "human"; older
+    /// records have no origin. Not a prompt: another meta record (a relay over the tile's socket, a
+    /// hook), another origin (another session, a task notification, a goal's
+    /// "Goal set" continuation), the summary a compaction writes into the conversation, the
+    /// "[Request interrupted …]" note of an Escape, and command records. Twenty compactions in three
+    /// days of transcripts had the user's turn move to hours after their last prompt (30.09.2026).
     struct Prompt: Equatable, Sendable {
         public let text: String
         public let date: Date

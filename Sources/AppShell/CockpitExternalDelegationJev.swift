@@ -83,6 +83,10 @@ extension CockpitRootView {
         )
     }
 
+    /// Only the requester's own model makes Jev's verdict moot; an effort alone is no model choice, as for
+    /// leads. The orchestrator's assessor fills the action's model too, which is no requester choice
+    /// (26.10.2026: every provider-less external delegation was logged as one and Jev was never asked);
+    /// `requested` nil reads the action.
     static func externalModelChoiceWithoutJudge(
         action: OrchestratorAction, requested: Bool? = nil,
     ) -> ExternalJevChoice? {

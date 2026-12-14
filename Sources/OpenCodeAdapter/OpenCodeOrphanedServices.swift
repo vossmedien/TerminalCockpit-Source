@@ -27,6 +27,17 @@ public struct OpenCodeServiceProcess: Equatable, Sendable {
     }
 }
 
+/// The background service the OpenCode CLI starts for a home outlives the command that needed it: it
+/// is reparented to launchd, listens on the home's recorded port and answers no client once the tile
+/// (or the one-shot read) is gone. Left alone, one Cockpit account home collected eight of them in a
+/// day (3.11.2026). This sweep ends exactly those, at app start and every ten minutes: a TUI that
+/// restarts on its own leaves its old service behind while the app runs (16.11.2026).
+///
+/// It never works by pattern: a process counts only when it is the `opencode serve --service` of this
+/// user, reparented to launchd, running *in* one of the Cockpit's own `Accounts/<uuid>/OpenCodeHome`
+/// folders, holding no client on its own listening port, and older than the minimum age. Every probe
+/// has a deadline; on expiry nothing is ended. Foreign processes, other users' processes and services
+/// inside a project folder stay untouched.
 public enum OpenCodeOrphanedServices {
     /// Takes the sweep's deadline, so no probe can outlive it.
     public typealias Listing = @Sendable (Date) -> [OpenCodeServiceProcess]

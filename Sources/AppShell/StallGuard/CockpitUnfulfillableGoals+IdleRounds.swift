@@ -1,7 +1,12 @@
 import ClaudeCLIAdapter
 import Foundation
 
+/// TC#52, the Cockpit's fourth cause besides a report and lost tools (`CockpitUnfulfillableGoals.cause`).
 extension CockpitUnfulfillableGoals {
+    /// Answered rounds in a row without a single tool call, close together: the session neither reads nor
+    /// changes anything, it only answers its Stop hook. Journey worker 1c0e3049 (build 2047, 04.12.2026) said
+    /// "Die Bedingung ist nicht erfüllt …" in other words each round, never opening on "⛔"; no loop rule held
+    /// and Claude Code's own cap of 9 ended it, not the Cockpit. Only a worker's goal (`pausesIdleRounds`).
     static let idleRounds = 3
     static let idleWindow: TimeInterval = 3 * 60
 

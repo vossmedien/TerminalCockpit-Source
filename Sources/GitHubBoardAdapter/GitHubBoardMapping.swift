@@ -26,12 +26,16 @@ enum GitHubBoardMapping {
         return ResolvedBoardItem(item: item, projectItemID: projectItem.id)
     }
 
+    /// Issues of `listItems` entries that `allows` admits (checked before mapping); non-issues are skipped, a foreign
+    /// status stays listed in `unbekannt` (TC#216). A closed issue is listed only in a done column or in "Umgesetzt",
+    /// which a "Fixes #N" closes before its journey (TC#280); elsewhere the board slot moves it (TC#188).
     static func items(
         from entries: [GitHubBoardGraphQL.ItemsPayload.Entry], allows: (BoardIssueReference, Int?) -> Bool,
     ) -> [BoardItem] {
         listed(from: entries, allows: allows).filter { !$0.isClosed || $0.column.isDone || $0.column == .umgesetzt }
     }
 
+    /// TC#188: the closed issues `items` leaves out, whoever closed them; never a foreign option's (TC#216).
     static func closedOutsideDone(
         from entries: [GitHubBoardGraphQL.ItemsPayload.Entry], allows: (BoardIssueReference, Int?) -> Bool,
     ) -> [BoardItem] {
@@ -71,6 +75,7 @@ enum GitHubBoardMapping {
         var column = BoardColumn.eingang
         var unknownStatus: String?
         if let name = value(BoardFieldName.status)?.name {
+            // TC#216: one foreign option must not fail the board or drop the item; it shows as `unbekannt`.
             column = BoardColumn(rawValue: name).flatMap { $0 == .unbekannt ? nil : $0 } ?? .unbekannt
             unknownStatus = column == .unbekannt ? name : nil
         }

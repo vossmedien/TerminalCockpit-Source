@@ -1,6 +1,11 @@
 import Foundation
 import SessionFeature
 
+/// What a handoff can observe about the source turn and when it is safe to read it.
+///
+/// A Claude API session keeps reporting activity after its turn visually ended (`ClaudeTranscript.isActive`
+/// covers silence, tool calls and the goal check window). The switch therefore has to wait, but the wait
+/// must be bounded and readable instead of a silent spinner (29.10.2026).
 enum ClaudeHandoffWait {
     struct Probe: Equatable, Sendable {
         var isActive: Bool

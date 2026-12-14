@@ -72,6 +72,12 @@ public struct BoardAcceptanceRound: Equatable, Sendable {
     }
 }
 
+/// TC#229: the lead pulse, one derivation instead of separate watches. A ticket in „In Arbeit“ or „Abnahme“
+/// without a block reason (`grund:<wert>`, `BoardLabel.blockReasons`) that has not changed for `threshold`, or
+/// that a watch reports (`BoardPulseSignal`), becomes an action line with its next command; no line means
+/// `RUHIG`. Work with a live worker only counts through a watch's finding. TC#344: an unstaffed ticket in
+/// „Zugeordnet“, „Briefing“ or „Bereit“ (no binding, or a kept one without live worker) past the threshold is an
+/// action as well: the lead briefs or starts it. Pure: the caller reads the board, the receipts and the setting.
 public enum BoardPulse {
     public static let defaultThreshold: TimeInterval = 2 * 60 * 60
     /// The setting in minutes, also as a start argument (`-board.pulse.thresholdMinutes 2`).

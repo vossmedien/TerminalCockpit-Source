@@ -95,6 +95,10 @@ extension CockpitRootView {
         return blockers
     }
 
+    /// TC#210: the tile's input line and the Cockpit's own unsent message. A draft the screen shows always
+    /// holds; an unreadable line is read again every pass (`CockpitSleepInputRead`). The Cockpit's own message
+    /// holds only while it can still stand in that input line (`ClaudeUnsentMessages.holds`, TC#183): `pending`
+    /// alone held tiles whose message had long gone in. `screen` is nil after the sleep stopped the frontend.
     static func sleepInputBlockers(
         _ id: SessionID, screen: String?, inputGeneration: UInt64?, startedThisRun: () -> Bool, inView: Bool,
         running: Bool, currentProcess: Int32?, delivering: Bool, now: Date = Date(),
@@ -144,6 +148,9 @@ extension CockpitRootView {
             || resources.starts.values.contains(where: { $0.sessionID == session.id && $0.isPending }) {
             blockers.insert(.dispatch)
         }
+        // A lead's workers report into its queue and wake it; only other parents keep their children's lease.
+        // A worker's own lease ends with its report: the lead's answer (change request, note) wakes it like
+        // any delivery. Before 22.11.2026 an unaccepted report held it, and text workers were never accepted.
         let lead = isBoundProjectLead(session)
         if Self.holdsOwnWorkerLease(links.links[session.id])
             || !lead && links.links.values.contains(where: {
@@ -174,6 +181,14 @@ extension CockpitRootView {
     }
 }
 
+/// TC#210, build 2037 on 3.12.2026: 122 agents ran at a ceiling of 24 and the log showed only "sleep held
+/// unknown" for 20 minutes. A screen without a prompt row (a tile out of view, a full-screen dialog) read
+/// neither as draft nor as empty, and the next pass read the same screen: the hold never ended. Now the line
+/// is read again every pass; once it stayed unreadable for `grace` with no user input since it was last seen
+/// empty, it reads as empty. User input is the view's manual input generation (keys, pastes, file drops,
+/// dictation; never the Cockpit's own typing). Never seen empty, the CLI must have started in this app run
+/// with no user input at all: a CLI from an earlier run may hold a draft typed there. A draft the screen
+/// shows always holds, and once seen it holds until the line is seen empty again.
 @MainActor
 enum CockpitSleepInputRead {
     static let grace: TimeInterval = 60

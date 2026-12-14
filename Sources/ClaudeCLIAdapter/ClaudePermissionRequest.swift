@@ -212,10 +212,10 @@ public extension ClaudePermissionRequest {
     }
 }
 
-/// A worker tile never waits for a person (follow-up B to sample, `docs/qa/worker-permission-deny.md`).
+/// A worker tile never waits for a person (follow-up B to 9c53a58f, `docs/qa/worker-permission-deny.md`).
 extension ClaudePermissionRequest {
     /// The tools a worker's dialog still reaches the app with: a question or a plan is a step of the task,
-    /// not a permission (follow-up B to sample).
+    /// not a permission (follow-up B to 9c53a58f).
     static let workerAnsweredTools = ["AskUserQuestion", "ExitPlanMode"]
     static let workerDenyReason = "worker-bypass"
 
@@ -273,6 +273,8 @@ extension ClaudePermissionRequest {
         """
     }
 
+    /// The lead's read rule for every tile's permission journal, and only for those: `dontAsk` denied
+    /// `tail` on it outside the lead's folder even with `Bash(tail *)` approved (lab 21.11.2026).
     public static func journalReadRule(directory: URL = ClaudeUsageBridge.directory) -> String {
         "Read(/\(directory.path)/\(journalPrefix)*.log)"
     }

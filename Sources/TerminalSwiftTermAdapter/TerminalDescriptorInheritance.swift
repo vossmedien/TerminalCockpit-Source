@@ -1,5 +1,10 @@
 import Darwin
 
+/// SwiftTerm starts a terminal with `forkpty` and `execve`, which hands the child every descriptor not
+/// marked close-on-exec, and Foundation's `Pipe` marks neither end. A tile started while a pipe of
+/// another process was open kept that pipe for its whole life: `claude -p` waited for the end of its
+/// prompt and its reader for the end of its output (31.10.2026: every tile restored after a restart
+/// held up to 55 of them, the coordinator stood still until the next restart).
 enum TerminalDescriptorInheritance {
     /// Nothing a terminal runs needs a descriptor beyond its standard ones. Every `Process` and
     /// `posix_spawn` here passes its descriptors explicitly, so the mark changes only these forks.

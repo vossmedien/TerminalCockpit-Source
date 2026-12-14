@@ -3,6 +3,10 @@ import CodexRuntime
 import CoreDomain
 import Foundation
 
+/// Codex asks at every start whether to update, and a worker tile waited on that question with
+/// its brief unsent (29.09.2026: two AhoiBrowser delegations ended without a result). Tiles start
+/// without the question; the Cockpit runs Codex's own `codex update` every few hours and moves
+/// resting tiles to the new build, as it does for Claude Code.
 @MainActor
 enum CockpitCodexUpdates {
     static let updateInterval: TimeInterval = 6 * 60 * 60

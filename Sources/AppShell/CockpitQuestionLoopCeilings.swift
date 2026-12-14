@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// Slots the watchdog must not abandon while they wait on a bounded piece of work (TC#164). Every slot is
+/// abandoned `abandonAfter` after its start; a held slot only `abandonAfter` after its hold last applied,
+/// so the work after the hold (a resumed goal) gets the usual ceiling of its own.
 extension CockpitQuestionLoop {
     struct Hold {
         /// What the slot awaits, named in its stall log.

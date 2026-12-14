@@ -3,6 +3,11 @@ import Foundation
 import ProjectFeature
 
 extension CockpitRootView {
+    /// `/resume` inside a tile switches Claude to another conversation; the tile follows it, so a
+    /// restart resumes exactly what it showed (`--continue` would pick the folder's newest one).
+    /// Only the tile's running process can say so: its status line file outlives the process, and
+    /// following an old file mid-switch broke the transaction's binding and, after the rollback,
+    /// put the target's conversation on the source's account (TC lead, 31.10.2026).
     func followClaudeConversations() async {
         var starts: [UUID: Date] = [:]
         for session in workspaceSessions {

@@ -3,6 +3,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#282: which tickets in "In Arbeit" still have an active worker. Each board slot reads the receipt of every
+/// bound, undelivered ticket in work and keeps the delegations without one (`BoardWIPLimits.holdsSlot`) in
+/// `idle`; every WIP count passes it to `BoardWIPLimits.counts`. The column stays as the evidence puts it, only
+/// the slot is free. Before the first pass `idle` is empty and every binding counts.
 @MainActor
 enum CockpitBoardSlotHolders {
     /// Lowercased delegation IDs bound to tickets in "In Arbeit" whose worker reported, stopped, ended, was
@@ -40,6 +44,8 @@ enum CockpitBoardSlotHolders {
         })
     }
 
+    /// A continuation of the delegation that held this very ticket takes its place and counts nothing new, also
+    /// when a release (TC#41, lost worker) has hidden or removed the predecessor's binding meanwhile.
     nonisolated static func continuesSameTicket(
         _ reference: BoardIssueReference, continuing: String?, item: BoardItem, predecessorTicket: BoardIssueReference?,
     ) -> Bool {

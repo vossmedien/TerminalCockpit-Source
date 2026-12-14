@@ -93,6 +93,8 @@ final class CockpitModelRegistry {
             + "letzte Wahl: \(lastDecision ?? "-")"
     }
 
+    /// The user's policy as data (updated 06.12.2026, TC#315): routine work uses the standard tier
+    /// (Sonnet 5.5 / Antigravity medium) while demanding work keeps the strong tier (Opus 5.5 / high).
     static var basePolicy: WorkerModelPolicy {
         .init(
             cheaperBeyondMechanical: true, isCustomerProject: true,

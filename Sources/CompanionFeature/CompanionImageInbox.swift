@@ -18,6 +18,9 @@ public struct CompanionImageInbox: Sendable {
         return .init(directory: support.appending(path: "Terminal Cockpit/iPhone-Bilder", directoryHint: .isDirectory))
     }
 
+    /// Claude Code's rule that lets a session read these pictures and nothing else outside its working
+    /// directory, also under `dontAsk`. `//` marks an absolute path. User decision 25.10.2026 (review
+    /// P2-2): only project leads get it; the coordinator reads the folder through its own read access.
     public var claudeReadRule: String {
         "Read(/\(directory.path)/**)"
     }

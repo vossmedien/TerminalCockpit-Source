@@ -83,6 +83,10 @@ extension CompanionBridge {
         }
     }
 
+    /// Removals go first and never wait for the saves: on 25.10.2026 a session batch failed every
+    /// tick for six hours, the throw skipped every removal, and the iPhone kept showing questions
+    /// the Mac had closed long ago; 25 answers to them were refused as "nicht mehr offen".
+    /// Not while CloudKit is refusing: they stay known and go with the next full pass.
     private func removeVanished(_ removed: [String]) async throws {
         // Sessions last: up to 200 of the last run's may leave in one pass, and must not hold the rest.
         for kind in [CompanionItemKind.question, .chat, .orchestrator, .inbox, .session] {
@@ -93,6 +97,9 @@ extension CompanionBridge {
         noteUploads(saved: [], removed: removed, woken: [])
     }
 
+    /// One request a pass: sessions leaving the mirror together must not hold it either. A session the
+    /// last run saved and this one no longer mirrors (the selection, 10.11.2026) leaves the same way,
+    /// before the orphan sweep would remove some 1,450 of them in one go.
     private func vanished(from current: Set<String>) -> [String] {
         let earlier = mirrorLedger.material.keys.filter { $0.hasPrefix("\(CompanionItemKind.session.rawValue).") }
         let names = Set(uploaded.keys.filter(Self.mirrorsCurrentState)).union(earlier).subtracting(current)

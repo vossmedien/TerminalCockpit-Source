@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// A provider limit that a *running* OpenCode turn reported. The detection reads only the export's
+/// structured error fields. One entry belongs to one tile, its account, its thread and the marker of
+/// that very error — so an older 429 in the history never starts a second episode, also not after the
+/// episode ended with a switch or after a restart (review 1 and 3, 3.11.2026).
 @MainActor
 enum CockpitOpenCodeTurnLimit {
     struct Observation: Equatable {

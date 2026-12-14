@@ -148,6 +148,7 @@ extension OrchestrationController {
                 || decision.policyRevision != state.settings.policy.version {
                 state.journal[index].deliveryState = .cancelled
                 state.journal[index].updatedAt = Date()
+                // Its dropped proposal is this task's event; a newer policy version alone is none (TC#155).
                 dependencyRefreshes.insert(decision.taskID)
                 enqueue(decision.taskID)
             }

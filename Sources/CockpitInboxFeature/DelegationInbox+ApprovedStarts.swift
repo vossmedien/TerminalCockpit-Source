@@ -1,5 +1,10 @@
 import Foundation
 
+/// An approved start used to live only in the task that ran it: the app replaced at 19:24:51 took
+/// 307b8b60, approved at 19:24:55, with it, and its text with it (31.10.2026). Its content stays in
+/// this file from before the receipt says `approved` until the receipt says something else. The
+/// content is opaque here: what a start needs is the composition root's; whether one may run is the
+/// native instruction journal's.
 public extension DelegationInbox {
     static let approvedStartPrefix = "approved-"
 
@@ -36,6 +41,9 @@ public extension DelegationInbox {
         settleSessionReceipt(id: id, state: .received)
     }
 
+    /// Names why a request still waits; only a new reason writes, and `updatedAt` keeps the wait's start.
+    /// #363: compared as stored, so a reason with a redacted part is noted once, not again on every pass; and
+    /// only under the lock. False only when the lock stayed busy and nothing was noted.
     @discardableResult
     func noteWaiting(id: String, reason: String) -> Bool {
         let stored = ExternalDelegationReceipt.redactedSummary(reason)

@@ -2,6 +2,9 @@ import CoreDomain
 import Foundation
 
 public extension OrchestrationController {
+    /// The settle before a supervised session's question reaches the user; the coordinator has it at
+    /// once. It replaced a two-minute grace in which the coordinator delivered none of its 15 answers
+    /// (30.09.2026). The same for Claude and Codex sessions (ADR 0025).
     nonisolated static let questionSettle: TimeInterval = 10
 
     /// Questions a session asked at the end of its reply to a cockpit message, as long as neither

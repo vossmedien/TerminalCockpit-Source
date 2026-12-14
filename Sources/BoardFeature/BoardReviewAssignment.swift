@@ -15,6 +15,8 @@ public enum BoardReviewStage: String, CaseIterable, Sendable {
 }
 
 public enum BoardReviewLabel {
+    /// Core-risk items get an explicit boundary check in the review; their full suite runs once at the
+    /// end of the work package like every other check (§8.4, user rule 13.11.2026).
     public static let coreRisk = "risiko:kern"
 }
 

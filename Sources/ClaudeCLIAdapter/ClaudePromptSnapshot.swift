@@ -1,5 +1,17 @@
 import Foundation
 
+/// Claude Code 2.1.285 records a conversation's rendered system prompt with its first request (a
+/// `prompt_snapshot` attachment in the transcript) and sends that record on every later request and
+/// resume, "even when a later launch passes different text, until the conversation is compacted"
+/// (`--system-prompt-snapshot`). A tile resumed with changed Cockpit instructions kept the old ones: a
+/// German standing instruction reached no resumed conversation, and did with the option off (probed
+/// 30.09.2026). A record is renewed after compaction.
+///
+/// The price of `off`, which Claude documents for iterating on prompt text: it never records, so the
+/// stale record stays the newest and every later launch of the conversation needs `off` again, until
+/// its next compaction (rare with a 1M context). Until then the prompt is rendered fresh on every
+/// request: whenever a rendered part changes, such as the memory index or the environment, the next
+/// request re-reads the whole conversation without the prompt cache.
 public enum ClaudePromptSnapshot {
     public enum State: Equatable, Sendable {
         /// No record in force: a new conversation, one compacted since its record, an older CLI or an
@@ -12,6 +24,7 @@ public enum ClaudePromptSnapshot {
         case stale
     }
 
+    /// The newest record lay within the last 32 MB of 200 MB transcripts (30.09.2026).
     static let byteBudget = 96 << 20
     static let window = 1 << 20
     /// Records take well under a megabyte; longer lines are tool output and are skipped unread.
@@ -19,6 +32,10 @@ public enum ClaudePromptSnapshot {
     private static let markers = [Data("\"prompt_snapshot\"".utf8), Data("\"compact_boundary\"".utf8)]
     private static let newline = UInt8(ascii: "\n")
 
+    /// Claude records `--append-system-prompt` as one element of the prompt, character for character
+    /// (checked on Cockpit tiles, 30.09.2026). Only an equal element counts: a record with a longer text,
+    /// e.g. the standing instruction before the user emptied or shortened it, merely contains this
+    /// launch's and would keep the old instruction in force.
     public static func state(of appended: String, transcript: URL) -> State {
         guard let prompt = recordInForce(in: transcript, byteBudget: byteBudget) else { return .none }
         return prompt.contains(appended) ? .current : .stale

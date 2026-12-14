@@ -26,6 +26,7 @@ public extension CompanionBridge {
             case .unavailable:
                 throw CompanionCommandLedgerFailure.unavailable
             case .started:
+                // The receipt's read time is the Mac's own, after the fetch (TC#59).
                 phoneLink.noteRead(command, at: Date())
                 if let reason = CompanionCommandValidator.rejection(
                     for: command, level: level, alreadyProcessed: false, now: now,
@@ -185,6 +186,8 @@ public extension CompanionBridge {
         receipt: CompanionCommandReceipt? = nil, waitsForFreeInput: Bool? = nil,
     ) -> Bool {
         guard !isDisconnecting else { return false }
+        // The read slot settles every second while the phone is in front (TC#59): the same report again
+        // would only rewrite its time and republish an unchanged result.
         let settled = CompanionPhoneLink.Settled(
             reason: reason, detail: detail, receipt: receipt, waitsForFreeInput: waitsForFreeInput,
         )

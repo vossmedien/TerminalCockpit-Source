@@ -1,5 +1,10 @@
 import Foundation
 
+/// Publishing outside (the user's decision of 29.09.2026, ADR 0026): content for a platform is work
+/// a session may prepare; putting it there, or opening an account or signing in there, needs the
+/// user's approval. Everywhere only wording that names a platform or store, or the user's own login
+/// counts, so code about uploads, POST requests or the "Posten" of an invoice stays with YOLO. In a
+/// project-independent chat any wording of publishing, sending, signing up or accounts goes to the user.
 enum PublishingOutside {
     private static let platform = #"(instagram|tiktok|youtube|linkedin|facebook|pinterest|twitter|x\.com|"#
         + #"threads|mastodon|bluesky|reddit|snapchat)"#

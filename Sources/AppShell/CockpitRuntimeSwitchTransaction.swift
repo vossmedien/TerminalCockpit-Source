@@ -19,6 +19,7 @@ enum CockpitRuntimeSwitchTransactions {
         Set(liveRequests.keys)
     }
 
+    /// The request each live switch runs: only its own checks pass its hold from a foreign task (#162).
     static var liveRequests: [SessionID: UUID] = [:]
     static var bootstrapped = false
     /// The launch hold skipped the restart rollback; its release runs it once.
@@ -76,6 +77,8 @@ extension CockpitRootView {
         }
     }
 
+    /// The handover reads a Claude source's transcript under the tile's folder. A tile moved out of a
+    /// removed worktree before TC#99 left it under that folder, which its journal segments still name.
     func requireRuntimeSwitchClaudeTranscript(_ source: WorkspaceSession) async throws {
         guard source.isClaudeSession, let thread = source.threadID,
               await carryClaudeTranscript(source, from: []) == .gone else { return }
@@ -103,6 +106,9 @@ extension CockpitRootView {
         _ intent: RuntimeSwitchIntent, adapter: CockpitRuntimeSwitchAdapter,
     ) async throws {
         let coordinator = CockpitRuntimeSwitchTransactions.coordinator
+        // The acceptance window opens once the target holds its package; a confirmation dialog in
+        // prepare can wait for the user as long as needed without consuming it. Until 16.11.2026 it
+        // opened at the launch, and a loaded target (086) got its package after two of three minutes.
         var deadline: ContinuousClock.Instant?, awaiting: ContinuousClock.Instant?
         repeat {
             let result = try await coordinator.execute(intent, adapter: adapter)
@@ -185,6 +191,7 @@ final class CockpitRuntimeSwitchAdapter: RuntimeSwitchAdapting {
     let transition: CockpitAccountSwitchTransition?
     let modelAuthorization: CockpitModelSwitchAuthorization?
     var goalTransferAttempted = false
+    /// One look whether the package lies on the target's host, one redelivery if not (TC#167).
     let hostPackage = RuntimeHandoffHostRedelivery()
     var nativeModelConfirmed = false
     /// The API account whose new conversation the user confirmed in prepare.
@@ -231,6 +238,7 @@ final class CockpitRuntimeSwitchAdapter: RuntimeSwitchAdapting {
             delegation: "switch:\(transaction.intent.source.id.rawValue.uuidString)",
         )
         try authorize(transaction)
+        // After every refusal above, so a reserve or stop keeps its own reason (TC#99).
         try await root.requireRuntimeSwitchClaudeTranscript(source)
         try authorize(transaction)
         let goal = try await root.runtimeHandoffGoal(source)

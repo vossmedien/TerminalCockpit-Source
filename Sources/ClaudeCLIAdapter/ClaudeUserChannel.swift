@@ -44,6 +44,9 @@ public enum ClaudeUserChannel {
         """
     }
 
+    /// Auto mode's classifier decides by what the user typed and takes any peer message as autonomous,
+    /// whatever the prompt says: a typed `git push --force` ran, the same words over the socket were
+    /// blocked (2.1.316, probed 31.10.2026). A tile in it stays typed, so the user's word keeps its weight.
     public static func speaksForUser(inMode permissionMode: String?) -> Bool {
         permissionMode != "auto"
     }
@@ -64,6 +67,10 @@ public enum ClaudeUserChannel {
         return String(bytes: data, encoding: .utf8) ?? settings
     }
 
+    /// Whether this process was started to take the user's texts under `name`: its own command line
+    /// holds the open inbox and hands over the instruction with the name, as the prompt file a tile
+    /// gets since TC#126 or as text for tiles started before. That is the one record that survives an
+    /// app restart and that a tile started earlier cannot have; a missing prompt file says no.
     public static func isLaunched(for name: String, arguments: [String]) -> Bool {
         guard let index = arguments.firstIndex(of: "--settings"), arguments.indices.contains(index + 1),
               let settings = try? JSONSerialization.jsonObject(with: Data(arguments[index + 1].utf8)) as? [String: Any],
@@ -72,6 +79,9 @@ public enum ClaudeUserChannel {
         return prompt.contains("„\(name)“")
     }
 
+    /// Text only Claude's input line understands: a slash command or a shell line would arrive as
+    /// plain words over the socket (`/compact` probed 31.10.2026; Claude Code never runs it from there).
+    /// The record holds a text twice, and the receipt is read from the transcript's newest 400 KB.
     public static func takes(_ text: String) -> Bool {
         let start = text.trimmingCharacters(in: .whitespacesAndNewlines).first
         return start != nil && start != "/" && start != "!" && text.utf8.count <= maximumBytes

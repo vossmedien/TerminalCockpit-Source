@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// #353: the helper keeps a small ledger of its session's delegations beside the inbox (`WaveBundling/`),
+/// because a receipt holds neither ticket nor owned files nor mode. It feeds the bundling hint of
+/// `cockpit_delegate` and the mode line of `cockpit_delegation_status`. Limits: only delegations issued
+/// through this helper's inbox are known; a failed ledger write only loses the hint, never the delegation.
 struct WaveBundlingLedger {
     static let retention: TimeInterval = 7 * 24 * 3600
     let directory: URL

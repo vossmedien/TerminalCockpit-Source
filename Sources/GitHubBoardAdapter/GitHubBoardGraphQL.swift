@@ -181,6 +181,7 @@ enum GitHubBoardGraphQL {
 
         struct Repository: Decodable {
             var nameWithOwner: String
+            /// Stable across a rename (#31); `nameWithOwner` is not.
             var databaseId: Int?
         }
     }

@@ -8,6 +8,10 @@ import PersistenceAPI
 import ProjectFeature
 import TerminalAPI
 
+/// OpenCode sessions run the `opencode` CLI with free OpenCode Zen models only, for worker tasks in
+/// projects outside the customer group (ADR 0039). Every OpenCode account is one the user added;
+/// its home under `Accounts/<id>/OpenCodeHome` keeps config, login, sessions and cache away from `~`
+/// (Nachtrag 3.11.2026: no built-in account any more).
 enum OpenCodeSessionSupport {
     /// The account earlier builds injected; still an OpenCode account for its tiles and receipts.
     static let legacyAccountID = OpenCodeAccountStore.legacyAccountID
@@ -17,10 +21,16 @@ enum OpenCodeSessionSupport {
     /// The name earlier builds stored; still recognised so old receipts and tiles keep resolving.
     static let legacyAccountName = OpenCodeAccountStore.legacyFixedAlias
 
+    /// Whether an account belongs to OpenCode. Every former comparison against one fixed ID asks
+    /// this, so each added account takes the same paths (ADR 0039, Nachtrag 2.11.2026).
     static func isOpenCodeAccount(_ id: AccountID, defaults: UserDefaults = .cockpit) -> Bool {
         OpenCodeAccountStore.isOpenCodeAccount(id, defaults: defaults)
     }
 
+    /// The accounts the Cockpit may run OpenCode work on, in the user's order: every listed account
+    /// whose own home carries a usable CLI login. No account is exempt, so a start never lands on a
+    /// profile the user did not sign in (Nachtrag 3.11.2026). Reads each home's login database:
+    /// call it off the main actor where a view is waiting. `hasLogin` is injectable for tests.
     static func configuredAccountIDs(
         defaults: UserDefaults = .cockpit,
         hasLogin: (URL) -> Bool = { OpenCodeSessionSupport.hasOpenCodeLogin(home: $0) },
@@ -32,6 +42,8 @@ enum OpenCodeSessionSupport {
         OpenCodeAccountStore.alias(of: id, defaults: defaults) ?? accountName
     }
 
+    /// The switch for OpenCode workers; on again after the review fixes of its launch, plan-first and
+    /// restore paths (18.10.2026). Off leaves OpenCode out of the registry and every delegation.
     static let workersEnabled = true
     static let modelPrefix = "opencode/"
     /// Both OpenCode providers the launch accepts: Zen (`opencode/`) and the Go plan (`opencode-go/`).

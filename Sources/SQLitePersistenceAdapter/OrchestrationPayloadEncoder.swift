@@ -1,6 +1,15 @@
 import CoreDomain
 import Foundation
 
+/// Encodes the orchestration document from parts and re-encodes only the parts that changed since
+/// the previous save: one fragment per field, one per task, work package, decision, chat message,
+/// call, campaign and dictionary entry. The document stays byte for byte what `JSONEncoder` with
+/// sorted keys writes, so the stored format, older builds and the load path are unchanged.
+///
+/// Measured on build 1909 (13.11.2026): a 2.09 MB document saved four times in 90 s, each save
+/// encoding all of it. A typical save changes one task and the journal tail.
+///
+/// Not thread-safe; the persistence actor owns one instance.
 final class OrchestrationPayloadEncoder {
     /// `OrchestrationState`'s stored properties. A new property falls back to encoding the whole
     /// state until it is assembled here too, so nothing is ever dropped.

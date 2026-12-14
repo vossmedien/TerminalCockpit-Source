@@ -95,6 +95,9 @@ extension CockpitRootView {
         }
     }
 
+    /// One Antigravity account as the model register and quota spread see it (TC#297): signed-out or
+    /// missing-CLI accounts stay out; quota comes from `usageController` (`AntigravityUsageReader`) or the
+    /// controller's latest `agy usage` probe (five-hour and weekly Gemini windows).
     nonisolated static func antigravityRegistryAccount(
         _ account: AntigravityAccount, models: Set<String>, usage: AccountUsageState?,
         authState: AntigravityAuthState?, blocked: Bool, switchThreshold: Int, now: Date,
@@ -124,6 +127,9 @@ extension CockpitRootView {
         )
     }
 
+    /// Only a ChatGPT login is a subscription; an API key, Amazon Bedrock (Codex app-server `Account` types)
+    /// or a provider-managed key bills per use, and like Claude's API accounts the balancer never picks it
+    /// automatically (ADR 0040, user rule 27.10.2026).
     nonisolated static func billsPerUse(_ status: CodexAccountStatus) -> Bool {
         switch status {
         case let .signedIn(identity): identity.authenticationType != "chatgpt"
@@ -153,6 +159,14 @@ extension CockpitRootView {
         }
     }
 
+    /// One OpenCode account as the register sees it. TC#50: it came without any window, so an account
+    /// at its limit ranked as "unconfirmed" and took every mechanical worker. Its two routes have
+    /// their own windows (lead decision 10.11.2026). The allowance its console reports is the Go plan's
+    /// and holds the Go route only: used up it leaves the free models usable, and reserve, switch
+    /// threshold and the receipt's rest apply to that route alone. While its own last turn hit a limit,
+    /// one used-up window per free model holds those; the provider exposes no reset for the limit, it
+    /// goes with `OpenCodeFreeLimitState`'s entry. An account without any reading stays unconfirmed and
+    /// usable. No work reserve entry exists for OpenCode (`CockpitAccountWorkReserve`).
     nonisolated static func openCodeRegistryAccount(
         _ account: OpenCodeAccountIdentity, freeModels: Set<String>, usage: AccountUsageState?, limited: Bool,
         switchThreshold: Int, now: Date,
@@ -180,6 +194,10 @@ extension CockpitRootView {
             && OpenCodeWorkTargets.passedOver(openCodeRegistryAccounts(now: now), now: now).contains(account)
     }
 
+    /// Whether the account's Go route is open now (TC#73): a Go account with allowance. The console's
+    /// allowance reading proves the Go plan (the catalog lists the Go model for every account), and it
+    /// must admit the Go model above reserve and switch threshold. Without a reading the free model takes
+    /// the work, so an account without the plan never starts Go by default.
     func openCodeGoRouteOpen(_ account: AccountID, now: Date = Date()) -> Bool {
         guard OpenCodeSessionSupport.isOpenCodeAccount(account),
               let entry = openCodeRegistryAccounts(now: now).first(where: { $0.id == account }),

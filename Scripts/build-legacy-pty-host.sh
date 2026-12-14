@@ -1,7 +1,7 @@
 #!/bin/zsh
 
 # Builds the PTY host once more for macOS 15, for remote session sites that cannot run macOS 26
-# (lightHost, ADR 0063). The bundled host stays the one Xcode builds; this copy is only provisioned to a
+# (light-host, ADR 0063). The bundled host stays the one Xcode builds; this copy is only provisioned to a
 # site that names it (`RemoteHostSite.helperName`). Same sources, same Swift 6 checks, static modules.
 #
 # usage: build-legacy-pty-host.sh <repository root> <output file> [architecture ...]

@@ -11,6 +11,8 @@ enum CockpitStallGuardActivity {
     static var seen: [SessionID: (fingerprint: String, since: Date)] = [:]
     /// The ledger's dates, read once per run before the first observation; nil until then.
     static var restored: [SessionID: Date]?
+    /// When the dates last went to the ledger. Only the hourly sweep wrote them, so a restart in between
+    /// dated a tile that came up after that sweep from the restart (#119 rest); now at most this old.
     static var savedAt: Date?
     nonisolated static let saveInterval: TimeInterval = 10 * 60
 

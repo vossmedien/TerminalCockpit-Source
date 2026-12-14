@@ -62,6 +62,9 @@ final class GitOutputCollector: @unchecked Sendable {
         try? handle.close()
     }
 
+    /// Nil when EOF does not arrive within a second, e.g. a grandchild of Git still holds the write end.
+    /// The read end is then closed here, not with the last reference to the pipe (TC#120); a read in
+    /// progress closes it itself, so it never meets a closed descriptor.
     func result() -> (data: Data, truncated: Bool)? {
         guard finished.wait(timeout: .now() + 1) == .success else {
             let closeNow = lock.withLock {

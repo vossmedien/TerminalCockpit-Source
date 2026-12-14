@@ -1,5 +1,10 @@
 import Foundation
 
+/// Stable identity of the allowlisted repositories (#31). GitHub keeps a repository's `databaseId`
+/// across a rename, while `nameWithOwner` changes. An id is adopted only while it carries an
+/// allowlisted name; afterwards its current name is admitted too and its earlier names stay known, so
+/// the board and the folder lookup follow a rename without editing `board.json` or the `origin` URL.
+/// An id ever seen under an excluded name (ASF/Sixt, customer repositories) is refused for good.
 struct BoardRepositoryRegistry: Equatable, Sendable {
     /// Lowercased names per id, the current one last.
     private(set) var namesByID: [Int: [String]] = [:]
@@ -32,6 +37,9 @@ struct BoardRepositoryRegistry: Equatable, Sendable {
         observe(id: id, name: current, allowlist: allowlist)
     }
 
+    /// Forgets what a changed list no longer names (TC#168), so a removed repository loses its admission; a
+    /// rename chain stays while any of its names is listed, and a refused id stays refused. A name without a
+    /// known id is asked again: its answer may still be on the way to the earlier adapter, or had failed.
     mutating func restrict(to allowlist: BoardRepositoryAllowlist) {
         namesByID = namesByID.filter { $0.value.contains(where: allowlist.allows) }
         attempted = attempted.filter { allowlist.allows($0) && knows($0) }

@@ -6,15 +6,25 @@ import Foundation
 /// older "You've hit your usage limit. Try again at 5pm", and the notice "Usage limit reached ·
 /// continuing automatically at 11pm".
 enum ClaudeUsageLimitNotice {
+    /// A reply Claude Code wrote because a limit stopped the turn: "You've hit your … limit" and, only as
+    /// the CLI's own synthetic reply, the model-limit wording "You've reached your Fable limit" (TC#118
+    /// review: the goal driver kept asking a goal that wording paused to go on before the reset). A model
+    /// may well write "You've reached your API rate limit" itself; that is no usage limit.
     static func isLimitReply(_ text: String, synthetic: Bool = false) -> Bool {
         (text.hasPrefix("You've hit your") || synthetic && text.hasPrefix("You've reached your"))
             && text.contains("limit")
     }
 
+    /// An API account's answer without credit, turn after turn. No limit: nothing resets it, so it
+    /// neither holds a session nor starts a limit switch (user decision 1.11.2026, ADR 0055 point 21).
     static func isCreditRefusal(_ text: String) -> Bool {
         text.hasPrefix("Credit balance is too low")
     }
 
+    /// A subscription Claude Code may not use, turn after turn (TC#165, 2.1.332, wacht-nbg 27.11.2026): "Claude
+    /// Code can't use your Claude subscription, usually because a payment is past due · Pay or renew at …",
+    /// written as a synthetic reply with `error` "oauth_org_not_allowed" (HTTP 403). Nothing resets it but a
+    /// payment, so the account counts as unusable like one without credit.
     static func isSubscriptionRefusal(_ text: String, error: String? = nil) -> Bool {
         let text = text.replacingOccurrences(of: "\u{2019}", with: "'")
         return error == "oauth_org_not_allowed" || text.hasPrefix("Claude Code can't use your Claude subscription")

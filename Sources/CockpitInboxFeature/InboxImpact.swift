@@ -1,6 +1,8 @@
 import CoreDomain
 import Foundation
 
+/// Pure work-graph inputs for `InboxImpact` (TC#235): active delegations, open board tickets and
+/// open orchestration work packages. Built by AppShell from existing runtime data with zero I/O here.
 public struct InboxImpactContext: Equatable, Sendable {
     public struct DelegationLink: Equatable, Sendable {
         public let id: String
@@ -86,6 +88,7 @@ public struct InboxImpactContext: Equatable, Sendable {
     }
 }
 
+/// Pure impact scoring and sorting for open inbox questions and decisions (TC#235 / 226-D).
 public enum InboxImpact {
     private static let boardQuestionPrefix = "board-question|"
 

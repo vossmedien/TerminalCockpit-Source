@@ -132,6 +132,7 @@ extension AppRuntimeEnvironment {
         )
     }
 
+    /// The coordinator reads every registered project and the iPhone pictures (24.10.2026).
     private static func coordinatorReadAccess(_ persistence: any AppPersistence) async -> ClaudeCoordinatorReadAccess {
         let projects = await (try? persistence.loadWorkspace().projects) ?? []
         return ClaudeCoordinatorReadAccess(

@@ -86,6 +86,11 @@ struct CanvasHistoryKey: Equatable {
 }
 
 extension CockpitRootView {
+    /// The canvas feed's window for `scope`, computed off the body: its sources (every session's
+    /// replies, live snapshots and reports) re-render only the feed, and only when it changed. While
+    /// the hub serves the window, the entries are the canvas history area's (`CockpitCanvasArea`,
+    /// TC#88), projected outside any body and only on a changed input; otherwise the memo
+    /// (`CockpitPresentationFactsMemo.canvasHistory`).
     func canvasHistory(scope: CanvasProjectScope) -> [CompanionSessionHistoryEntry] {
         // Like the board's memo, outside any facts computation's reading (`CockpitFactsClock`).
         let entries = {

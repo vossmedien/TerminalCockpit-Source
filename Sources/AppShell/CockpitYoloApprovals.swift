@@ -24,6 +24,11 @@ enum CockpitYoloApprovals {
     }
 }
 
+/// A question the agent asks the user through its own question tool: Claude's AskUserQuestion,
+/// OpenCode's `question`, Codex's input request. Its answer is the user's decision, so neither YOLO
+/// nor Jev ever gives it, whatever its options say and in whatever language: a first option "Ja"
+/// made it look like a tool approval and YOLO answered it (OpenCode worker, 17.11.2026). Told apart
+/// by where the question comes from and by the form the CLI draws around it, never by its words.
 enum AgentQuestionForm {
     /// The question came from an agent's question tool, or its selection sits in such a form.
     static func asks(_ question: CockpitQuestion) -> Bool {

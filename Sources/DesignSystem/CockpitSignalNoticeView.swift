@@ -67,6 +67,7 @@ public struct CockpitSignalNotice<Details: View>: View {
         .overlay(alignment: .bottomLeading) {
             timeline.clipShape(RoundedRectangle(cornerRadius: CockpitSignal.cardRadius, style: .continuous))
         }
+        // The title and eyebrow already say it; a label of the card would repeat it (TC#362 A8).
         .accessibilityElement(children: .contain)
         .onHover { isHovered = $0 }
         // The lifetime is part of the key: a start that worked and then succeeded keeps its card, and

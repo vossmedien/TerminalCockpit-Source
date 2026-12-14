@@ -3,6 +3,10 @@ import CoreDomain
 import Foundation
 import OrchestrationFeature
 
+/// TC#135: how a decided delegation ends its plan intake. The lead's acceptance of a successful report verifies
+/// it; an accepted failed, timed-out or cancelled run and a start declined before any session existed cancel it
+/// (as `cancelDelegationIntake` does live). A requested change, an external delivery gate, an undecided report
+/// and a worker that may still report leave it open.
 struct DelegationIntakeSettlement: Equatable {
     let status: OrchestrationWorkPackageStatus
     let reason: String

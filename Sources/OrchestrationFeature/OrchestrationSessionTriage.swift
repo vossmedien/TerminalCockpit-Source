@@ -118,6 +118,9 @@ extension OrchestrationController {
         return kept
     }
 
+    /// Only the coordinator clears a decision it recorded: confident "working" verdicts kept an answered
+    /// decision for hours (CaeliCrawler, 30.09.2026). A session with a decision on record is skipped
+    /// only while the triage, too, says it needs the user; an answered one is always judged again.
     private func mayTriageSkip(_ id: OrchestrationTaskID, verdict: OrchestrationTriageVerdict) -> Bool {
         guard let snapshot = state.tasks.first(where: { $0.id == id })?.snapshot,
               snapshot.recordsUserDecision

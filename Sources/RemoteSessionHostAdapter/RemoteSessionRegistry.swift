@@ -34,6 +34,9 @@ public struct RemoteSessionRecord: Codable, Equatable, Sendable {
         self.createdAt = createdAt
     }
 
+    /// The record once the tile starts again with `folders`: a runtime switch names a new conversation,
+    /// often under another account's folder, whose transcript proves the switch here (TC#167). Its
+    /// folders come first; the earlier ones stay, since nothing mirrored is ever given up.
     public func mirroring(_ folders: [String]) -> Self {
         var copy = self
         copy.mirroredFolders = folders + mirroredFolders.filter { !folders.contains($0) }

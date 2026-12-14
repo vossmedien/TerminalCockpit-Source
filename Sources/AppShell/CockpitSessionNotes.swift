@@ -86,6 +86,10 @@ extension CockpitRootView {
                     continue
                 }
                 try inbox.requireUnchangedNote(original)
+                // Only on real change (TC#81): the inbox keeps an admitted note until its delivery, and every
+                // pass rebuilt all session rows to check it again, which `take` then ignores for a note it
+                // already holds. The desk's copy of these exact bytes was checked at intake; delivery checks
+                // the target again (`deliverPendingNotes`).
                 if Self.deskHolds(original) {
                     continue
                 }
@@ -236,6 +240,7 @@ extension CockpitRootView {
         }
         return SessionNoteRouter(
             relay: { text in
+                // TC#302: a note held past its minute gets a socket marked refusing again.
                 if target.isClaudeSession, let pid = runtimeStore.runtime(for: id)?.lifecycle.processIdentifier {
                     let admitted = note.expiresAt.addingTimeInterval(-SessionNoteDesk.deliveryWindow)
                     NoteChannelReopen.reopen(note: note.id, admittedAt: admitted, tile: id, pid: pid)

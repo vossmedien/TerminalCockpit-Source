@@ -52,6 +52,10 @@ extension CockpitRootView {
         ))
     }
 
+    /// The requester's goal and named account bind the worker. A named account is the requester's
+    /// explicit wish: the worker starts on exactly it, with the provider asked for, while it can take
+    /// new work; an exhausted or reserve-held one gives way to the automatic choice of that provider
+    /// (`withAvailableRequestedAccount`, user decision 25.10.2026).
     func bindDelegationAccount(
         _ action: inout OrchestratorAction, request: DelegationRequest, parent: WorkspaceSession?,
         projectBinding: CockpitProjectAccountBinding.Resolved? = nil,
@@ -158,6 +162,9 @@ extension CockpitRootView {
         try await bindRequestedModel(&action, request: request, account: account)
     }
 
+    /// A class without a model routes the worker (`routeExternalByClass`), which replaces the assessor's
+    /// provider, model and effort anyway: no assessor turn then, so a paused orchestrator declines nothing
+    /// (ac239090 routine, 0e09c9ff mechanical, 26.10.2026). Jev's class is known only after binding.
     static func externalRouteClass(_ request: DelegationRequest) -> DelegationTaskClass? {
         request.model == nil ? request.taskClass : nil
     }

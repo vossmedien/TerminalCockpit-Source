@@ -1,11 +1,22 @@
 import Foundation
 
+extension ScaleEvidence {
+    func recognizingScreen(_ milliseconds: Double?) -> Self {
+        var copy = self
+        copy.screenRecognizedMillisecondsP95 = milliseconds
+        return copy
+    }
+}
+
 struct ScaleEvidence: Codable, Equatable, Sendable {
     let sessionCount: Int
     let startedSessionCount: Int
     let authenticatedReadySessionCount: Int
     let launchIdentityValidationCount: Int
     let readyMillisecondsP95: Double
+    /// Additional, ungated: time until the full start screen was first recognised, before the quiet wait
+    /// (TC#356: the "ready" definition around Codex 0.177.4's start animation is undecided). Nil when absent.
+    var screenRecognizedMillisecondsP95: Double?
     let inputMillisecondsP50: Double
     let inputMillisecondsP95: Double
     let inputMillisecondsMax: Double
@@ -14,6 +25,7 @@ struct ScaleEvidence: Codable, Equatable, Sendable {
     let appRSSKilobytesMax: Int
     let childRSSKilobytesMax: Int
     let totalRSSKilobytesMax: Int
+    let footprint: BenchmarkFootprintEvidence?
     let appCPUPercentAverage: Double
     let childCPUPercentAverage: Double
     let totalCPUPercentAverage: Double

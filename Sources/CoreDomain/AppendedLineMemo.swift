@@ -1,5 +1,13 @@
 import Foundation
 
+/// What a growing JSONL file's complete lines parsed to, so a re-read parses only the lines it has
+/// not seen. Transcripts and rollouts grow while a session works, and every poll re-parsed their
+/// whole tail (1–4 MB) although only the newest lines were new (19.10.2026, build 1612: the parsers
+/// held most of 8 worker threads). A line is identified by its file, position, length and a hash of
+/// its bytes, so a rewritten file can never return another line's value. Each file keeps only the
+/// lines its recent reads covered; files are dropped least recently used beyond `byteBudget` (the
+/// summed lengths of the lines held). Eviction scans all files and a prune all lines of one file;
+/// fine for the few dozen files and thousands of lines polled.
 public final class AppendedLineMemo<Value>: @unchecked Sendable {
     private struct Line {
         let length: Int

@@ -2,6 +2,11 @@ import CoreDomain
 import Foundation
 import PersistenceAPI
 
+/// Finished history of closed tiles leaves the orchestration document for the task history store
+/// (26.10.2026: the document hit its ceiling with 658 live tasks of closed tiles and 256 archive
+/// entries). Order: copy, read back and compare, back up the stored document, then remove and save.
+/// A failed step leaves the task in the document; a task copied twice is the same row. Reopening a
+/// session brings its tasks back, so the move is reversible like the orphan archive.
 public extension OrchestrationController {
     static let taskHistoryInterval: TimeInterval = 10 * 60
 

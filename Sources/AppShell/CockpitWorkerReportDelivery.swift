@@ -25,6 +25,7 @@ extension CockpitRootView {
             }
         } catch { return }
         noteReportedWorkerCommit(report.delegationID, in: inbox)
+        // TC#352: in the main checkout the ended delegation's allowlist would refuse the lead's next commit.
         releaseDelegationAllowlist(
             report.delegationID, directory: delegationDirectory(report.delegationID), atReport: true,
         )
@@ -43,11 +44,14 @@ extension CockpitRootView {
     private func deliverExternalReport(_ pending: PendingDelegationReport, in inbox: DelegationInbox) async {
         let report = pending.report
         guard let receipt = inbox.agentReceipt(id: report.delegationID) else { return }
+        // A stop's abort report the reopened worker's own report replaced stands in for nothing (TC#55, TC#125).
         if CockpitStoppedWorkerReceipt.isSuperseded(report, receipt: receipt) {
             acknowledgeOrLog(pending, in: inbox)
             return
         }
         guard Self.externalReportMatches(report, receipt: receipt) else { return }
+        // The requester accepts and integrates itself (TC#64): its receipt is the result, nobody else is
+        // asked to review it, and the lead spends no turn on it.
         if receipt.requesterAccepts == true {
             CockpitOrchestrationLog.logger.notice(
                 "external delegation \(report.delegationID, privacy: .public) report: acceptance kept by requester",
@@ -160,12 +164,17 @@ extension CockpitRootView {
             let reason = String(String(describing: error).prefix(160))
             let attempt = Self.externalHandbackAttempt(after: error, reportedAt: reportedAt, now: .now)
             if attempt == .unavailable, error is LeadHandbackError {
+                // A permanent format mismatch (the file is an external receipt, not a lead handback)
+                // never becomes deliverable; keep its bytes out of the retry cycle instead of
+                // reporting "invalid" every few minutes (28.10.2026).
                 try? inbox.quarantineReport(pending)
             }
             guard let gate, LeadHandbackRetries.state.recordFailure(
                 gate.key, reason: reason, fingerprint: gate.fingerprint, now: .now,
             ) else { return attempt }
             if error is LeadHandbackOriginUnavailable {
+                // The expected text path of a Claude or OpenCode worker: the lead notice stands in for the
+                // package and settles the file, so nothing is retained and nothing failed (TC#61, TC#64).
                 CockpitOrchestrationLog.logger.notice(
                     "external report \(pending.id, privacy: .public) goes to the lead as text: no native Goal binding",
                 )

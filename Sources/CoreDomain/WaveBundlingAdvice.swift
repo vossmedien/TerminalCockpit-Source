@@ -1,5 +1,7 @@
 import Foundation
 
+/// One delegation of a lead as the bundling advice sees it (#353). `tickets` is empty for work without a
+/// board ticket; `isWave` marks a `swarm_wave` request, whose ticket count is `tickets.count`.
 public struct WaveBundlingCandidate: Codable, Equatable, Sendable {
     public var id: String
     public var tickets: [Int]
@@ -39,6 +41,8 @@ public struct WaveBundlingCandidate: Codable, Equatable, Sendable {
     }
 }
 
+/// Pure decision: should the Cockpit suggest bundling a lead's single-ticket delegations into one
+/// `swarm_wave`? It only advises; the delegation itself is always accepted (#353).
 public struct WaveBundlingAdvice: Equatable, Sendable {
     public enum Verdict: Equatable, Sendable {
         /// The owned files are pairwise disjoint: one wave is possible.

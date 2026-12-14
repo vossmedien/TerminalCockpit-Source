@@ -1,6 +1,10 @@
 import Darwin
 import Foundation
 
+/// The native identity of an OpenCode tile's conversation: its session and the user message that
+/// carried the Cockpit's first input. Read with the CLI's own `session list --format json` and
+/// `session export <id>` (2.x, 23.10.2026), never from OpenCode's storage files. The one-command
+/// `export <id>` of 1.19.3 remains as a fallback for an older CLI.
 public struct OpenCodeSessionIdentity: Equatable, Sendable {
     public let sessionID: String
     public let firstUserMessageID: String
@@ -170,6 +174,9 @@ public enum OpenCodeSessionLookup {
     private static let listArguments = ["session", "list", "--format", "json", "-n", "20"]
 
     static func list(executable: URL, environment: [String: String], directory: URL) -> Data? {
+        // The worker's own managed service first: a private `--standalone` server would load a second
+        // goal plugin instance that shares `goals.json` and can overwrite the session's goal state
+        // (review 6, blocker 1; lab 1.11.2026).
         run(executable, listArguments, environment, directory)
             ?? run(
                 executable,

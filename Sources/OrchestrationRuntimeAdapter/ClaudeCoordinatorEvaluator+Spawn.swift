@@ -58,6 +58,12 @@ extension ClaudeCoordinatorEvaluator {
     }
 }
 
+/// TC#155c: a fresh `claude -p` process reads only tools and system prompt from the cache, so the message of
+/// every call was written to the cache and never read again (25.5 % cache share at build 2043). A controller
+/// call therefore continues one session per cached prefix and account with `--resume`: the earlier calls
+/// come from the cache and only the delta since the last call is new (probe 06.12.2026, Claude Code 2.1.337:
+/// 41 197 tokens read, 252 written). A new session starts on the first call, when the controller asks for
+/// one (context limit), after the cache TTL and after a failed call.
 struct CoordinatorSession {
     let id: UUID
     var lastRun: Date

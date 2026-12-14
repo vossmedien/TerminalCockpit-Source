@@ -92,10 +92,14 @@ public struct CompanionQuestion: CompanionItem {
     public var inboxEventID: String?
     public var inboxDispositionRevision: Int?
     public var isAttentionSuppressed: Bool?
+    /// A board item that waits for the user, as `owner/repo#123`. Optional, so older Macs and iPhones
+    /// ignore it: the route stays `macOnly` and the note only opens the Cockpit.
     public var boardIssue: String?
     /// The board item is in "Bitte prüfen": the iPhone answers it with "Passt" or "Noch kaputt"
     /// (`boardVerdict`), never with an answer typed into a session.
     public var offersBoardVerdict: Bool?
+    /// Short inbox number (`Q<n>`) bound to the question's `eventID` on the Mac (TC#226 / TC#236).
+    /// Optional so older Macs and older iPhones ignore or omit it cleanly.
     public var shortID: String?
     /// Separates an option's number from its page in `chooseOption`'s text.
     public static let pageSeparator = "\u{1F}"
@@ -128,6 +132,7 @@ public struct CompanionQuestion: CompanionItem {
         offersBoardVerdict == true && boardIssue.map { CompanionBoardVerdict(issue: $0, fits: true).isValid } == true
     }
 
+    /// A board item's question ID is `board:owner/repo#123:<state>`; the state makes the occurrence.
     public static let boardQuestionPrefix = "board:"
 
     /// The board issue a notification action names, from the question ID alone (the app may run

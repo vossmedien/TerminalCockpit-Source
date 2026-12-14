@@ -4,6 +4,16 @@ import Foundation
 import ProjectFeature
 import ReleaseChannelFeature
 
+/// External agents' workers have no worker link, so the lead's acceptance and closure never applied:
+/// dawous 705795a7 (26.10.2026) merged and deployed, left its worktree for the Cockpit and stayed open.
+/// A worker that reported success closes once it rests, its close delay passed, nothing waits for it and
+/// its result is integrated (`GitIntegration`: the local default branch, and a project remote where there
+/// is one); then its worktree and branch are retired like a lead's worker. Otherwise it stays and says why.
+/// Resting is "bereit" as well as "fertig": the integration is its acceptance, and a worker switched to
+/// another runtime has no native goal there to complete (dawous AA379A, 1714: merged, clean, "bereit").
+/// Where nobody but the requester (`keep_acceptance`) or, without any project lead, the coordinator takes
+/// the report, its delivery is the acceptance: the tile closes without the integration and keeps its
+/// worktree for that acceptor (TC#61: four `projectx` workers stood on "bereit" until closed by hand).
 extension CockpitRootView {
     func closeFinishedExternalWorkers(now: Date = Date()) async {
         let candidates = workspaceSessions.compactMap { session -> (WorkspaceSession, String)? in
@@ -165,6 +175,10 @@ extension CockpitRootView {
         return branch
     }
 
+    /// A worker closed before its push (accepted by the lead) keeps its worktree until the push is in;
+    /// then this retires it. An aborted, failed or timed-out worker's closed tile retires it too (#104):
+    /// `GitWorktrees.removeIfUntouched` still keeps any worktree with own commits or changes.
+    /// At most every ten minutes per worker: the check reads the remote.
     func retireClosedWorkerWorktrees(now: Date = Date()) async {
         for session in allWorkspaceSessions where !workspaceTiles.isVisible(session.id) {
             guard let link = CockpitWorkerLinks.shared.links[session.id], link.reported,

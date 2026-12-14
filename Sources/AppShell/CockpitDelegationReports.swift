@@ -53,6 +53,11 @@ enum CockpitProjectLeadHandback {
             + "Den globalen Orchestrator nur bei einer im Projekt unlösbaren Zuständigkeitsgrenze einschalten."
     }
 
+    /// A delegation can hold two reports (a stop's end report, then the reopened worker's own, TC#55): the
+    /// newest decides. A report's rejected original and its copies all belong to the lead after a rebind, in
+    /// no defined journal order (TC#148): a delivered receipt decides, the earliest of several; else a copy.
+    /// Of several reports, one left only as copies has no provable age: nil keeps the acceptance open.
+    /// Order is read over all of the delegation's receipts; only one that `belongs` to the lead can decide.
     static func authoritativeReceipt(
         among receipts: [NativeInstructionReceipt],
         where belongs: (NativeInstructionReceipt) -> Bool = { _ in true },

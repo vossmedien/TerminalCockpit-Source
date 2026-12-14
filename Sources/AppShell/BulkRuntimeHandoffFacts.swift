@@ -21,6 +21,8 @@ extension BulkRuntimeHandoffScope {
         return named || packages.contains { !done.contains($0.status) && $0.owner.sessionID == id }
     }
 
+    /// A lead still owes this worker a decision: a report it has not accepted, whatever its outcome
+    /// (TC#148 keeps such a lead's work open), or a delegation not yet released.
     static func leadAwaits(_ link: WorkerLink, accepted: Bool) -> Bool {
         !CockpitReleasedWorkers.isReleased(link, accepted: accepted) || (link.reported && link.accepted != true)
     }

@@ -13,6 +13,10 @@ struct CompanionLaneCursor: Codable, Equatable {
     }
 }
 
+/// What a lane sent, kept before it is sent (TC#57/#60). Every record gets the next number of this
+/// run; a reader that lost the connection, or found a gap, asks from its cursor and gets what followed,
+/// instead of waiting for iCloud. Only memory: the lane takes nothing older than its `freshness`, and
+/// iCloud keeps everything for longer.
 struct CompanionLaneJournal {
     struct Entry {
         let sequence: UInt64

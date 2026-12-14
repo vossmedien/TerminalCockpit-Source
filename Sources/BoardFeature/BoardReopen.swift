@@ -23,6 +23,14 @@ public enum BoardReopenCause {
 }
 
 public extension BoardWorkflow {
+    /// "Noch kaputt": comments the note, then reopens the same issue (label, column `Briefing`, binding
+    /// released for a new start). The GitHub issue is opened again and `umgesetzt` removed, so the next board
+    /// pass keeps it in `Briefing` and a restart takes a WIP slot again (TC#280). Image attachments are carried
+    /// over as links in the comment (user decision 7 Nov 2026, board plan §7.3). The review round stays with the
+    /// delegation budget.
+    /// Note first: a failed comment changes nothing and a retry writes both; a failed state write after it
+    /// is retried with the same note again (a duplicate note, never a lost one). An issue that is already
+    /// reopened still gets the new note. Repeats of one phone command are filtered by its command ledger.
     @discardableResult
     func reopen(
         _ reference: BoardIssueReference, note: String, attachments: [String] = [], localImages: [String] = [],

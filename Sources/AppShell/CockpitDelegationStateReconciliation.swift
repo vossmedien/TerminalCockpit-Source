@@ -96,6 +96,7 @@ extension CockpitRootView {
             ?? receipt.sessionID.flatMap(UUID.init(uuidString:)).map(SessionID.init(rawValue:))
     }
 
+    /// A tile in use; one the Cockpit's own stop holds for hours is not (TC#117).
     private func workerSessionIsOpen(_ worker: SessionID) -> Bool {
         delegationWorkerTileOpen(worker) || runtimeStore.runtime(for: worker)?.lifecycle.isRunning == true
     }
@@ -160,6 +161,8 @@ extension CockpitRootView {
         }
     }
 
+    /// A visible worker tile resting under its own confirmed stop ends its delegation with one abort report,
+    /// linked or not (TC#125); a stopped but open tile no longer stays `started` with a reminder only.
     private func endStoppedWorker(
         _ receipt: ExternalDelegationReceipt, worker: SessionID, awaitsRelaunch: Bool, pendingReports: Set<String>,
         in inbox: DelegationInbox,

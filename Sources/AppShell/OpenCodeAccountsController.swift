@@ -4,6 +4,11 @@ import Foundation
 import Observation
 import OpenCodeAdapter
 
+/// The user-visible OpenCode accounts. The stored list is the one source (`OpenCodeAccountStore`);
+/// this controller mirrors it for the account window and runs the native device login per account.
+/// Every account keeps its own `Accounts/<id>/OpenCodeHome`, so logins, sessions and caches never
+/// mix. Every account is one the user added, renamed and may remove; the CLI's own `~` login is
+/// never part of the list (ADR 0039, Nachtrag 3.11.2026).
 @MainActor @Observable
 final class OpenCodeAccountsController {
     typealias Login = OpenCodeLoginAttempts.Login

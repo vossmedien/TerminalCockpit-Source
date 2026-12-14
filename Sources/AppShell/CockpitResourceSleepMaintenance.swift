@@ -4,6 +4,9 @@ import SessionFeature
 import TerminalSwiftTermAdapter
 
 extension CockpitRootView {
+    /// The existing inactivity maintenance slot owns timing. Up to `CockpitResourceSleepBatch.limit`
+    /// sleeps or completion probes per pass bound each batch: one per pass left 40 idle tiles awake for
+    /// hours on a loaded Mac, whose passes ran every 70–150 s (22.11.2026).
     func maintainResourceSleep() async {
         guard didBootstrapWorkspace, isPrimaryWindow, !CockpitRunningSessionMemory.isTerminating else { return }
         // Counted even with automatic sleep off: the settings row and the toolbar show it either way.
@@ -66,6 +69,9 @@ extension CockpitRootView {
         }
     }
 
+    /// The eligible sessions without a sleep blocker and their last activity, from one protection read per
+    /// session (TC#81 E5e): the blocker filter and the activity map each read the tile's screen before.
+    /// Synchronous, so both see the same state; the sleep's effect boundary checks afresh.
     static func resourceSleepCandidates(
         _ sessions: [WorkspaceSession], eligible: (WorkspaceSession) -> Bool,
         protection: (WorkspaceSession) -> SessionSleepLocalProtection,

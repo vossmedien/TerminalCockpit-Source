@@ -2,6 +2,9 @@ import CompanionAPI
 import CryptoKit
 import Foundation
 
+/// What a record says, apart from what only ages. Sessions and the orchestrator carry leases, read
+/// times, quota and file links that differ on every tick although nothing happened; on 31.10.2026
+/// that made 12,700 saves an hour (build 1768) until CloudKit refused writes (CKError 6/2009).
 struct CompanionMirrorMaterial: Sendable, Equatable {
     let digest: Data
     /// It holds a lease the iPhone needs renewed while it stays valid.
@@ -11,6 +14,11 @@ struct CompanionMirrorMaterial: Sendable, Equatable {
     /// One digest per top-level field: which field moved, for the log, never its content.
     let fields: [String: Data]
 
+    /// `summaryTargets` and `summaryDefaultTarget` are one list the Mac puts into every session, built
+    /// from every account's state and model catalog. When it moved (10.11.2026, right after the 30 s
+    /// slot that reads usage and loads catalogs for limit switches) all 1,480 session records went into
+    /// one pass of 70–205 s. The Mac checks a chosen target again when it runs, so the phone's list may
+    /// be one aged pass behind, like the quota.
     private static let volatileKeys: Set<String> = [
         "observedAt", "validUntil", "expiresAt", "generatedAt", "capturedAt", "rereadAt",
         "diagnosticObservedAt", "quota", "tokensToday", "summaryTargets", "summaryDefaultTarget",
@@ -81,6 +89,7 @@ struct CompanionMirrorMaterial: Sendable, Equatable {
             observation["detail"] = nil
             object["observation"] = observation
         }
+        // A quota window (TC#131) moves a percent after each turn; only its word counts as a change.
         if object["label"] != nil, let remaining = object["remaining"] as? Double {
             object["remaining"] = remaining <= 0 ? "out" : remaining < 0.2 ? "low" : "free"
         }
@@ -109,6 +118,9 @@ struct CompanionMirrorPacing {
     /// (`displayRefresh`), and the longest for a record with file links, so a link stays valid.
     static let agedRefresh: TimeInterval = 10 * 60
     static let agedRecordsPerPass = 40
+    /// Status and aged records together, in a pass that also takes about ten seconds at most: one pass
+    /// with all of them held chat, sessions and inbox on the iPhone for up to 205 s (10.11.2026). The
+    /// rest goes with the next passes, oldest first; what the user waits for goes before them.
     static let recordsPerPass = 120
     static let passBudget: TimeInterval = 10
     /// Removals of records that left the mirror: one CloudKit request a pass.
@@ -126,6 +138,11 @@ struct CompanionMirrorPacing {
     private(set) var promptPauseUntil = Date.distantPast
     private(set) var pause: TimeInterval = 0
 
+    /// When a record that only aged is due again (TC#33). At a fixed 10 min, over 400 such records asked
+    /// more than the aged pass takes a minute, and the backlog grew while the Mac ran (268 after 4 min,
+    /// build 1868); records adopted at a start came due in one minute. So the mean stretches to twice
+    /// what the pass takes, and each record keeps its own place in 0.5…1.5 of it: the backlog stays
+    /// near one pass.
     static func displayRefresh(of name: String, records: Int, links: Bool = false) -> TimeInterval {
         let rotation = 2 * Double(records) * agedInterval / Double(agedRecordsPerPass)
         // A fixed place in 0..<1 for the name, the same on every pass and after a restart.

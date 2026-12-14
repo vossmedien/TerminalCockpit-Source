@@ -89,6 +89,9 @@ struct RuntimeHandoffHostTransport: Sendable {
     }
 }
 
+/// TC#167 (29.11.2026, Build 2016): the package lay only on this Mac while the tile ran on Inhouse,
+/// which found no `RuntimeSessions/<id>` folder and stood still. A tile of another Mac now holds the
+/// package at the prompt's own paths with the prompt's SHA before the prompt names it.
 enum RuntimeHandoffHostDelivery {
     static func files(_ handoff: RuntimeHandoffFile) -> [URL] {
         [handoff.instructions, handoff.manifest, handoff.journal]
@@ -167,6 +170,7 @@ final class RuntimeHandoffHostRedelivery {
 }
 
 extension CockpitRootView {
+    /// Before a prompt names the package: a tile of another Mac holds it there (TC#167).
     func deliverRuntimeHandoffToHost(_ handoff: RuntimeHandoffFile, target: WorkspaceSession) async throws {
         let tile = target.id, cli = RuntimeHandoffHostCLI(target)
         try await Task.detached(priority: .userInitiated) {
@@ -208,6 +212,8 @@ extension CockpitRootView {
         return prompt
     }
 
+    /// A switch without a package (same conversation, native model) has nothing to wait for.
+    /// A rejected package was never typed, so no confirmation can follow it (TC#292).
     func runtimeSwitchPackageDelivered(_ intent: RuntimeSwitchIntent) -> Bool {
         guard let phase = NativeInstructionJournal.shared.records["runtime-switch:" + intent.inputID]?.receipt.phase
         else { return true }

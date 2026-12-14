@@ -21,6 +21,8 @@ extension CockpitRootView {
         let inbox = DelegationInbox.standard
         let pending = await Task.detached(priority: .utility) { inbox.pendingReportDelegationIDs() }.value
         for session in workspaceSessions where links[session.id] != nil {
+            // A reported worker without worktree has its own rule (`closeWorkerTilesWithoutWorktree`); every
+            // reported worker passed by names the rule that decides instead (TC#183).
             guard let link = CockpitWorkerLinks.shared.links[session.id],
                   CockpitWorkerRetention.judges(unansweredWorkerSkip(session, link: link), link.delegationID)
             else { continue }
@@ -131,6 +133,8 @@ extension CockpitRootView {
             && unansweredWorkerGuard(session, status: status, holdingTypingLock: true) == nil
     }
 
+    /// A worker is reported cancelled only once its end is proven: a tile this run has not attached
+    /// may run on in the PTY host, and an unread or unreadable host proves nothing (TC#66).
     func workerProcessMayRun(_ session: SessionID) -> Bool {
         runtimeStore.runtime(for: session)?.lifecycle.isRunning == true
             || CockpitWriterClaimObservation.hostServes(session)
@@ -251,6 +255,8 @@ extension CockpitUnansweredWorkers {
         return phases.contains { [.accepted, .resultSubmitted, .verified].contains($0) } ? .delivered : .unproven
     }
 
+    /// A worker placed in the main checkout in this app run (#104) answers only for its own files there;
+    /// any other one, and one without named files, answers for the whole checkout.
     static func workerCheckoutIsClean(
         _ checkout: GitCheckoutSnapshot?, link: WorkerLink, inMainCheckout: Bool,
     ) -> Bool? {

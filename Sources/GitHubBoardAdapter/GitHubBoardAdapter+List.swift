@@ -5,9 +5,13 @@ public extension GitHubBoardAdapter {
     /// Ceiling: 50 pages of 100 items. A project that large is cut off here (upgrade path: filter by
     /// status in the query); the listing then misses the rest instead of looping.
     internal static let maximumPages = 50
+    /// TC#200: the listing interval doubles from one minute up to five while nothing changes.
     internal static let minimumListingInterval: TimeInterval = 60
     internal static let maximumListingInterval: TimeInterval = 300
 
+    /// All issues of the configured project, paginated, without any repository outside the allowlist.
+    /// A renamed allowlisted repository stays listed under its new name (#31).
+    /// Sorted by repository and number so two listings of the same state are equal.
     func items() async throws -> [BoardItem] {
         var entries: [GitHubBoardGraphQL.ItemsPayload.Entry] = []
         var cursor: String?
@@ -36,6 +40,11 @@ public extension GitHubBoardAdapter {
         return sorted
     }
 
+    /// Change detection without a model turn (AC-12): reads the listing and returns it only when it
+    /// differs from the last one returned (revisions include both `updatedAt` stamps). GraphQL has no
+    /// conditional request, so the cost is one request per page. TC#200: before the listing is due it
+    /// reads nothing and returns nil; an unchanged listing doubles the interval (60 → 120 → 240 → 300 s),
+    /// a change or an own write sets it back to 60 s. A failed read leaves it due.
     func refreshIfChanged() async throws -> [BoardItem]? {
         let started = now()
         if let due = listingDueAt, started.addingTimeInterval(Self.listingSlack) < due {

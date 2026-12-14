@@ -3,15 +3,32 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A Claude worker's brief that went `unknown` (restart or stall during its send) while its
+/// transcript shows no such message. Build 1614: two delegations stood "started" for over two hours
+/// without their brief. Such a brief goes back to waiting once; one still missing after that is
+/// sent once more in a fresh session of its tile (`CockpitFreshSessionBriefs`), then shown as a failed start.
+///
+/// A brief marked `submitted` is no proof either: that phase only means the input line looked empty
+/// after Return. A Claude still starting up dropped the whole paste that way, and the brief stayed
+/// `submitted` for good while the worker sat ready without it (69997e25, 725b9ab8; TC#101). After
+/// `submittedSettle` such a brief takes the same path, once, and only if no prompt at all reached the
+/// tile since: a brief that arrived late or in pieces is never sent twice.
+///
+/// A resend needs proof that the first send never reached Claude: no `ClaudePromptAcknowledgement`
+/// from a hook that writes them (it fires within a second, also for a prompt queued behind a turn)
+/// and no user record, queued command or enqueue in the whole transcript. Without such a hook the
+/// brief is shown to the user instead of being sent again, so a late transcript never doubles it.
 @MainActor
 enum CockpitUndeliveredBriefs {
     /// The transcript can trail a paste and its Return by seconds; this long without a record is unsent.
     static let settle: TimeInterval = 120
-    /// A Claude still starting up took an early brief in up to two minutes late (sample: 108 s).
+    /// A Claude still starting up took an early brief in up to two minutes late (f4bc7d9f: 108 s).
     static let submittedSettle: TimeInterval = 5 * 60
     /// Arrived (receipt, queued prompt) but still without a record this long after the send: shown to the
     /// user instead of waiting unseen, never sent again.
     static let waitLimit: TimeInterval = 15 * 60
+    /// Briefs already shown to the user, kept across app starts: an in-memory set repeated the same
+    /// weeks-old notices after every restart (30.10.2026). Ceiling: one ID per lost brief, never pruned.
     static let noticedKey = "cockpit.undelivered-briefs.noticed.v1"
     static var noticed: Set<String> {
         get { Set(UserDefaults.cockpit.stringArray(forKey: noticedKey) ?? []) }

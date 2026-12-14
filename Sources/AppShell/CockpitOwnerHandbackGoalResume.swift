@@ -87,6 +87,7 @@ extension CockpitRootView {
             throw NativeControlError("OWNER_HANDBACK_DELIVERY_UNCONFIRMED: no replay")
         }
         let authority = try await validateExternalNote(note, request: receipt.request, target: target)
+        // A handback stored by an earlier build keeps its text without the TC#286 marking.
         guard let authority, let native = try await NativeInstructionJournal.shared
             .lookup("external-note:" + handback.noteID)?.receipt,
             Self.ownerHandbackNativeReceiptMatches(

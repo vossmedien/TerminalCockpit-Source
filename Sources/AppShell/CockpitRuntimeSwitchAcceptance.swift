@@ -25,6 +25,7 @@ extension CockpitRootView {
         )
     }
 
+    /// The prompt names the package only once the tile's own host holds it (TC#167).
     func deliverRuntimeSwitchPackage(
         _ handoff: RuntimeHandoffFile, transaction: RuntimeSwitchTransaction, target: WorkspaceSession,
         intentID: String,
@@ -39,6 +40,11 @@ extension CockpitRootView {
         }
     }
 
+    /// A package whose switch no longer runs is never typed. It is settled as rejected instead of
+    /// waiting: a waiting entry heads the tile's FIFO queue and would hold every later input back.
+    /// Registered at bootstrap too, so packages left over from before a restart settle as well.
+    /// Only the target's limit waits: it may still be the source's, read off the same tile (TC#292).
+    /// The switch stays held meanwhile, and its rollback settles the package (`rejectUnsent…`).
     func configureRuntimeSwitchInputAuthorization() {
         configureNativeInstructionAuthorization(namespace: "runtime-switch") { receipt in
             guard let id = receipt.authorizationID,
@@ -92,6 +98,7 @@ extension CockpitRootView {
         do { journal = try await captureRuntimeJournal(target) } catch {
             let known = try await RuntimeSessionJournalStore.shared.snapshot(for: target.id)
             guard Self.awaitsFirstTranscript(error, threadID: target.threadID, journal: known) else { throw error }
+            // A tile that cannot read its package writes no first turn either (TC#167).
             try await redeliverMissingHostPackage(transaction, target: target, adapter: adapter)
             return false
         }
@@ -109,6 +116,9 @@ extension CockpitRootView {
         return try await confirmRuntimeSwitchGoal(transaction, target: target, adapter: adapter)
     }
 
+    /// A Claude target often goes straight to work on the package without typing the marker (31.10.2026:
+    /// three switches rolled back behind real commits). The nonce exists only in that file, so its
+    /// tool result in the target's own transcript proves the read as surely as the marker does.
     private func claudeTargetRead(_ target: WorkspaceSession, nonce: UUID) async -> Bool {
         guard target.isClaudeSession, let conversation = target.threadID.flatMap(UUID.init(uuidString:)) else {
             return false
@@ -152,10 +162,18 @@ extension CockpitRootView {
         return !journal.segments.contains { $0.threadID == threadID }
     }
 
+    /// A switch that carried no goal leaves no open work behind when the target's history holds none
+    /// or only an ended one. 8.11.2026 (1861): a lead's earlier cleared goal rolled every limit switch back.
     nonisolated static func acceptsWithoutCarriedGoal(_ observedState: String?) -> Bool {
         observedState.map { ["complete", "cleared"].contains($0) } ?? true
     }
 
+    /// A source goal that is not continued: an ended one hands over no open work, whatever an earlier
+    /// switch left in a reused Claude thread, whose goal state is only read from its history (the goal
+    /// itself is a hook of the running process); a native Codex goal or a paused one still needs the
+    /// same state or none. 17.11.2026 (2a9f6c31, 1934): the reused thread still read its former goal as
+    /// "usageLimited", and the demand for "cleared" rolled a working target back onto an account
+    /// without credit.
     nonisolated static func acceptsEndedOriginalGoal(
         _ original: String, observed: String?, readFromHistory: Bool,
     ) -> Bool {

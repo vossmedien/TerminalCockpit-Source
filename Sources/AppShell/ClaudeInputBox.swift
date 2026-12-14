@@ -27,6 +27,10 @@ enum ClaudeInputBox {
         return draft.filter { !$0.isWhitespace } == text.filter { !$0.isWhitespace }
     }
 
+    /// TC#324: whether the pasted text has arrived completely in the input box before Return is sent.
+    /// Accepts an exact unfolded match, Claude's folded paste marker with matching line-break count,
+    /// or an unfolded scrolled composer whose visible box contains the text's non-whitespace tail.
+    /// Rejects partial pastes and folded markers with a mismatched line count.
     static func isCompletePaste(_ text: String, in screen: String) -> Bool {
         guard let draft = draft(in: screen) else { return false }
         if holdsOnly(text, in: screen) {
@@ -44,6 +48,7 @@ enum ClaudeInputBox {
         return compactDraft.count >= 80 && compactDraft.hasSuffix(tail)
     }
 
+    /// TC#324: whether the visible input box still holds only our own truncated/folded paste (safe to clear).
     static func holdsTruncatedOwnPaste(_ text: String, in screen: String) -> Bool {
         guard let draft = draft(in: screen) else { return false }
         if draft.hasPrefix("[Pasted text #") {
@@ -55,6 +60,7 @@ enum ClaudeInputBox {
         return compactText.hasPrefix(compactDraft)
     }
 
+    /// TC#324: tracks stagnant incomplete drafts across confirm polling attempts.
     struct PasteCompletenessGate {
         private var previousDraft: String?
         private var stagnantCount = 0
@@ -97,6 +103,11 @@ enum ClaudeInputBox {
         return isPlaceholder(input) ? [""] : input
     }
 
+    /// A new conversation shows an example prompt (`Try "fix typecheck errors"`) in its empty
+    /// input. Read as a user draft, it held every handover to a fresh worker back for good.
+    /// With messages queued it hints "Press up to edit queued messages …" there instead. Codex's
+    /// empty composer reads "Ask Codex to do anything" (a follow-up one "Ask a follow-up question"):
+    /// two AhoiBrowser workers waited on it with their brief unsent (29.09.2026).
     static func isPlaceholder(_ input: [String]) -> Bool {
         let text = input.joined(separator: " ").trimmingCharacters(in: .whitespaces)
         return (text.hasPrefix("Try \"") && text.hasSuffix("\"") && text.count > 6)
@@ -146,6 +157,8 @@ struct TypingConditions {
     /// the durable sending fence; it must be idempotent within this single typing attempt.
     var beforeInput: (@MainActor () async throws -> Void)?
     var submissionConfirmed: (@MainActor () async throws -> Bool)?
+    /// A worker's first brief: an input line that looks empty after Return is no receipt (the paste can
+    /// still stand collapsed in the composer). Only `submissionConfirmed` ends its Return loop (TC#153).
     var requiresSubmissionProof = false
     /// Synchronous proof boundary; never called for cached text or a matching existing prefix.
     var afterSuccessfulPaste: (@MainActor (TerminalLifecycleController) throws -> Void)?

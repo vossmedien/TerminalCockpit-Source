@@ -43,6 +43,8 @@ extension CockpitRootView {
     ) async throws {
         let source = try await NativeInstructionJournal.shared.lookup(receipt.sourceIntentID)
         if let source, source.receipt.authorizationScope == "worker-report" {
+            // Includes original parent handoff and Move-Origin fences; the caller names the verdict. The launch is
+            // the stored one the caller looked up: the projection may have evicted an old one (TC#148).
             _ = try workerReportAuthority(for: source, launch: launch.receipt, logging: false)
         } else if receipt.sourceIntentID.hasPrefix("global-worker-report:") {
             try await requireGlobalLeadHandbackSource(receipt)

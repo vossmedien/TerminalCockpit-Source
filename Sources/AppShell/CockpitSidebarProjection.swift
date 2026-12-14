@@ -96,10 +96,17 @@ struct CockpitSidebarProjection {
         }) {
             return stoppedActivity(visible, statuses)
         }
+        // Workers that all report done list the project under "Fertig" before its completion is
+        // accepted and quiet; only that accepted completion closes it (`closedProjectIDs`). Without this
+        // the group stayed empty while every project with a lead showed "Offen" (26.10.2026).
         let completion = (liveWorkers.isEmpty ? workers : liveWorkers).map { readStatus($0, using: status) }
         return SidebarProjectActivity.isFinished(completion) ? .finished : .idle
     }
 
+    /// Nothing runs and every tile reads as stopped. A lead whose process ended holds nothing:
+    /// workers, questions and failures would read as busy or waiting, and a stop as `scopeStopped`.
+    /// A project with only such leads rests under "Offen", not "Angehalten" (TC#65); its lead wakes
+    /// with the next message or report.
     private func stoppedActivity(_ visible: [WorkspaceSession], _ statuses: [SessionStatus]) -> SidebarProjectActivity {
         if visible.contains(where: { manuallyStoppedSessionIDs.contains($0.id) }) {
             return .manuallyStopped
@@ -234,6 +241,8 @@ struct CockpitSidebarSnapshot: Equatable {
     }
 }
 
+/// Where a project row reads its sessions' full statuses: the session rows in the app, so a count
+/// wakes only that row (TC#79); fixed values for callers that hand the statuses as a closure.
 enum CockpitSidebarStatuses: Equatable {
     case rows(CockpitSessionRowLookup)
     case fixed([SessionID: SessionStatus])

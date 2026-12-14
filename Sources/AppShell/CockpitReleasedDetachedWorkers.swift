@@ -6,6 +6,9 @@ import TerminalHostProtocol
 import TerminalSwiftTermAdapter
 
 extension CockpitReleasedWorkers {
+    /// A released tile that runs nothing (restore failed, TC#27) while the PTY host holds its CLI: worker
+    /// f9aa0962 kept it at candidate 1957 unreleased and without a logged reason (TC#113, 18.11.2026).
+    /// A tile without a hosted CLI is history and stays silent (`quiet`).
     enum DetachedVerdict: Equatable { case quiet, hold(String), release }
     /// The launch restore (`CockpitOrphanSweep.restoreSettled`) and a restore or reopen of this tile.
     enum DetachedRestore { case settled, pending, running }

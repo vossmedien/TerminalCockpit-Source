@@ -94,6 +94,11 @@ extension CockpitRootView {
         )
     }
 
+    /// The pure rule: in the saving mode the plan's result is the profile, so a more expensive table
+    /// result never runs. With `strictBinding` (project-wide account binding or explicit justified
+    /// provider/account, TC#306), saving mode never silently rewrites to another provider: `action` stays
+    /// unchanged so `requireSpendingAllowed` either grants it or visibly declines. Kept static so the
+    /// rule is testable without a view.
     static func spendingAdjusted(
         _ action: OrchestratorAction, delegation: String, projectID: String?, settings: OrchestrationSettings,
         strictBinding: Bool = false,
@@ -112,6 +117,9 @@ extension CockpitRootView {
             adjusted.account = nil
         }
         adjusted.provider = profile.providerID
+        // An OpenCode profile names a tier, not one fixed model: Go runs while its allowance is open and the
+        // free model substitutes (ADR 0039, 12.11.2026). Leaving the model unset lets the one
+        // router choose at planning and at the effect; the profile check admits either tier.
         adjusted.model = profile.providerID.lowercased() == "opencode" ? nil : profile.modelID
         adjusted.reasoning = profile.effort
         return adjusted

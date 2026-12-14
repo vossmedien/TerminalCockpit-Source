@@ -33,14 +33,23 @@ enum CockpitAutomaticAccountSelection {
         binding == nil || binding == account
     }
 
+    /// The register's filter for mechanical work. The binding keeps quota accounts; the free OpenCode
+    /// account uses no quota, so its models stay candidates wherever their own rules allow them
+    /// (customer projects, enabled classes, recorded data policy). Every lead is bound to its own Claude
+    /// account, which kept mechanical work on Haiku there (2ebc4881, user finding 26.10.2026).
     static func registerPermits(_ account: AccountID, boundTo binding: AccountID?) -> Bool {
         OpenCodeSessionSupport.isOpenCodeAccount(account) || permits(account, boundTo: binding)
     }
 
+    /// A binding binds until `releases` lets its account go. User decision 25.10.2026:
+    /// an exhausted or reserve-held account ("Claude Mainy", 0 %) is skipped, and the balancer takes an
+    /// available account of the same provider instead of asking the user ("Zweitaccount !!").
     static func available(_ binding: AccountID?, admits: (AccountID) -> Bool) -> AccountID? {
         binding.flatMap { admits($0) ? $0 : nil }
     }
 
+    /// Only exhaustion or a reserve releases a bound or named account (user rule 25.10.2026). A /usage
+    /// older than 300 s is a wait on that account: its refusal stands instead of a start on another account.
     static func releases(reserved: Bool, quotaRefusal: String?) -> Bool {
         guard !reserved else { return true }
         guard let quotaRefusal else { return false }
@@ -79,6 +88,9 @@ extension CockpitRootView {
         return available
     }
 
+    /// An OpenCode account has no quota figure in `quotaRefusal`; one the register passes over (neither
+    /// its free models nor its Go route open) releases a binding like a reserve does (TC#50). An account
+    /// whose provider refused work for lack of credit releases it too (`accountOutOfCredit`, TC#70).
     func releasesAccountIntent(_ account: AccountID) -> Bool {
         CockpitAutomaticAccountSelection.releases(
             reserved: CockpitAccountWorkReserve.shared.blocked[account] != nil || openCodeAccountIsPassedOver(account),
@@ -107,9 +119,18 @@ extension CockpitRootView {
         )
     }
 
+    /// A named worker account that is exhausted or reserve-held is dropped, keeping its provider, so the
+    /// automatic choice takes another account of that provider; with an old /usage it stays named and its
+    /// refusal stands. The leads' role files named the
+    /// exhausted "Claude Mainy" for every worker; delegation 784ec635 was refused with "Rest 0 %".
+    /// An OpenCode account gives way the same way once the register passes it over (TC#50). At its free
+    /// limit alone it stays named for the Go route (the saving mode's; the everyday mode refuses that
+    /// start), with its Go allowance used up alone for the free models.
     func withAvailableRequestedAccount(
         _ request: DelegationRequest, projectBinding: AccountID? = nil,
     ) -> DelegationRequest {
+        // A project-wide account binding or a justified account choice stays exact: if exhausted or
+        // reserve-held, the start refuses visibly instead of substituting another account (TC#306).
         let reason = request.modelReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard projectBinding == nil, reason.isEmpty, let reference = request.account else { return request }
         guard let provider = (request.provider ?? accountProvider(reference)).flatMap(WorkerProvider.init(rawValue:)),

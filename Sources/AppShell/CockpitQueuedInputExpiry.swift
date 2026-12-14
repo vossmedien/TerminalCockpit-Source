@@ -4,6 +4,9 @@ import OrchestrationFeature
 import SessionFeature
 
 extension CockpitRootView {
+    /// A held lead's input waits for the user, who was told it arrives (ADR 0055 point 21).
+    /// A session whose runtime switch is in flight also keeps its inputs: the switch stopped the
+    /// source on purpose and starts the target itself, so a message here is not overdue (4.11.2026).
     private func targetKeepsWaitingInputs(_ session: SessionID) -> Bool {
         let lifecycle = runtimeStore.runtime(for: session)?.lifecycle
         return Self.keepsQueuedInputs(

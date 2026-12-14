@@ -90,6 +90,8 @@ extension CockpitRootView {
         Self.canvasProvider(session, deepSeekAccounts: context.deepSeekAccounts)
     }
 
+    /// The canvas, the Leitstand and the WebCockpit name a session's provider from the same rule as
+    /// the inventory (TC#323); an Antigravity tile is never "Codex".
     static func canvasProvider(_ session: WorkspaceSession, deepSeekAccounts: Set<AccountID>) -> CanvasProvider {
         CanvasProvider(CockpitInventory.providerID(session, deepSeekAccountIDs: deepSeekAccounts))
     }

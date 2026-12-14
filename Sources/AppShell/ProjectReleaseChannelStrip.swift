@@ -5,6 +5,10 @@ import ProjectFeature
 import ReleaseChannelFeature
 import SwiftUI
 
+/// Release channel of the shown project (ADR 0041): who owns the release, the queue and the current
+/// candidate. Read-only; changes go through the cockpit_release_* tools. Hidden for projects that
+/// never used the channel or when it is idle; commits on the base that no delivery contains keep it
+/// visible even with an empty queue (TC#212).
 struct ProjectReleaseChannelStrip: View {
     let projectPath: String
     let sessions: [WorkspaceSession]

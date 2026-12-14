@@ -1,6 +1,10 @@
 import Darwin
 import Foundation
 
+/// Local file-backed peer bus shared with `~/.local/bin/agent-bus` (TC#295).
+/// Zero daemon, atomic file drops under `ExternalPeerBus/{peers,messages,cursors}` (0700/0600).
+/// Exposing this through the MCP helper lets sandboxed Codex workers, Claude, OpenCode and
+/// Antigravity exchange direct peer messages across isolated account homes.
 public struct ExternalPeerBus: Sendable {
     public struct Peer: Codable, Equatable, Sendable {
         public let id: String

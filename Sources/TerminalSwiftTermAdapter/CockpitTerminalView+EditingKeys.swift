@@ -123,6 +123,9 @@ extension CockpitTerminalView {
         return true
     }
 
+    /// A hidden tile (another page, minimized) has no live renderer: its screen, caret and keyboard
+    /// modes come from the headless emulator, which has parsed every byte. Only programmatic edits
+    /// (API `discard_draft`) reach a hidden tile; before, they were always refused there (20.10.2026).
     func inputEditTarget(for command: TerminalEditCommand) -> (TerminalInputEditContext, Bool)? {
         let rendererLive = isRendererActive && !isRendererReplayInProgress
         let flags = rendererLive ? cliKeyboardFlags : withStateTerminal(\.keyboardEnhancementFlags)

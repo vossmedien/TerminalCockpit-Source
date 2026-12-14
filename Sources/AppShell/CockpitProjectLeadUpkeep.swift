@@ -168,6 +168,9 @@ extension CockpitRootView {
         try? await controller.bindProjectLead(rebound)
     }
 
+    /// `cockpit_session_stop close_tile` locks every tile it closes. For a permanent lead that lock
+    /// outlives its reason: 26 closed leads refused every report (31.10.2026, ADR 0055 point 18).
+    /// A user's stop and a stopped project keep theirs; releasing starts nothing.
     private func releaseClosedLeadLock(_ lead: WorkspaceSession) {
         let latch = CockpitScopeStopLatch.shared
         guard Self.closedLeadLockExpired(
@@ -187,6 +190,8 @@ extension CockpitRootView {
         locked && origin == .control && !tileVisible && !running && !globallyStopped
     }
 
+    /// Leads run on the coordinator's provider, model and effort (e.g. Claude Opus 5.5 · medium); under
+    /// „Automatisch (Register)“ any Claude model the register may lead on counts as the model (TC#42).
     private func alignProjectLeadRuntime(_ lead: WorkspaceSession) async {
         guard let strategy = orchestration?.state.settings.modelStrategy, let selection = strategy.selection,
               CockpitProjectLeadUpkeepMemory.shouldAlign(lead, tasks: orchestration?.state.tasks ?? [])

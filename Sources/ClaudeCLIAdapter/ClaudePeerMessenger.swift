@@ -113,6 +113,10 @@ public enum ClaudePeerMessenger {
         return descriptor
     }
 
+    /// The record's start time must be the process's own: a record left by an ended process whose
+    /// PID came back names another session. 2.1.285 writes it in `ps` lstart format in UTC (the
+    /// live probe of 29.09.2026); local time is accepted too. A format this version does not know
+    /// leaves the check to the socket's peer PID.
     static func startMatches(_ text: String?, pid: Int32) -> Bool {
         guard let text else { return true }
         let compact = text.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")

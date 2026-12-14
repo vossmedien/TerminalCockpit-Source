@@ -1,5 +1,10 @@
 import Foundation
 
+/// A session ID in OpenCode's own descending form, so the Cockpit can name a new conversation before it
+/// starts. `opencode --session <id>` continues that session or creates it with exactly this ID
+/// (`--help` of 2.2.5). Probed 9.11.2026: `run --session ses_e3e582283ffe…` created the session under
+/// that ID; an ascending ID (`ses_01a1…`) never started. A runtime switch checkpoints its target's thread
+/// before the target process runs, so a new OpenCode conversation needs its identity up front (TC#35).
 public enum OpenCodeSessionIdentifier {
     private static let alphabet = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
 

@@ -1,5 +1,10 @@
 import Foundation
 
+/// One coordinator call that must not hold the shared coordinator slot for its runtime's full
+/// timeout. After a restart a delegation's Claude plan delivered nothing for the evaluator's 600 s
+/// read timeout; meanwhile every chat and delegation waited behind it, and the timeout then read
+/// as "nicht verbunden" (e1788d5b, 13.10.). Past `limit` the call is cancelled, which terminates
+/// a Claude evaluation's process. A deadline is reported separately from a lost connection.
 extension OrchestrationController {
     func withinTurnLimit<Value: Sendable>(
         _ limit: Duration?, _ work: @escaping @MainActor () async throws -> Value,

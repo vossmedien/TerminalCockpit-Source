@@ -32,7 +32,10 @@ public struct LeitstandStatusRow: LeitstandRow {
         public var ready: Int
         public var toCheck: Int
         public var doneToday: Int
+        /// Optional (TC#179): every open entry of `cockpit_inbox_decisions` that rings now, board tickets
+        /// included; the questions area plus `notices` carry the same entries.
         public var open: Int?
+        /// Optional (TC#421): hung workers now, tickets released from „In Arbeit“ in the last hour (hourly report).
         public var hungWorkers, inWorkReleased: Int?
 
         public init(waiting: Int, working: Int, ready: Int, toCheck: Int, doneToday: Int) {
@@ -49,6 +52,8 @@ public struct LeitstandStatusRow: LeitstandRow {
     public var orchestrator: LeitstandOrchestrator?
     public var actions: Actions
     public var counts: Counts
+    /// Optional (TC#179): the open inbox entries no question row carries (stalls, failed or waiting
+    /// results); a web client that does not know the field still shows everything else unchanged.
     public var notices: [LeitstandNotice]?
 
     public init(launchHeld: Bool, actions: Actions, counts: Counts) {
@@ -58,6 +63,7 @@ public struct LeitstandStatusRow: LeitstandRow {
     }
 }
 
+/// An open inbox entry that is no question row (TC#179), keyed like `cockpit_inbox_decisions`.
 public struct LeitstandNotice: Encodable, Sendable, Equatable {
     public var eventID: String
     /// `recovery`, `result`, `decision` … as the inbox names it.
@@ -134,6 +140,7 @@ public struct LeitstandSessionRow: LeitstandRow {
     public var goalProgress: Double?
     public var startedAt: Date?
     public var branch: String?
+    /// "owner/repo#12".
     public var issue: String?
     public var blocker: String?
     public var blockerOwner: String?

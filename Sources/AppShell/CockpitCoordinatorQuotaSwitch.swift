@@ -23,6 +23,7 @@ enum CockpitCoordinatorQuotaSwitch {
     nonisolated static func isDue(
         limitedAt: Date?, remaining: Double?, threshold: Int, reserveBlocked: Bool = false, now: Date,
     ) -> Bool {
+        // An account held at its work reserve stops routine coordinator work: it is due at once (TC#152).
         if reserveBlocked {
             return true
         }
@@ -54,16 +55,24 @@ enum CockpitCoordinatorQuotaSwitch {
         )
     }
 
+    /// The account whose quota the coordinator spends. An OpenCode coordinator runs in the first signed-in
+    /// OpenCode account (`OpenCodeCoordinatorProfile`), not in the account its settings keep: judged by
+    /// that one, a used-up OpenCode account never held it, moved it or showed a notice (TC#151, 23.11.2026).
     nonisolated static func quotaSource(
         provider: RuntimeProviderID, bound: AccountID, openCodeAccounts: [AccountID],
     ) -> AccountID? {
         provider == .openCode ? openCodeAccounts.first : bound
     }
 
+    /// The providers that may take the coordinator off an account of `source`: Codex and Claude for every
+    /// coordinator. Off OpenCode both open a new conversation (`coordinatorSwitchOpensNewConversation`), so
+    /// a Codex target never receives the OpenCode session as its thread (TC#151 review).
     nonisolated static func targetProviders(from _: String) -> Set<String> {
         [WorkerProvider.codex.rawValue, WorkerProvider.claude.rawValue]
     }
 
+    /// The name the held notice gives the coordinator's account; an OpenCode account's own alias, not
+    /// its identifier (TC#151).
     nonisolated static func alias(of id: AccountID, claude: String?, codex: String?, openCode: String?) -> String {
         claude ?? codex ?? openCode ?? id.rawValue.uuidString
     }
@@ -85,6 +94,11 @@ enum CockpitCoordinatorQuotaSwitch {
 }
 
 extension CockpitRootView {
+    /// The coordinator and its assessments use the same quota-based account choice as workers: after a
+    /// 429, at its work reserve or at its threshold it moves, while idle, within the user's enabled
+    /// fallback group; held at the reserve without a target, it says so (TC#152).
+    /// Through the existing coordinator runtime switch, so permissions and the Claude handover stay as
+    /// for a manual switch. One try per account episode; a failure is shown, never retried blindly.
     func switchCoordinatorForQuota() async {
         guard let orchestration, CockpitGlobalStopPolicy.shared.workPermit() != nil, !CockpitClaudeMigration.isRunning,
               let current = try? bulkCoordinatorTarget() else { return }
@@ -188,6 +202,9 @@ extension CockpitRootView {
         ), sessionID: nil)
     }
 
+    /// Without a usable linked account the coordinator stays at its reserve; the user must see that
+    /// (TC#152), once per episode, instead of a silently idle coordinator: which account, until when and
+    /// what to do (TC#151: the notice named neither, so a coordinator stood still for days unnoticed).
     private func postCoordinatorHeldAtReserve(_ source: AccountID) {
         guard CockpitCoordinatorQuotaSwitch.heldShown != source else { return }
         CockpitCoordinatorQuotaSwitch.heldShown = source
@@ -226,6 +243,9 @@ extension CockpitRootView {
         return windows.filter { $0.applies(at: now) && $0.remainingPercent <= reserve }.compactMap(\.resetsAt).max()
     }
 
+    /// Quota can rank only accounts the user explicitly linked to this source. Leaving the reserve, a target
+    /// must stand above both the switch threshold and its own reserve, and no held account is a target, or
+    /// two accounts would trade the coordinator back and forth, each time with a new conversation (TC#152).
     private func coordinatorQuotaTarget(
         excluding source: AccountID, threshold: Int, atReserve: Bool = false,
     ) -> AccountBalancer.Ranked? {

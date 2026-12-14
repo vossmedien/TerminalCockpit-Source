@@ -1,7 +1,7 @@
 import Foundation
 
 /// The only repositories the adapter may touch (plan §4.1, AC-14). Names are `owner/name`, compared
-/// case-insensitively. CustomerA/CustomerB and customer repositories (`Websites-Shops/*`) are refused even when
+/// case-insensitively. ASF/Sixt and customer repositories (`Websites-Shops/*`) are refused even when
 /// someone lists them, and malformed names never reach a URL path.
 public struct BoardRepositoryAllowlist: Equatable, Sendable {
     private let allowed: Set<String>
@@ -31,7 +31,7 @@ public struct BoardRepositoryAllowlist: Equatable, Sendable {
 
     static func isExcluded(_ name: String) -> Bool {
         let lowered = name.lowercased()
-        return lowered.hasPrefix("websites-shops/") || lowered.contains("customer-a") || lowered.contains("customer-b")
+        return lowered.hasPrefix("websites-shops/") || lowered.contains("asf") || lowered.contains("sixt")
     }
 
     private static let nameScalars = CharacterSet(

@@ -34,6 +34,8 @@ extension GitHubBoardAdapter: BoardIntakePort {
         return reference
     }
 
+    /// A known rename writes to the current name; GitHub redirects only reads of an old one (#31), so
+    /// a redirected write is resolved once and sent again under the repository's current name.
     private func postIssue(_ repository: String, payload: Data) async throws -> (String, BoardHTTPResponse) {
         var target = repositories.knows(repository) ? knownNames(of: repository)[0] : repository.lowercased()
         do {
@@ -77,6 +79,9 @@ extension GitHubBoardAdapter: BoardIntakePort {
 }
 
 public extension GitHubBoardAdapter {
+    /// One GET on a REST path that follows no redirect (TC#177): an issue transferred out of the intake
+    /// repository answers 301, and its caller reads the destination from `location` itself. Status, headers
+    /// and body come back as GitHub sent them; the token stays in this adapter.
     static func unredirectedGET(
         _ path: String, tokenSource: any BoardTokenSource,
         transport: any BoardHTTPTransport = URLSessionBoardTransport(),

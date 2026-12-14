@@ -66,6 +66,9 @@ public struct ClaudeUsageSnapshot: Equatable, Sendable {
         self.init(fiveHour: session, sevenDay: week, modelWeeks: modelWeeks, capturedAt: capturedAt)
     }
 
+    /// Choose each window's newer percentage. An older reset is used only if the same percentage
+    /// was observed. A passed reset is kept, so readers see the window as reset (pending a new
+    /// report) instead of an old share without a date (19.10.2026: that read as still used up).
     public func merged(with other: Self) -> Self {
         let (newer, older) = capturedAt >= other.capturedAt ? (self, other) : (other, self)
         // Model weeks come from `/usage` only; keeping one must not age the status line's windows.

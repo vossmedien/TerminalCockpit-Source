@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// `agy` (Antigravity CLI) asks once per folder "Trust this folder?" with "Yes, I trust this folder" and
+/// "No, exit", marking the selection with an ASCII `>` (TC#328). Claude's dialog and its `❯` marker are
+/// `ClaudeTrustPrompt`'s; this one is answered only in a worktree the Cockpit made for its own worker.
 enum AntigravityTrustPrompt {
     /// Compared without whitespace: read terminal text can lose the spaces between words.
     private static func compact(_ text: String) -> String {
@@ -121,6 +124,8 @@ extension WorkspaceSessionRuntime {
 }
 
 extension CockpitRootView {
+    /// `agy` keeps its trust overlay on the tile in every new worktree (TC#328). The Cockpit answers it
+    /// only for its own Antigravity workers in their own worktrees (`AntigravityTrustPrompt.mayConfirm`).
     func confirmAntigravityTrustInWorktrees() {
         let links = CockpitWorkerLinks.shared.links
         let externalLinks = CockpitWorkerLinks.shared.externalLinks

@@ -24,6 +24,8 @@ struct RuntimeSwitchSourceBinding: Equatable, Sendable {
         memory = source.memory
     }
 
+    /// The same original. A tile saved without a conversation gains one as it starts, and that is
+    /// no other session: the restore of a closed lead tile cancelled itself on it (1.11.2026).
     func isOriginal(of candidate: WorkspaceSession) -> Bool {
         var current = Self(candidate)
         if threadID == nil {

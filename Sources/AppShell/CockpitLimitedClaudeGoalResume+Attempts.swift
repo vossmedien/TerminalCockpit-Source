@@ -1,6 +1,8 @@
 import CoreDomain
 import Foundation
 
+/// What keeps the limited-goal resume from looping: attempts measured from the attempt itself, the account the
+/// limit was reported on, and the user's own process stop (review of TC#117, findings 1 and 2).
 extension CockpitLimitedClaudeGoalResume {
     nonisolated static let firstRetry: TimeInterval = 30 * 60
     nonisolated static let longestRetry: TimeInterval = 6 * 60 * 60
@@ -9,6 +11,8 @@ extension CockpitLimitedClaudeGoalResume {
     /// A transcript line written while the stop was under way still belongs to the stopped process.
     nonisolated static let stopTolerance: TimeInterval = 60
     nonisolated static let userStopMemory: TimeInterval = 30 * 24 * 60 * 60
+    /// Attempts per series that meet the limit again without the tile going on: 0, 30 min, 1, 2, 4 h and then
+    /// every 6 h, about a day. Then the Cockpit stops and says so once (TC#140).
     nonisolated static let maxAttempts = 8
 
     /// No wait before the first attempt; then 30 min, doubling up to 6 h until the tile works again. A model's

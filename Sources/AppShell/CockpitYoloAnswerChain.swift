@@ -77,6 +77,7 @@ extension CockpitRootView {
     /// Mac banner nor on the iPhone or in Pling, and waits in no "Braucht dich" (W10: only what is
     /// critical reaches the user). A question the chain gave up, and one the user snoozed, are theirs.
     func yoloHoldsAttention(_ question: CockpitQuestion, now: Date) -> Bool {
+        // The dialog it just answered, still on screen: no question of the user's (#160).
         let selection = CodexScreenActivity.shared.selections[question.sessionID]?.since
         if CockpitYoloAnswerLedger.shared.echoesAnswer(question, selectionSince: selection, now: now) {
             return true
@@ -166,6 +167,8 @@ extension CockpitRootView {
         return shown ? nil : CodexScreenActivity.shared.selections[question.sessionID]?.since
     }
 
+    /// How YOLO's answer arrives in the session, to tell it from the user's own turn: a Codex async reply
+    /// lands wrapped as a question reply, not as these words, so it is noted like a key press (#166).
     nonisolated static func yoloAutomaticInput(_ question: CockpitQuestion, text: String) -> String? {
         switch question.route {
         case .openOnly, .codexAsync: nil

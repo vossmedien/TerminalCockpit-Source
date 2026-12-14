@@ -27,10 +27,15 @@ public enum BoardWIPLimits {
     /// What the setting accepts; a stored value outside is clamped into it.
     public static let projectLimitRange = 1 ... 8
 
+    /// Only "In Arbeit" takes a slot: "Umgesetzt" waits for the journey and "Abgenommen" is done (TC#216).
     public static func counts(_ column: BoardColumn) -> Bool {
         column == .inArbeit
     }
 
+    /// The one rule every WIP count uses: an item in a counting column with a worker that still works on it.
+    /// Not counted: a delivered ticket (label `umgesetzt`, TC#277), one without binding, and one whose bound
+    /// delegation is in `idle` (TC#282: reported, stopped, ended, declined; `holdsSlot`). `idle` holds the
+    /// lowercased delegation IDs the board slot found without an active worker; empty counts every binding.
     public static func counts(_ item: BoardItem, idle: Set<String> = []) -> Bool {
         guard counts(item.column), !item.isDelivered, let binding = item.binding else { return false }
         return !idle.contains(binding.delegationID.lowercased())
@@ -40,6 +45,10 @@ public enum BoardWIPLimits {
     /// right after a launch the receipt may lag the board.
     public static let missingReceiptGrace: TimeInterval = 60
 
+    /// TC#282: whether the worker bound to a ticket in "In Arbeit" still takes a slot. Only a running or
+    /// forwarded delegation does, and one without receipt during `missingReceiptGrace` after `boundSince`
+    /// (unknown: it holds). A report, a stop, an end or a refusal leaves the ticket where the evidence puts it,
+    /// but frees its slot: no limit hangs on a lead decision still to come.
     public static func holdsSlot(_ fact: BoardWorkerFact, boundSince: Date?, now: Date) -> Bool {
         switch fact {
         case .running, .forwarded: true
@@ -54,6 +63,9 @@ public enum BoardWIPLimits {
         item.column == .inArbeit && !item.isDelivered && !counts(item, idle: idle)
     }
 
+    /// An unbound reservation takes no slot of its own on a ticket "In Arbeit" already counts (or a delivered one
+    /// there, TC#277), and as a continuation on a ticket in "Umgesetzt" (TC#301 keeps it there). On a ticket in
+    /// work whose own slot is free it counts once (TC#282).
     static func reservationAddsNothing(_ entry: BoardLeadReservation, items: [BoardItem], idle: Set<String>) -> Bool {
         items.contains { item in
             BoardLeadReservations.same(item.reference, entry.reference)
@@ -79,8 +91,12 @@ public enum BoardWIPLimits {
         return .start
     }
 
+    /// Most numbers the project-limit refusal names; more end in "…" (lead decision of 03.12.2026, TC#201).
     public static let namedTicketsLimit = 8
 
+    /// The project-limit refusal naming the tickets that took the slots (TC#201): leads listed the whole
+    /// board to find them. Starts with `BoardWIPReason.projectLimit(limit:).text`, which `BoardReadyHold`
+    /// compares.
     public static func projectLimitText(limit: Int, tickets: [Int]) -> String {
         let reason = BoardWIPReason.projectLimit(limit: limit).text
         guard !tickets.isEmpty else { return reason }
@@ -91,6 +107,7 @@ public enum BoardWIPLimits {
         return reason + ": " + named.joined(separator: ", ")
     }
 
+    /// The occupancy an escalation names (TC#255): how many of the limit's slots hold work, and which tickets.
     public static func occupancy(running: [Int], limit: Int) -> String {
         let text = "Belegung \(running.count) von \(limit)"
         guard !running.isEmpty else { return text }
@@ -101,6 +118,8 @@ public enum BoardWIPLimits {
         return text + ": " + named.joined(separator: ", ")
     }
 
+    /// The tickets a start counts against the project limit: active in-work tickets, unmirrored TC#312
+    /// reservations, TC#282 reservations on idle in-work tickets, and in-flight starts, each ticket once.
     public static func countedTickets(
         repository: String, excluding reference: BoardIssueReference, items: [BoardItem],
         reservations: BoardLeadReservations, inFlight: Set<BoardIssueReference> = [],

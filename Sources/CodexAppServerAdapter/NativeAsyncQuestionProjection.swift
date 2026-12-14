@@ -66,6 +66,8 @@ struct NativeAsyncQuestionProjection {
         if liveTurnID == nil {
             liveTurnID = turnID
         }
+        // A committed reply names its exact question item, in whichever turn it landed: the one that
+        // starts for it may be seen only after the answer path reads its user message (#166).
         if method == "item/completed", item["type"] as? String == "userMessage",
            let content = item["content"] as? [[String: Any]] {
             let texts = content.filter { $0["type"] as? String == "text" }.map {
@@ -86,6 +88,10 @@ struct NativeAsyncQuestionProjection {
         }
     }
 
+    /// The async tool returns at once and its reply comes "as a new user message": a question stays open
+    /// past the end of the turn that asked it and into the next one (#166, 27.11.2026: closed at its turn's
+    /// end, the lead found nothing to answer). Only its reply, its thread's closure or the end of this
+    /// connection (`NativeQuestionConnection`) end it; a finished turn's items never come back.
     private mutating func observeLiveLifecycle(method: String, params: [String: Any]) -> Bool {
         if method == "turn/started", let turn = params["turn"] as? [String: Any],
            let turnID = turn["id"] as? String, !turnID.isEmpty, turnID != liveTurnID {
@@ -160,6 +166,8 @@ struct NativeAsyncQuestionProjection {
         if !previous.isEmpty {
             return Set(previous.map(\.occurrenceID)) == Set(occurrences.map(\.occurrenceID))
         }
+        // More than 200 tracked questions on one connection (or one historical projection) fail closed.
+        // A new native turn keeps only the open ones (#166), without reopening completed turn identities.
         guard known.count + occurrences.count <= 200 else { return false }
         for occurrence in occurrences {
             known[occurrence.questionItemID] = occurrence

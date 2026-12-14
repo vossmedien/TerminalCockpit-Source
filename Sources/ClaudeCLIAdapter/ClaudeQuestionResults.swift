@@ -27,6 +27,11 @@ public enum ClaudeQuestionResults {
         return answered
     }
 
+    /// Replies of the main conversation that a later prompt followed, keyed by record ID; the value says
+    /// whether the user answered: a prompt of their own followed, at once or after the notes, relays
+    /// and goal feedback the session went on with first (a question still owed, answered late).
+    /// A question at a turn end is over once the session took a new turn: dawous e0107c81 stayed
+    /// "wartet" for 23 h after its answer, bmos 9130c520 after three further turns (26.10.2026).
     public static func continuedReplies(in data: Data, sessionID: UUID) -> [String: Bool] {
         var pending: [String] = [], unanswered: [String] = [], continued: [String: Bool] = [:]
         for line in data.split(separator: UInt8(ascii: "\n")) {
@@ -55,6 +60,11 @@ public enum ClaudeQuestionResults {
         return continued
     }
 
+    /// The text of a prompt record, as the transcript itself reads one (`ClaudeTranscript.userText`); nil
+    /// for tool results, for local slash commands (`/goal clear`, `/usage`) with their caveat and for a
+    /// compaction's summary, which start no turn and so carry no question on. The summary is a plain
+    /// user record: read as a prompt it answered every question still owed (lead FBA3B6, 17.11.2026
+    /// 17:34 UTC, resolved in the Inbox by a compaction).
     private static func promptText(_ record: [String: Any]) -> String? {
         guard record["isCompactSummary"] as? Bool != true, record["isVisibleInTranscriptOnly"] as? Bool != true
         else { return nil }

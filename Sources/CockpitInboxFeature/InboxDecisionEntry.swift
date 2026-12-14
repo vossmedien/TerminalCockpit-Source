@@ -16,8 +16,14 @@ public struct InboxDecisionEntry: Codable, Equatable, Sendable {
     /// that choice; nil for a free-text question and from older writers.
     public var options: [String]?
     public var snoozedUntil: Date?, owed: Bool? // Zurückstellen; owed: its session went on (ClosedQuestionTracker)
+    /// True while YOLO answers the question after its owner's grace (W10, #160): it rings for no user, yet
+    /// its owner, a worker's lead, answers it here first (#166, #76, #147). Nil otherwise and from older writers.
     public var yoloHeld: Bool?
+    /// `Q<n>` (`InboxShortNumbers`, TC#226): the number the inbox card shows and `cockpit_inbox_action`
+    /// takes as `short_id`. Nil from older writers.
     public var shortID: String?
+    /// How many open orders, tickets or dependent work packages hang on this entry (`InboxImpact`, TC#235).
+    /// Nil from older writers.
     public var blockedCount: Int?
 
     private enum CodingKeys: String, CodingKey {

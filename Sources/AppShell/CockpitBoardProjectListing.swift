@@ -1,6 +1,13 @@
 import Foundation
 import GitHubBoardAdapter
 
+/// TC#168: a project created in the Cockpit gets its repository into `board.json` by itself, whichever way
+/// it was created. New is a project ID the ledger has not seen; without a readable ledger the projects of the
+/// first loaded, non-empty list are its baseline (fail closed), so nothing registered before is ever added.
+/// A repository that was listed and then taken off by hand is not added again. A ledger from before TC#389
+/// tries its known projects once, so a project registered before TC#168 reaches the board too. A project without an
+/// `origin`
+/// stays pending and is asked again in the 60 s board slot. What may be listed decides `BoardRepositoryListing`.
 actor CockpitBoardProjectListing {
     static let shared = CockpitBoardProjectListing()
 
@@ -15,6 +22,8 @@ actor CockpitBoardProjectListing {
         var known: Set<String>
         var pending: [String] = []
         var listed: Set<String> = []
+        /// TC#389: nil in a ledger from before this field. Its projects were known but never decided, so
+        /// the first pass of such a ledger tries them once; a baseline ledger starts as checked (fail closed).
         var existingChecked: Bool?
     }
 

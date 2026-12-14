@@ -16,6 +16,10 @@ extension CockpitRootView {
         )
     }
 
+    /// The desk's questions by inbox event ID: the same questions the answer path looks up, so an offered
+    /// option is one it takes. `owed` holds those no session waits on any more (`CockpitQuestionCenter.owed`).
+    /// Unverifiable board-review decisions (`BoardReviewUnverifiable.inboxID`) carry their two fixed options
+    /// without storing them on `InboxEvent` (TC#289).
     static func inboxDeskFacts(
         _ center: CockpitQuestionCenter,
         unverifiableEventIDs: [String]? = nil,
@@ -48,6 +52,8 @@ extension CockpitBoardUnverifiable {
         state.publishedEventIDs.insert(id)
     }
 
+    /// Registers open unverifiable Inbox items from SQLite before `publishInboxDecisions` and hydrates any
+    /// still-pending answer receipts after a restart (TC#289).
     func prepareInboxPass(mirrored: [InboxItem], desk: InboxDecisionDesk = InboxDecisionDesk(inbox: .standard)) {
         for item in mirrored where item.event.status != .resolved && BoardReviewUnverifiable.isInboxEvent(item.id) {
             state.publishedEventIDs.insert(item.id)

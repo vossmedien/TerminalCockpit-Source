@@ -1,6 +1,12 @@
 import Diagnostics
 import Foundation
 
+/// Whether a project lead, or a subagent of it, changed files or ran commands: a lead coordinates and
+/// delegates, and it and its own subagents only read (ADR 0037). The vsmBooking lead gave two tasks to
+/// `general-purpose` subagents, which wrote files and ran 216 shell commands, one in another repository,
+/// and issued a TLS certificate itself with `acme.sh` (13.10.2026). Called off the main thread; each
+/// subagent's transcript is read once from `window` before its end, the lead's from its end, then only what
+/// was appended.
 public final class ClaudeSubagentWrites: @unchecked Sendable {
     public static let shared = ClaudeSubagentWrites()
 

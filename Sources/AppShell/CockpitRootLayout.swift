@@ -50,6 +50,9 @@ extension CockpitRootView {
         Binding(get: { sidebarMode }, set: { sidebarMode = $0 })
     }
 
+    /// Reads the rows only where a branch needs statuses over many sessions, and then their quiet
+    /// status: a count moving inside one kind of work changes no filter or counter (TC#79). ⌘Y opens the
+    /// history from every branch, the focused session and a hidden sidebar included.
     func workspace(rows: CockpitSessionRowLookup) -> some View {
         workspaceContent(rows: rows).background { historyShortcut }
     }

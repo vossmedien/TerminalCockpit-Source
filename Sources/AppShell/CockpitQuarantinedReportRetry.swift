@@ -50,6 +50,9 @@ enum CockpitWorkerReportWaits {
     }
 }
 
+/// `quarantine/` was never read again (TC#148 follow-up): five reports of linked workers stayed there
+/// after their recipient was provable again. A report goes back once per run, under its unchanged name,
+/// so its unchanged intent delivers it exactly once; one that conflicts again stays in quarantine.
 @MainActor
 enum CockpitQuarantineRetry {
     enum Verdict: Equatable {
@@ -148,6 +151,7 @@ extension CockpitRootView {
         let (quarantined, pending) = await Task.detached(priority: .utility) {
             (inbox.quarantinedReports(), inbox.pendingReportDelegationIDs())
         }.value
+        // Most quarantine is old and unlinked: one index per pass, not a link index rebuild per file (TC#81).
         let links = Dictionary(
             CockpitWorkerLinks.shared.links.values.map { ($0.delegationID, $0) },
             uniquingKeysWith: { first, _ in first },

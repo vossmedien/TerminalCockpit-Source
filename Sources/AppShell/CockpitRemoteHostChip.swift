@@ -5,7 +5,7 @@ import Observation
 import RemoteSessionHostAdapter
 import SwiftUI
 
-/// Where each worker runs and how busy each Mac is (delegation sample): one reading every 30 s while
+/// Where each worker runs and how busy each Mac is (delegation 8a026ada): one reading every 30 s while
 /// a chip is shown, measured off the main actor (`RemoteHostLoadMonitor`, `LocalHostLoad`), and the
 /// site of every recorded tile (`RemoteSessionRegistry`). A tile without a record runs on this Mac.
 @MainActor
@@ -24,8 +24,8 @@ final class CockpitHostLoads {
         refreshing = true
         lastRequest = now
         let enabled = RemoteSessionService.all.filter { service in
-            service.site.name == RemoteHostSite.lightHost().name
-                ? CockpitRemoteWorkers.isLightHostEnabled : CockpitRemoteWorkers.isEnabled
+            service.site.name == RemoteHostSite.light-host().name
+                ? CockpitRemoteWorkers.isMac99Enabled : CockpitRemoteWorkers.isEnabled
         }.map(\.site)
         Task {
             let (local, readings, sites) = await Task.detached(priority: .utility) {
@@ -78,6 +78,7 @@ struct SessionHostBadge: View {
         self.sessionID = sessionID
     }
 
+    /// A worker of a lead or of an external delegation (TC#125); leads and plain sessions show no chip.
     private var isWorker: Bool {
         let links = CockpitWorkerLinks.shared
         return links.links[sessionID] != nil || links.externalLinks[sessionID] != nil

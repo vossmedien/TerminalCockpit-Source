@@ -114,6 +114,8 @@ extension CockpitStallGuard {
     }
 }
 
+/// TC#346: a stall of a worker whose process ended is its lead's to settle, not the user's. Q554 stood a day in
+/// the user's inbox for a worker the watchdog had reopened once without effect, its delegation still `started`.
 extension CockpitStallGuard {
     /// The entries the running sweep keeps in the inbox, before its ledger is saved: hygiene must not archive
     /// an entry the guard has just written while it still reads the previous ledger.
@@ -128,6 +130,8 @@ extension CockpitStallGuard {
         return finding.kind == .startedWithoutProcess || finding.kind == .closedGoal
     }
 
+    /// The delegation this stall ends: a `started` one whose worker the watchdog already reopened once
+    /// without effect (`retried`). A closed tile, a stop or an empty account stay the lead's call (TC#117).
     static func closedDelegation(_ finding: Finding, retried: Set<String>) -> String? {
         guard finding.kind == .startedWithoutProcess, finding.remedy == .report, retried.contains(finding.key)
         else { return nil }

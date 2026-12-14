@@ -16,6 +16,8 @@ public enum RuntimeControlInboxError: LocalizedError {
     }
 }
 
+/// Who wrote the steering request stored under one ID. Agents make up request IDs and those collide
+/// (17 goal requests named `3f6b2a1e-…` in one inbox, 06.12.2026), so a receipt answers only its writer.
 public struct RuntimeControlRequester: Equatable, Sendable {
     /// The written origin; `.legacy` when the file names none or cannot be read, which owns nothing.
     public let origin: ControlOrigin

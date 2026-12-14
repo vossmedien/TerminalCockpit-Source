@@ -4,6 +4,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A dialog that waits in a tile without an inbox entry (a hook's permission or access request, a question read
+/// from the terminal), listed by `cockpit_inbox_decisions` so nothing waits unseen. A permission or terminal
+/// selection is confirmed in the tile only; a paused goal's question takes a choice through the goal wait's own
+/// way (22.11.2026), a prose question its choice or free text through the inbox answer way (E2E 2001, TC#207).
 struct CockpitInboxTileDialog: Equatable {
     enum Kind: String {
         case permission, question
@@ -23,6 +27,7 @@ struct CockpitInboxTileDialog: Equatable {
     var planDialogID: String?
     /// Several questions in one: no single click answers them, and the body shows them uncut.
     var asksSeveral = false
+    /// Prose listing no options (several questions in one): free text answers it (`takesInboxText`, TC#207).
     var takesText = false
 
     static let eventPrefix = "tile-dialog|"
@@ -36,6 +41,8 @@ struct CockpitInboxTileDialog: Equatable {
         bundle: .main,
     )
 
+    /// A shown question the Inbox holds no entry for (`inboxEventID` nil); one it holds, closed, archived or put
+    /// off is the Inbox's (TC#138): listed here as well, it stood twice and stayed after the answer.
     static func question(
         _ question: CockpitQuestion, session: String, projectID: ProjectID?, inboxEventID: String?,
     ) -> Self? {
@@ -153,18 +160,23 @@ struct CockpitInboxTileDialog: Equatable {
         questionKey(eventID)?.split(separator: "|").first.map(String.init)
     }
 
+    /// Who may choose for a tile question from the inbox: an allowed external agent, never the waiting session
+    /// itself; its goal was paused because it waits for the user (review 22.11.2026).
     static func mayAnswerGoalWait(_ caller: String, externalAllowed: Bool) -> Bool {
         caller.hasPrefix("external:") && externalAllowed
     }
 }
 
 extension CockpitRootView {
+    /// The question an inbox answer to a tile entry goes to: a paused goal's, a prose question (its option, or free
+    /// text where it lists none, TC#207) or a bound lead's (TC#329), still shown and unanswered, by an allowed caller;
+    /// nil leaves it to the tile (`confirmInTile`), as a selection on screen does: typed words would land there.
     func tileDialogQuestion(for request: InboxActionRequest) -> CockpitQuestion? {
         let text = request.text ?? ""
         guard let key = CockpitInboxTileDialog.questionKey(request.eventID),
               let question = questionCenter.shownOrSnoozed.first(where: { $0.id == key }),
               takesTileAnswer(question, text: text), !questionCenter.wasAnswered(question),
-              // Not the same words asked anew or answered since; nothing typed unconfirmed (review sample).
+              // Not the same words asked anew or answered since; nothing typed unconfirmed (review 6b0d309c8).
               question.route == .goalWait
               || !question.askedAgain(after: request.createdAt, userTurnAt(question.sessionID)),
               !answerLocked(question), // The lock every answer way keeps to (TC#220).
@@ -176,7 +188,7 @@ extension CockpitRootView {
     }
 
     /// A tile showing Claude's plan approval (`PermissionDialog.isPlanApproval`, hook or screen) lists its numbered
-    /// options and the dialog id `cockpit_session_answer` takes; any other dialog stays the tile's (sample).
+    /// options and the dialog id `cockpit_session_answer` takes; any other dialog stays the tile's (42b7b9180).
     func withPlanApproval(_ dialog: CockpitInboxTileDialog, session: WorkspaceSession?) -> CockpitInboxTileDialog {
         guard let session, let card = liveChoiceCard(session),
               PermissionDialog.isPlanApproval(prompt: card.prompt, choices: card.choices),

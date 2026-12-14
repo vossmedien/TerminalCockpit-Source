@@ -4,6 +4,12 @@ import CoreDomain
 import CryptoKit
 import Foundation
 
+/// A Claude tile with an open goal and no report that stopped at its account's limit, or whose process ended
+/// mid-goal, goes on by itself once the account it is bound to has room again: after a switch to such an
+/// account or at its own account's reset. On 16./17.11.2026 ten workers stood 11–23 h (TC#117): the limit
+/// switch moves only running tiles, `resumeUsageLimitedGoal` and the in-place recovery are Codex-only,
+/// `ClaudeInterruptedGoal` leaves a goal held by a limit out, and a runtime switch onto the account a stopped
+/// tile already had ("unverändert") started nothing.
 @MainActor
 enum CockpitLimitedClaudeGoalResume {
     enum Step: Equatable {
@@ -72,6 +78,8 @@ enum CockpitLimitedClaudeGoalResume {
         return wanted
     }
 
+    /// The reset a held tile waits for on its own account, while no parking notice named it yet: the tile
+    /// parks until then and goes on by itself, whether or not another account could take it (TC#140).
     nonisolated static func parking(_ facts: Facts, now: Date) -> Date? {
         guard facts.attempts < maxAttempts, let last = settled(facts, now: now), wantedStep(facts, last: last) != .none,
               let reset = facts.limitedHereUntil, reset > now, facts.parkNoticedUntil != reset else { return nil }
@@ -180,6 +188,8 @@ extension CockpitRootView {
         }
     }
 
+    /// A visible worker tile with a stored goal (Claude) or an open goal on a running process (OpenCode, TC#29)
+    /// that still owes its work, which neither the user, a stop, a wait, a migration nor a switch in flight holds.
     func limitedGoalCandidate(_ session: WorkspaceSession) -> Bool {
         !isReportedBoardIntake(session.id) && workspaceTiles.isVisible(session.id) && !isProjectLeadTile(session.id)
             && limitedGoalOpen(session) && CockpitClaudeGoalWaits.wait(for: session.id) == nil
@@ -192,6 +202,8 @@ extension CockpitRootView {
             && limitSwitchOwesWork(session) && supersededRefusal(session) == nil // TC#244
     }
 
+    /// A subscription account with a fresh reading above its reserve: never one billed per use (TC#117).
+    /// An OpenCode account reads no quota: past its own limit window it is unproven and counts (TC#29).
     func limitedGoalAccountHasRoom(_ account: AccountID) -> Bool {
         let verdict = limitSwitchQuotaVerdict(account)
         return !accountBillsPerUse(account) && CockpitAccountWorkReserve.shared.blocked[account] == nil
@@ -200,7 +212,7 @@ extension CockpitRootView {
     }
 
     /// A running worker on a Claude account billed per use whose last turn was refused for credit: it is as
-    /// stuck as one at its limit, so the limit pass moves it to a subscription account (sample, sample).
+    /// stuck as one at its limit, so the limit pass moves it to a subscription account (191FF8, 46FA28).
     func limitSwitchCreditStranded(_ session: WorkspaceSession) -> Bool {
         session.isClaudeSession && accountBillsPerUse(session.accountID)
             && ClaudeActivityMonitor.shared.creditRefused.contains(session.id)

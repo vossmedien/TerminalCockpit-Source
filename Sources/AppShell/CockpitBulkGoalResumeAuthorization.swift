@@ -20,6 +20,8 @@ struct BulkGoalResumeAuthorization {
 extension CockpitRootView {
     func loadBulkGoalResumeAuthorization(_ request: SessionReopenRequest) async throws {
         guard let session = revivedSession(where: { CockpitSessionReopenControl.matches(request, $0) }) else {
+            // Every reopen passes here, bulk or not: naming a bulk child sent a diagnosis to a marker
+            // that never existed (TC lead, 31.10.2026).
             throw NativeControlError("TARGET_CHANGED: account/session/thread/CWD mismatch.")
         }
         CockpitBulkGoalResumeControl.authorizations[request.id] = try await bulkGoalResumeAuthorization(

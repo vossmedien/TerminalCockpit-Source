@@ -25,6 +25,8 @@ struct AccountRemovalMoveResult: Equatable {
     let lines: [String]
 }
 
+/// What the window needs from the workspace: the sessions bound to an account, the accounts they can
+/// move to, and the move itself through the ordinary runtime switch (TC#102).
 struct AccountRemovalContext {
     let bound: @MainActor (AccountID) -> [CockpitOrphanedAccountSessions.Entry]
     let targets: @MainActor (RuntimeProviderID, AccountID) -> [AccountRemovalTarget]

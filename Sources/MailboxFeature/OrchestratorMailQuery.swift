@@ -2,7 +2,7 @@ import Foundation
 
 /// A single foreground read; no mailbox index or mutation capability.
 public struct OrchestratorMailQuery: Codable, Equatable, Sendable {
-    public static let allowedAccounts = ["Example Studio", "Example Agency"]
+    public static let allowedAccounts = ["Vossmedien", "1Agency"]
     public let account: String?
     public let mailbox: String?
     public let sender: String?

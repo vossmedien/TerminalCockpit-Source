@@ -22,6 +22,13 @@ enum ClaudeUnsentMessages {
     }
 }
 
+/// TC#183: `pending` is the Cockpit's own paste (note, answer, continuation), never the user's text. The
+/// typed delivery (`confirm` in `CockpitClaudeSupervision`) clears it only on its success path; a delivery
+/// that throws after its Return went in (the tile started working, the CLI ended, the attempts ran out)
+/// left the entry for good. Every reader took it for an unsent message: ten reported workers kept CLI and
+/// tile on 3.12.2026 with "ungesendete Nachricht" although nobody had typed there. An entry counts only
+/// while its message can still stand in that process's input line; the user's own draft is held by the
+/// screen checks (`draft in input`, `ClaudeInputBox.draft`) and is never touched here.
 extension ClaudeUnsentMessages {
     enum Standing: Equatable {
         /// The input line may still hold the message, or nothing proves otherwise.
@@ -108,6 +115,9 @@ extension ClaudeUnsentMessages {
         """)
     }
 
+    /// TC#183 (Nachtrag 3.12.2026): a screen without a readable input line or with a folded paste proves
+    /// neither way, and held d42ff90d and 38a9ca29 for hours as "ungesendete Nachricht". Like an unresolved
+    /// delivery (`CockpitFinishedWorkerClosure.settledDelivery`) it holds a quarter of an hour, no longer.
     static let holdLimit: TimeInterval = 15 * 60
 
     struct Held: Equatable {
@@ -120,6 +130,10 @@ extension ClaudeUnsentMessages {
     /// When each unproven entry was first found unsent; a new text or process starts a new limit.
     static var held: [SessionID: Held] = [:]
 
+    /// TC#183: text in the input line is the user's draft unless it is the Cockpit's own message, still
+    /// pending, pasted into that CLI at a manual-input generation that has not moved since, and standing
+    /// there alone (whole or folded). Anything else, a key or a dropped file path beside it included,
+    /// is the user's and keeps the tile.
     static func isUserDraft(_ id: SessionID, inputScreen: String, process: Int32?, generation: UInt64?) -> Bool {
         guard let draft = ClaudeInputBox.draft(in: inputScreen) else { return false }
         guard let own = ownPastes[id], pending[id] == own.text, let pasted = own.generation, let generation,
@@ -162,6 +176,8 @@ extension CockpitRootView {
         )
     }
 
+    /// TC#183: unsent input that holds a worker's tile: the user's own draft, else the Cockpit's message
+    /// within its limit. The Cockpit's untouched paste is no draft of the user's.
     func workerInputHold(_ id: SessionID, now: Date = Date()) -> String? {
         let lifecycle = runtimeStore.runtime(for: id)?.lifecycle
         if ClaudeUnsentMessages.isUserDraft(

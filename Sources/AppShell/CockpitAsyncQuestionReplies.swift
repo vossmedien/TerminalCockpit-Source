@@ -44,6 +44,8 @@ extension CockpitRootView {
         } catch { return .wait(UserInstructionOutcome.acceptanceDetail) }
     }
 
+    /// The exact occurrence's reply: the user's, the lead's from the inbox or the YOLO chain's after the
+    /// lead's grace (#166, #160). Who may answer is decided before; the reply is bound to its question item.
     func deliverAsyncQuestionAnswer(
         _ question: CockpitQuestion, text: String, actionID: UUID,
         execution: CockpitCompanionExecution? = nil,
@@ -165,6 +167,9 @@ extension CockpitRootView {
         )
     }
 
+    /// Why an earlier attempt's journal record takes this one: only one on its way waits for it. One that
+    /// stayed unclear or failed is final for the occurrence (its intent is single), so the answer is not held
+    /// "on its way" while the question now stays open past its turn (#166 review); an inbox answer goes as a note.
     static func asyncReplyClaimRefusal(_ phase: NativeInstructionReceipt.Phase) -> String {
         [.sending, .submitted].contains(phase) ? CockpitQuestionDelivery.inFlightText
             : UserInstructionOutcome.acceptanceDetail

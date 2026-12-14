@@ -20,6 +20,9 @@ public struct AccountInsightEntry: Codable, Equatable, Sendable {
     /// Windows of single models as the provider names them (Claude's "Current week (<model>)"),
     /// still applying; nil when the account reports none. Older snapshots decode without it.
     public var modelWindows: [AccountModelWindowEntry]?
+    /// Why the account takes no work at all right now: its provider refused work for lack of credit
+    /// (HTTP 402, insufficient balance or quota) and no turn worked there since (TC#70). Nil when usable;
+    /// older snapshots decode without it.
     public var unusableReason: String?
     /// Plan, login end, next quota reset and the user's hand-kept subscription end, as the account
     /// card shows them; nil when unknown. Older snapshots decode without them.

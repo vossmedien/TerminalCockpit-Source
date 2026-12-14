@@ -71,7 +71,7 @@ public struct RemoteWorkspaceSync: Sendable {
         ], in: workspace.directory)
     }
 
-    /// Keeps uncommitted work there safe here too (delegation sample): a commit of the whole worktree,
+    /// Keeps uncommitted work there safe here too (delegation 3d7927fd): a commit of the whole worktree,
     /// untracked files included, built in a scratch index, so the worker's index and files stay as they
     /// are. It lands here as `refs/cockpit/remote-wip/<branch>`; a clean worktree removes that ref.
     public func snapshot(_ workspace: Workspace) throws {
@@ -136,7 +136,7 @@ public struct RemoteWorkspaceSync: Sendable {
 
     /// The part of `isSettled` on this Mac. The other branch stays in the bare repository when the
     /// worktree goes, but its record ends with it: a tip this Mac does not hold would be found by
-    /// nobody again (delegation sample), so it keeps the worktree's record alive.
+    /// nobody again (delegation 02e46384), so it keeps the worktree's record alive.
     func settled(_ workspace: Workspace, report: String, from source: String) throws -> Bool {
         guard !report.contains("dirty ") else { return false }
         let lines = report.split(separator: "\n")

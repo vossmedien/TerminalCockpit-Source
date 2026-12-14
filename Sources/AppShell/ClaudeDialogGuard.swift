@@ -16,6 +16,9 @@ enum ClaudeDialogGuard {
             || openCodeWaitsForPerson(screen)
     }
 
+    /// OpenCode's `question` form and its permission prompt take a Return the same way, but they
+    /// draw a `┃` frame without the `❯`/`›` cursor, so neither `TerminalChoiceParser` nor
+    /// `TerminalChoicePage` sees them (17.11.2026: a Return answered a `question` with „ja“).
     static func openCodeWaitsForPerson(_ screen: String) -> Bool {
         ScreenStateRules.openCodeWaitsForPerson(screen, rules: ScreenStateRuleStore.shared.rules)
     }
@@ -73,6 +76,9 @@ extension CockpitRootView {
 }
 
 extension CockpitRootView {
+    /// Tiles whose current Claude process has drawn its input, keyed by tile, with their conversation.
+    /// A process start comes from the per-PID cache the Claude pass keeps (TC#81 E5e: the kernel was asked
+    /// for every Claude tile twice per pass, once for the delivery and once for the goals).
     func readyClaudeConversations() async -> [UUID: UUID] {
         var starts: [UUID: Date] = [:]
         var apiStarts: [UUID: (UUID, Int32, Date)] = [:]
@@ -146,6 +152,8 @@ extension CockpitUnfulfillableGoals {
 
     static let goalClearArguments = ["--", "/goal clear"]
 
+    /// Appends `-- /goal clear` to a local `--resume` launch configuration. Measured on Claude Code
+    /// 2.1.337 (06.12.2026): the start argument runs as a local command ("Goal cleared: …"), no model turn.
     static func goalClearLaunchConfiguration(
         from configuration: TerminalLaunchConfiguration,
     ) -> TerminalLaunchConfiguration? {

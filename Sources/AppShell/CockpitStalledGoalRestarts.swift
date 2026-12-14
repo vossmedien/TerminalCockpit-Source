@@ -3,6 +3,9 @@ import Foundation
 import OrchestrationFeature
 import ProjectFeature
 
+/// Restarts without progress per tile (TC#144), kept across launches: an app restart that starts the worker
+/// anew is one of them. The count itself is `OrchestrationRestartWatch`; past its threshold the stalled-goal
+/// pass opens one episode (`docs/adr/0066-limit-resume-and-restart-stall.md`).
 extension CockpitStalledGoals {
     static let restartWatchesKey = "cockpit.goal-stall.restart-watches"
 

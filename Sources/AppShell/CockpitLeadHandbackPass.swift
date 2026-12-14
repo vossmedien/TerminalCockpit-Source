@@ -3,6 +3,7 @@ import CoreDomain
 import Foundation
 
 extension CockpitLeadHandbackObservation {
+    /// The backoff reason of a handback whose last pass ended without error (TC#180).
     static let settled = "settled-without-error"
 
     /// One consumer pass: `prepare` rebinds a handback and fingerprints what its chain reads, `run` is the chain,

@@ -53,6 +53,8 @@ extension DelegationMCPServer {
         return try Self.nonGoalHinted(orchestratorReceipt(store.submit(request)), note: fields.note, target: target)
     }
 
+    /// TC#387: a note asking the target worker for an action its non_goals rule out keeps its receipt and
+    /// gains the hint, never a refusal; the app marks the worker's copy the same way.
     static func nonGoalHinted(_ receipt: [String: Any], note: String, target: SessionInsightEntry?) -> [String: Any] {
         guard let hint = SessionNoteNonGoals.senderHint(for: note, nonGoals: target?.workerNonGoals)
         else { return receipt }

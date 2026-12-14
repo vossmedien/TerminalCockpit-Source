@@ -105,6 +105,7 @@ extension CockpitRootView {
               let campaignRecord = try? await NativeInstructionJournal.shared
               .lookup(result.campaignInstructionIntentID),
               campaignRecord.receipt.target.projectID == delivery.projectID,
+              // The brief is at this lead, or the result instruction followed it here (#17 option 1).
               await campaignSectionReached(binding, brief: campaignRecord.receipt, delivery: delivery),
               let resultRecord = await campaignTextRecord(
                   result.resultInstructionIntentID, projectID: delivery.projectID,
@@ -149,6 +150,8 @@ extension CockpitRootView {
         guard current.deliveries[index].binding == binding,
               current.deliveries[index].currentResultInstructionID == delivery.currentResultInstructionID,
               Self.mayConsumeCampaignResult(current, delivery: current.deliveries[index]) else { return .hold }
+        // The replaced lead's workers count through `campaignHasOpenDuties(parents:)`: they must have
+        // reported, but their handback cannot be asked of a lead that is gone (#17 option 1).
         guard let instruction = delivery.instructionIntentID,
               let dispatchedAt = NativeInstructionJournal.shared.records[instruction]?.receipt.queuedAt,
               campaignWorkerHandbacksReceived(binding: binding, since: dispatchedAt, resultAt: stored.reportedAt)

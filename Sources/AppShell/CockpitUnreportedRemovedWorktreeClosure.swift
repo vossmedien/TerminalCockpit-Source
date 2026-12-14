@@ -8,6 +8,7 @@ extension CockpitRootView {
     func settleUnreportedRemovedWorktree(_ candidate: RemovedWorktreeCandidate) async {
         let session = candidate.session, id = candidate.delegationID
         let repository = workerRepository(session, link: candidate.link)
+        // An external delegation's worker proves its branch through its own link (TC#125).
         let (branch, proven, startedAt) = ExternalWorkerLink.provenBranch(
             link: candidate.link, external: CockpitWorkerLinks.shared.externalLink(of: session.id, delegation: id),
             derived: CockpitRemovedWorktrees.branch(ofWorktree: session.path, repository: repository),

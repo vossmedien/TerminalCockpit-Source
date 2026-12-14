@@ -3,6 +3,10 @@ import Foundation
 import GitWorkspaceAdapter
 import ReleaseChannelFeature
 
+/// `TerminalCockpitMemoryServer release-gate --repo <dir> --entry <id>` (TC#241, TC#251): runs the trusted
+/// base's `gateCommand` and `Scripts/` harness against the candidate commit in a detached worktree, storing the
+/// result as the entry's gate receipt. HEAD and worktree stay untouched; Exit 75 or crash records a visible
+/// `lastGateAttempt` instead of silent `pending`.
 enum ReleaseGateCommand {
     static let name = "release-gate"
     static let hostUnsuitable: Int32 = 75
@@ -93,6 +97,7 @@ enum ReleaseGateCommand {
         return marked.isEmpty ? Array(lines.suffix(ReleaseGateReceipt.failingLineLimit)) : marked
     }
 
+    /// Reconciles intentional ratchet baseline shrinks via `ReleaseChannel.reconcileBaseline` (TC#251).
     static func reconcileBaseline(base: String, candidate: String) -> String {
         ReleaseChannel.reconcileBaseline(base: base, candidate: candidate)
     }

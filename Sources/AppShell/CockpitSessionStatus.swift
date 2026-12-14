@@ -84,6 +84,7 @@ extension CockpitRootView {
         )
     }
 
+    /// Not attached by this app run while the PTY host still lists the tile's process (TC#66).
     private func processDetached(_ session: WorkspaceSession) -> Bool {
         SessionStatus.Signals.processDetached(
             lifecycle: runtimeStore.runtime(for: session.id)?.lifecycle.state, session: session.id,

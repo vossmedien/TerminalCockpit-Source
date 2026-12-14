@@ -18,6 +18,7 @@ extension DelegationMCPServer {
         }
         let account = try requiredMessageText(arguments, "account")
         guard account.utf8.count <= 200 else { throw DelegationToolError.invalid("account") }
+        // An unknown account gets the same ground as cockpit_delegate (TC#28), before anything is queued.
         _ = try unrefusedAccount(account, provider: nil)
         let percent = try Self.reservePercent(arguments["percent"])
         let request = AccountReserveRequest(id: id, account: account, percent: percent, agent: agent)
@@ -123,6 +124,8 @@ enum AccountReserveToolDefinitions {
     }
 }
 
+/// The shared ground for an account a tool parameter names (cockpit_delegate, cockpit_runtime_switch,
+/// cockpit_account_reserve; TC#28).
 extension DelegationMCPServer {
     /// The reference unchanged, or an `AccountRefusal` naming what does not fit and why, thrown before
     /// a receipt, a queued request or a worktree can appear for work that cannot start.
@@ -133,6 +136,11 @@ extension DelegationMCPServer {
         return reference
     }
 
+    /// A named account is used exactly as asked (tool contract, TC#28). An account the app's published list
+    /// does not know by full ID or exact alias is refused as unknown, naming a single likely match (ID
+    /// prefix or similar alias) without ever resolving it; an account of another provider is refused with
+    /// its provider. Quota and reserve stay with the app's routing; a collision, a name the app resolves
+    /// by its own documented rule, or a missing or stale list keeps the app's own resolution.
     func namedAccountRefusal(_ reference: String, provider: String?) -> String? {
         guard let snapshot = SessionInsightStore(inbox: inbox).read(), snapshot.freshness() == .current,
               let accounts = snapshot.accounts else { return nil }

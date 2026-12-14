@@ -1,6 +1,15 @@
 import CoreDomain
 import Foundation
 
+/// Failed automatic limit switches per session and target account, persisted. A switch that rolls back
+/// leaves the session limited on its account, so every new episode (the next 429, an app restart) tried
+/// the same failing switch again: four OpenCode tiles stopped and restarted on 9.11.2026 for hours, each
+/// time with "Wechselbindung widersprüchlich" (TC#35). After a failure the next automatic attempt for the
+/// same session from the same account to the same target waits 15 min, then twice as long each time (at
+/// most 6 h); from the third failure on the user hears once that the automatic switch is held, with its
+/// reason. A switch the user chooses is never held, and any applied switch clears the session's records.
+/// Another target (the next group member, the account's own free → Go route) is a different attempt and
+/// never waits for this one.
 enum CockpitLimitSwitchBackoff {
     static let key = "cockpit.limit-switch-failures"
     static let firstDelay: TimeInterval = 15 * 60

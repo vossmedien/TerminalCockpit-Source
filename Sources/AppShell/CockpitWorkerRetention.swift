@@ -15,6 +15,8 @@ enum CockpitWorkerRetention {
     static let loggedReasonLimit = 16
     /// When each of those reasons was last logged.
     static var reasonLoggedAt: [String: [String: Date]] = [:]
+    /// TC#183: an unchanged reason is logged again after an hour. Once per run was not enough: the system
+    /// log keeps a few hours, and b85e9f3c and four more workers stayed 30 hours with no line left to read.
     static let reasonLogRepeat: TimeInterval = 60 * 60
     /// The last cleanup attempt of a closed worker's worktree, and how long until the next one.
     static var retireAttempts: [String: Date] = [:]
@@ -100,7 +102,7 @@ enum CockpitWorkerRetention {
         _ = record(delegationID, reason)
     }
 
-    /// True when the reason was logged. Bounded: a reason falls out after customer-been newer ones.
+    /// True when the reason was logged. Bounded: a reason falls out after sixteen newer ones.
     static func record(_ delegationID: String, _ reason: String, now: Date = Date()) -> Bool {
         lastReason[delegationID] = reason
         return log(delegationID, reason, now: now)
@@ -144,6 +146,11 @@ enum CockpitWorkerRetention {
     }
 }
 
+/// TC#183 (Nachtrag 3.12.2026): which linked workers a closing rule judges. b85e9f3c, 707cf644, 6d9d3f64,
+/// 5b230e05 and ddb417a2 were reported and accepted, yet `closeFinishedWorkerTiles` and
+/// `closeUnansweredWorkerTiles` passed them by in silence for 30 hours. Every reported worker a rule passes
+/// by now names the rule that decides instead; only an open delegation and a closed tile whose CLI ended
+/// (nothing of it is open) stay silent.
 extension CockpitWorkerRetention {
     enum Skip: Equatable {
         case judge
@@ -161,6 +168,7 @@ extension CockpitWorkerRetention {
         if worktreeRemoved {
             return .elsewhere(removedWorktreeRule)
         }
+        // TC#183: any other outcome closes by the rule without lead decision, also once accepted.
         let outcome = link.outcome?.rawValue ?? "unbekannt"
         guard link.outcome != .success else { return .judge }
         return .elsewhere("Ergebnis \(outcome): Regel ohne Lead-Entscheidung entscheidet")

@@ -220,6 +220,7 @@ extension CockpitRootView {
         return now.timeIntervalSince(acceptedAt) >= SessionNoteDesk.deliveryWindow
     }
 
+    /// TC#387: a worker's non_goals mark follows the quoted block; `nonGoals` nil reads its contract, `[]` omits it.
     static func externalNoteText(
         _ note: ExternalSessionNote, request: OrchestratorMessageRequest, target: WorkspaceSession,
         fenceID: String? = nil, marked: Bool = true, nonGoals: [String]? = nil,
@@ -231,6 +232,9 @@ extension CockpitRootView {
         )
     }
 
+    /// The current text with each block ID found in `stored` and with the current key (with each TC#387 mark the
+    /// note could carry, then without), the same without the TC#286 marking, then the one before the block
+    /// (`legacyInformation`): a note an earlier build admitted and that still waits keeps its binding.
     static func externalNoteTexts(
         _ note: ExternalSessionNote, request: OrchestratorMessageRequest, target: WorkspaceSession,
         stored: String?,

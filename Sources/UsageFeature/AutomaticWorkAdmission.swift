@@ -1,9 +1,17 @@
 import CoreDomain
 import Foundation
 
+/// Additional admission for new automatic work. Existing account reserves still apply separately.
+/// There is no number of concurrent sessions per account (user decision 17.11.2026): starts continue
+/// while an account has quota.
 public enum AutomaticWorkAdmission {
+    /// The rest a new worker of a class needs on an automatically chosen account, so it does not start
+    /// where its class foreseeably runs into the limit (user finding 26.10.2026). Ceiling: fixed floors,
+    /// not an estimate per task.
     public static let classFloors: [DelegationTaskClass: Int] = [.mechanical: 5, .routine: 10, .demanding: 20]
 
+    /// Never below the user's general minimum, which every later start check applies. A general minimum
+    /// of 0 % means "regardless of quota" for every class, so no class floor applies (TC#217).
     public static func minimum(for taskClass: DelegationTaskClass?, general: Int) -> Int {
         guard general > 0 else { return general }
         return max(general, taskClass.flatMap { classFloors[$0] } ?? general)

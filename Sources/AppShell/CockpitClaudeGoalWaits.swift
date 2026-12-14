@@ -14,7 +14,11 @@ struct ClaudeGoalWait: Codable, Equatable {
     var manual: Bool?
     var binding: SessionGoalBinding?
     var pauseConfirmed: Bool?
+    /// The next run of an active schedule bound to exactly this session, refreshed on every pass of
+    /// the loop check: the session waits for that wake, not for the user (DAF35F, 19.10.2026).
     var scheduledWake: Date?
+    /// The named condition a parked goal waits for (TC#305, `CockpitParkedGoals`): a `cockpit_wait_for` ID or
+    /// "lead". Nil for every other pause.
     var parkedOn: String?
 
     var isManual: Bool {
@@ -37,6 +41,8 @@ struct ClaudeGoalWait: Codable, Equatable {
         binding?.matches(session) ?? !isManual
     }
 
+    /// The same wait after its `/goal clear` relaunched Claude: only `since` moves. A rebuilt wait lost
+    /// `parkedOn`, so a goal parked on `cockpit_wait_for` rang as a user question (TC#354, Q696/Q702).
     func relaunched(since: Date) -> ClaudeGoalWait {
         var copy = self
         copy.since = since
@@ -79,6 +85,9 @@ enum CockpitClaudeGoalWaits {
     /// The open Claude tiles the waits were last kept for.
     @MainActor static var retainedFor: Set<SessionID>?
 
+    /// Drops the waits of sessions no open Claude tile shows: never shown again, they stayed stored
+    /// (two of deleted sessions since 06.10.2026). A manual pause of a closed tile keeps its goal for
+    /// a restore. Only when the open tiles changed, i.e. at start and on close.
     @MainActor static func retain(open: Set<SessionID>, workspace: Set<SessionID>, defaults: UserDefaults = .cockpit) {
         guard retainedFor != open else { return }
         retainedFor = open
@@ -130,6 +139,10 @@ enum CockpitClaudeGoalWaits {
 }
 
 extension ClaudeGoalWait {
+    /// The session waits for the orchestrator, a lead, a worker or another session, not for the user
+    /// ("Ich warte auf die Rückmeldung von terminalcockpit-26."): no decision of theirs, so no card
+    /// "braucht deine Entscheidung" (13.10.2026); the coordinator resolves it. Anything that asks or
+    /// addresses the user stays the user's.
     var waitsOnAgent: Bool {
         parkedOn != nil || Self.waitsOnAgent(waitingFor)
     }

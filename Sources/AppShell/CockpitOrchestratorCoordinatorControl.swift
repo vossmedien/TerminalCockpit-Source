@@ -100,6 +100,9 @@ extension CockpitRootView {
         }
     }
 
+    /// A coordinator without a Codex thread to carry starts a new conversation on the target account: a
+    /// Claude one (unless it still restores its original Codex thread) and an OpenCode one, whose session
+    /// ID a Codex target cannot open (TC#151 review).
     static func coordinatorSwitchOpensNewConversation(_ settings: OrchestrationSettings) -> Bool {
         switch settings.modelStrategy.selection?.effectiveProvider {
         case .claudeCode: !coordinatorThreadNeedsNativeRestore(settings)

@@ -77,6 +77,7 @@ extension CockpitRootView {
         )
     }
 
+    /// A goal paused while the session waits for its own active schedule (DAF35F, 19.10.2026).
     private static func scheduleWaitLine(_ sessionID: SessionID) -> String? {
         guard let wait = CockpitClaudeGoalWaits.wait(for: sessionID), let wake = wait.scheduledWake,
               wait.waitsOnSchedule() else { return nil }

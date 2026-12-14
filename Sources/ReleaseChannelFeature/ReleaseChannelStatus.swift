@@ -13,6 +13,11 @@ public enum ReleaseChannelStatus {
         return copy
     }
 
+    /// The redacted state; a building candidate also carries `buildActivity` from its build log, so the
+    /// status tells a capacity wait (condition, values, measuring time, wait end) from building (TC#43).
+    /// Every queue entry carries `gateState` and `gateLabel` (TC#240), the channel `gateRequired` (TC#241).
+    /// Without a `configuration` no gate is assumed, as the assembler does without `gateCommand`: a receipt
+    /// still shows green or red.
     public static func redactedJSON(_ state: ReleaseChannelState, configuration: ReleaseChannelConfiguration? = nil)
         throws -> Any {
         let object = try JSONSerialization.jsonObject(with: ReleaseChannelStore.encoder.encode(redacted(state)))
@@ -44,7 +49,9 @@ public struct ReleaseChannelSummary: Equatable, Sendable {
         public let owner: String
         public let inCandidate: Bool
         public let lastRejection: String?
+        /// When the entry was queued, so the view and the queue watch tell how long it waits (TC#212).
         public let enqueuedAt: Date
+        /// Gate state for exactly this commit and, when red, at most 20 gate lines (TC#240).
         public var gate: ReleaseGateState = .notRequired
         public var gateFailingLines: [String] = []
     }
@@ -58,8 +65,11 @@ public struct ReleaseChannelSummary: Equatable, Sendable {
     public let candidateHead: String?
     /// The build's own process, so a killed helper is told apart from a running build (SPAR-AC-9).
     public let candidateProcessID: Int32?
+    /// The actor that created the open candidate (`session:<uuid>` for a tile): it delivers its build (#159).
     public let candidateCreatedBy: String?
+    /// What a `building` candidate really does: waiting for capacity or building (TC#43).
     public let buildActivity: ReleaseBuildActivity?
+    /// Commits on the base that the last delivered candidate does not contain; nil when unknown (TC#212).
     public let undeliveredCommits: Int?
     /// Label and head of the last delivered candidate the backlog is measured against.
     public let deliveredLabel: String?
@@ -164,6 +174,9 @@ public struct ReleaseChannelSummary: Equatable, Sendable {
         return nil
     }
 
+    /// Why this channel binds the one `actor` (#159): it holds the lease, or it created the candidate whose
+    /// build really runs. Another actor's delivery binds nothing here: a control step on one tile cuts off
+    /// only that tile's own delivery.
     public func deliveryReason(of actor: String, project: String, buildRunning: Bool) -> String? {
         if let holder, holder == actor {
             return "Für \(project) hält \(holder) den Release-Kanal."

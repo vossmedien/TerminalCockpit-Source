@@ -33,6 +33,7 @@ enum ExternalControlToken {
     static let service = "de.exampleorg.TerminalCockpit.external-control"
     static let account = "token"
     static let environmentName = "COCKPIT_CONTROL_TOKEN"
+    /// The hash lives in the data protection keychain too (TC#87), beside the token.
     static let hashItem = CockpitSecretStore.Item.externalControlTokenHash
 
     /// The hash as far as already loaded; nil refuses external control, it never waits.
@@ -45,8 +46,10 @@ enum ExternalControlToken {
         return String(data: data, encoding: .utf8)
     }
 
+    /// The keychain's token; only the isolated lab reads its throwaway file instead (TC#429).
     static func current() -> String? {
-        read(baseQuery)
+        guard let labFile = CockpitBoardAcceptance.labControlTokenFile else { return read(baseQuery) }
+        return CockpitLabTokenFile.token(at: labFile)
     }
 
     /// Returns the existing token or creates one when the stored hash no longer matches. The

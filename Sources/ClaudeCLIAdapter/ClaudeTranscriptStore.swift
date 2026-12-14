@@ -28,6 +28,9 @@ public enum ClaudeTranscriptStore {
         return candidates.first { FileManager.default.fileExists(atPath: $0.path) } ?? candidates[0]
     }
 
+    /// Every file of the session, the expected one first. Claude names its folder after the directory it
+    /// started in, which a moved or removed worktree no longer gives; the session ID is unique per
+    /// conversation, but one resumed from another folder leaves a file in each (TC#101).
     public static func locations(
         sessionID: UUID, workingDirectory: URL, configurationDirectory: URL?,
         home: URL = FileManager.default.homeDirectoryForCurrentUser,

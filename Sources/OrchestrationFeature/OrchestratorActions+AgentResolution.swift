@@ -6,6 +6,8 @@ extension OrchestratorActions {
     /// forward it to a project lead, whom the message wakes when it sleeps.
     static let agentResolutionKinds: Set<OrchestratorAction.Kind> = [.sendMessage]
 
+    /// `targets` lists the only leads the Cockpit lets this session's information reach; without the list
+    /// the coordinator picked another project's lead from the inventory and was refused (TC#155, 13:05).
     static func agentResolutionInstructions(inventory: String, targets: String? = nil) -> String {
         let allowed = targets.map { list in
             list.isEmpty

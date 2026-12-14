@@ -69,6 +69,8 @@ extension CockpitRootView {
         }
     }
 
+    /// Ultracode is applied via `--settings` on relaunch (`ClaudeSpeedSettings`), never typed as
+    /// `/effort ultracode` into the composer (TC#268 P8, measured on Claude Code 2.1.337).
     func setUltracode(_ sessionID: SessionID, _ on: Bool) {
         guard let session = windowRegistry.hotSession(for: sessionID), session.isClaudeSession else {
             return

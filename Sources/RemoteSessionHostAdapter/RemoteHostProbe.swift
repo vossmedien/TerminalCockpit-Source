@@ -14,6 +14,7 @@ public struct RemoteHostState: Equatable, Sendable {
     public var path: String
     public var temporaryDirectory: String?
     public var accountSignedIn: Bool
+    /// Of `RemoteHostProbe.requiredTools`, those the agent's login shell there does not find (TC#256).
     public var missingTools: [String]
 
     public init(
@@ -41,6 +42,8 @@ public struct RemoteHostProbe: Sendable {
         runner = RemoteCommandRunner(site: site)
     }
 
+    /// What every worker calls (its board and its pull requests): a host without one takes no worker (TC#256,
+    /// 8753CFAA asked the user on light-host for want of both). Name and probe key.
     static let requiredTools = [("gh", "gh"), ("board-ticket", "board_ticket")]
 
     /// `$1` host folder, `$2` helper, `$3` Claude configuration folder or OpenCode home, `$4` runtime.

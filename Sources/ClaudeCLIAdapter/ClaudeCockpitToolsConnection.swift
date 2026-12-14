@@ -1,6 +1,12 @@
 import Foundation
 import Synchronization
 
+/// Whether the Cockpit's own MCP server (`terminal_cockpit`) is still connected in a Claude session, as
+/// its transcript tells it. Claude Code serves a stdio server only while the server's process lives and
+/// never starts a lost one again by itself: after the Cockpit restarted on 18.11.2026 worker bb0f14be
+/// lost it at 08:43:35 and spent 307 goal rounds saying it could not report. Claude names the loss in
+/// its next turn (`mcp_instructions_delta` removing the server) and a new connection the same way, or
+/// in the reply to `/mcp reconnect terminal_cockpit` ("Reconnected to terminal_cockpit.").
 struct CockpitToolsConnectionTracker: Sendable {
     /// When Claude last named the server lost; nil while it is connected or the tail says nothing.
     private(set) var disconnectedAt: Date?

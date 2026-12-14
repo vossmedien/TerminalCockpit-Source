@@ -4,6 +4,11 @@ import Foundation
 import SessionInsightFeature
 
 extension CockpitRootView {
+    /// Cheap reads and records on a slower cadence than the question check itself.
+    /// Each read runs in its own task: a server that never answers must not stall the loop that
+    /// also resumes the coordinator and delivers questions. A read still in flight is skipped.
+    /// Questions, approvals, delivery, stop control and the launch hold run every tick without a lease;
+    /// the other periodic reads are leased (`leasedSlots`, TC#81).
     func runPeriodicMaintenance(tick: Int) async {
         let now = Date()
         CockpitLoopDemand.observe(now: now)
@@ -35,6 +40,12 @@ extension CockpitRootView {
         runLeitstandSlot()
     }
 
+    /// Exempt from leases (TC#81): what the user must answer reaches Mac and iPhone within one tick, also from
+    /// a hidden tile with the window minimized. Claude's questions and permission prompts are read every tick
+    /// (off the main thread, `ClaudeActivityMonitor.refresh`); a changed result goes to the question center
+    /// at once instead of at the next tick. Publishing waits for iCloud: in its own slot a slow upload cannot
+    /// freeze the reading of Claude's questions, which the Mac's own notifications depend on. Both publish what
+    /// the question center holds: the tick's question pass and the Claude slot refreshed it just before.
     private func runQuestionSlots() {
         Self.periodic("claude") {
             let before = ClaudeQuestionSignal.current
@@ -54,6 +65,9 @@ extension CockpitRootView {
         Self.periodic("companion-questions") { await publishQuestionsToCompanion(refreshing: false) }
     }
 
+    /// Periodic reads without an event source, each with the areas that need its result (TC#81). With a lease
+    /// held the slot keeps its cadence, without one it runs every 60 s; after a run it rests at least four
+    /// times that run's duration. Cadences are the former tick cadences.
     var leasedSlots: [CockpitQuestionLoop.LeasedSlot] {
         typealias Slot = CockpitQuestionLoop.LeasedSlot
         return [
@@ -81,6 +95,8 @@ extension CockpitRootView {
             // A runtime 429 is read where the turn runs, then decided by the limit-switch cycle.
             Slot("opencode-turn-limits", every: 30, while: [.workingSession]) { await readOpenCodeTurnLimits() },
             Slot("limit-switch", every: 30, while: [.workingSession]) { await runLimitSwitchCycle() },
+            // A goal held by a limit waits for a reset or switch, and a closed tile's stop lock for nothing: no
+            // event marks either, and no session may be working then (TC#117).
             Slot("limited-goals", every: 30, while: [.workingSession, .visible]) { await runLimitedWorkUpkeep() },
             // Runtime journals are files outside the inbox folder, written by working sessions.
             Slot("runtime-journals", every: 30, while: [.workingSession]) { await captureRuntimeJournals() },
@@ -110,6 +126,7 @@ extension CockpitRootView {
             Self.periodic("watchdog") { await runWatchdogSlot() }
         }
         if tick % 120 == 0 {
+            // Periodic (10 min): decoding and redacting run off the main actor (slot contract, TC#81).
             Self.periodic("voice-ledger-privacy") { await VoiceDispatchLedgerPrivacy.sanitizeDetached() }
         }
     }
@@ -120,6 +137,9 @@ extension CockpitRootView {
         // Periodic (5 s, only with the companion on): CloudKit offers no push here (ADR 0043 P1c).
         Self.periodic("companion-heartbeat") { await publishCompanionHeartbeat() }
         Self.periodic("companion-bindings") { await refreshCompanionBindings() }
+        // The full snapshot every tick only while the phone is present or a command is recent, else every
+        // 15 s; a changed stop, pause or reserve gate builds it at once (TC#81 E5f, lead decision 13.11.2026).
+        // History and queued instructions stay on every tick; only the snapshot and mirror follow the cadence.
         let now = Date(), gates = companionSnapshotGates()
         let mirrors = CockpitCompanionSnapshotCadence.isDue(
             gates: gates, fast: CockpitCompanionReceivePacer.shared.pace(at: now) == .fast, now: now,
@@ -127,6 +147,8 @@ extension CockpitRootView {
         if Self.periodic("companion", { await companionTick(mirroring: mirrors) }), mirrors {
             CockpitCompanionSnapshotCadence.noteScheduled(gates: gates, at: now)
         }
+        // The iPhone's words do not wait for a pause in scrolling, the snapshot or the mirror. While the
+        // phone is in front or a command just came, the pacer reads every second instead (TC#59).
         guard !CockpitCompanionReceivePacer.shared.isRunningFast else { return }
         CockpitQuestionLoop.runDetached("companion-receive") { await companionReceive() }
     }
@@ -218,6 +240,7 @@ extension CockpitRootView {
     }
 }
 
+/// When the companion's full snapshot is due (TC#81 E5f). The questions keep their own slot every tick.
 @MainActor
 enum CockpitCompanionSnapshotCadence {
     struct Gates: Equatable {

@@ -5,6 +5,7 @@ public let leitstandProtocolVersion = 1
 
 public enum LeitstandArea: String, CaseIterable, Codable, Sendable {
     case status, sessions, graph, events, questions, board, tasks, completions, activity, usage
+    /// VPS rollouts for the hourly report only (TC#420); no browser watches it.
     case deploys
 }
 

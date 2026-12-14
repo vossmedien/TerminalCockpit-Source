@@ -15,6 +15,11 @@ struct CockpitAssignedLeadTakeover {
     var userInputWaits: Bool
 }
 
+/// A binding can name a tile the user once chose while the role and the assignment stay on the
+/// project's own lead tile. A runtime switch then moves that lead tile and leaves the binding behind:
+/// AhoiBrowser's message waited at a held worker tile although its lead had moved to a free account
+/// (1.11.2026). Only a waiting user message starts this, and only when the bound tile cannot take it;
+/// a choice made since gives that tile the role, and then nothing moves (ADR 0055 point 21 stays).
 extension CockpitRootView {
     static func assignedLeadTakesOver(_ takeover: CockpitAssignedLeadTakeover) -> Bool {
         takeover.separateTile && takeover.assignedHasLeadRole && !takeover.boundHasLeadRole

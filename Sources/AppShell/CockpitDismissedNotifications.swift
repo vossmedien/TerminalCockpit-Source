@@ -2,6 +2,11 @@ import CompanionAPI
 import Foundation
 import UserNotifications
 
+/// Banners the user closed with ✕ stay closed: the same question instance or the same session
+/// notice does not come back as a banner, also not after a restart. A new question of the session,
+/// its next dialog page or another notice rings as before; opening a banner is no dismissal.
+/// Before, nothing asked Notification Center to report a dismissal, so a closed banner returned
+/// with the next read (user, 30.09.2026).
 @MainActor
 enum CockpitDismissedNotifications {
     static let key = "cockpit.notifications.dismissed"

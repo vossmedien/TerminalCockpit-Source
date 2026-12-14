@@ -24,7 +24,11 @@ public struct BoardEvidence: Equatable, Sendable {
     public var correctionRounds: Int
     /// The issue body the briefing is judged on (§6.1); nil counts as an empty briefing.
     public var briefingBody: String?
+    /// TC#364: the accepted work declares the ticket done (`BoardTicketCompletion`), not one part of it. Only then
+    /// may proven, merged work leave "In Arbeit"/"Abnahme"; else it is a part that leaves a progress comment.
     public var completesTicket: Bool
+    /// TC#388: the lead's newest decision on the current commit is `accepted` without a line that reports a visible
+    /// check („E2E:“, „Sichtbeleg:“, „Sichtprüfung:“); `BoardJourneyPending` marks the ticket.
     public var acceptedWithoutVisibleCheck = false
 
     public init(

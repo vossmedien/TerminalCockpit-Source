@@ -85,6 +85,8 @@ public enum CompanionSessionState: String, CaseIterable, Sendable {
 /// A session as the iPhone shows it: identity, status and a short read-only feed.
 public struct CompanionSessionSnapshot: CompanionItem {
     public static let kind = CompanionItemKind.session
+    /// The session's recent replies in full: 5 × 600 characters cut the agents' reports off
+    /// mid-sentence on the iPhone (30.09.2026). Still far below CloudKit's 1 MB per record.
     public static let maximumMessages = 12
     public static let maximumMessageLength = 4000
 
@@ -264,6 +266,7 @@ public struct CompanionOrchestratorSnapshot: CompanionItem {
     public var workflowTasks: [CompanionWorkflowTask]?
     /// The Mac's completion archive, newest first; absent on older hosts and when it is empty.
     public var completions: CompanionCompletionDigest?
+    /// Every account's quota windows, from the dashboard's rows (TC#131); absent on older hosts.
     public var quotas: CompanionQuotaDigest?
 
     public init(

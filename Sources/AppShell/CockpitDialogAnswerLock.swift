@@ -2,6 +2,9 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// One answer lock per question instance for every answer way (TC#220): the inbox's key (`textChoiceToken`,
+/// `deliverInboxAnswer`) and the dialog's call, which stays the same across its pages; set only where words or
+/// keys may have left without a confirmation.
 extension CockpitRootView {
     func answerLockKeys(_ question: CockpitQuestion) -> [String] {
         let call = question.occurrenceID.map { question.sessionID.rawValue.uuidString + "|" + $0 }
@@ -9,6 +12,9 @@ extension CockpitRootView {
         return keys.isEmpty ? [question.id] : keys
     }
 
+    /// A lock held for `retryAfter` only, as long as a key or words may still be read late; the dialog then still
+    /// open was not answered by them (TC#343: an inbox text left in the free-text row locked the dialog for good).
+    /// A key without a time (set outside `lock`) holds until the process ends.
     func answerLocked(_ question: CockpitQuestion, now: Date = Date()) -> Bool {
         answerLockKeys(question).contains { key in
             guard DialogAnswerConfirmation.sentTexts.contains(key) else { return false }
@@ -28,6 +34,7 @@ extension CockpitRootView {
         }
     }
 
+    /// The question a request without dialog id may still answer: the one open when it was put off (TC#220).
     static func deferralKey(_ question: CockpitQuestion) -> String {
         question.occurrenceID ?? question.id
     }
@@ -83,6 +90,7 @@ extension DialogAnswerConfirmation {
     }
 }
 
+/// An AskUserQuestion whose hook ended answers over keys only as ADR 0027's marked fallback (TC#405).
 extension CockpitRootView {
     /// Names the key fallback in every reason of an attempt that went over keys for want of a waiting hook.
     nonisolated static func markedKeyFallback(_ attempt: InboxAnswerAttempt) -> InboxAnswerAttempt {
@@ -103,6 +111,7 @@ extension CockpitRootView {
     )
 }
 
+/// The journal side of an answer sent as a note: its state, and its withdrawal once past `noteLimit` (TC#405).
 extension CockpitRootView {
     static func inboxAnswerNoteState(
         _ intent: String, journal: NativeInstructionJournal = .shared,
@@ -121,6 +130,8 @@ extension CockpitRootView {
         }
     }
 
+    /// A note past its limit (TC#405): withdrawn by compare-and-swap while it still waits in the journal, so it
+    /// never goes out later; one that may already be under way is left unconfirmed, never sent again.
     static func expireInboxAnswerNote(
         _ intent: String, reason: String, journal: NativeInstructionJournal = .shared,
     ) async -> CockpitInboxAnswerQueue.NoteState {

@@ -1,6 +1,8 @@
 import Foundation
 
 public extension ClaudeTranscript {
+    /// Reads past the initial 64 KB window up to 1.5 MB when early `api-request-shape` records
+    /// pushed the start goal out of `ClaudeTranscriptHead.headBytes` (TC#317).
     static func startGoalConditionExtended(
         sessionID: UUID, workingDirectory: URL, configurationDirectory: URL?,
     ) -> String? {

@@ -70,6 +70,11 @@ public struct WorkflowTaskControlRequest: WorkflowControlIntent, Identifiable {
             && expectedGoalObjective == other.expectedGoalObjective && reason == other.reason
     }
 
+    /// Called again by the live consumer, including immediately before the persistence effect.
+    /// `controlToken`: the token this process holds (helper: tool field or environment; app: its
+    /// keychain). An external request must carry a proof the helper made from the caller's token for
+    /// exactly this request; the app checks it with its own copy, so a hand-written file or a rotated
+    /// token archives nothing (as `CockpitControlGate`; review of f6ed64ff4, 12.11.2026).
     public func authorize(in snapshot: SessionInsightSnapshot, controlToken: String? = nil) throws {
         guard version == Self.currentVersion, snapshot.freshness() == .current else {
             throw WorkflowTaskControlError.invalid("version_or_snapshot")

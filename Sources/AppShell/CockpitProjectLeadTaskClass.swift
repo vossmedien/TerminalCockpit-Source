@@ -64,6 +64,9 @@ extension CockpitRootView {
         ))
     }
 
+    /// A lead's model counts only with `model_reason` (user decision 26.10.2026): an effort alone or a
+    /// model without a reason is no model choice. Both are dropped so Jev's class and the register route
+    /// the worker; the note says what was ignored and lands in the receipt.
     static func leadModelChoice(_ request: DelegationRequest) -> (request: DelegationRequest, note: String?) {
         let reason = request.modelReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if let model = request.model, !reason.isEmpty {

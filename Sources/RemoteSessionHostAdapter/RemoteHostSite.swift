@@ -2,7 +2,7 @@ import Foundation
 import TerminalAPI
 
 /// One other Mac that runs session processes for this app (ADR 0063). Both Macs use the same uid and
-/// the same home path (on lightHost a link to its own user's home), so a path written on this Mac names
+/// the same home path (on light-host a link to its own user's home), so a path written on this Mac names
 /// the same place there; that is what keeps worktree, transcript and configuration paths identical.
 public struct RemoteHostSite: Equatable, Sendable {
     /// Short name for the tile and logs.
@@ -23,10 +23,12 @@ public struct RemoteHostSite: Equatable, Sendable {
     /// The bundled helper this site runs (`Contents/Helpers`): a Mac below macOS 26 needs the
     /// macOS 15 build (`Scripts/build-legacy-pty-host.sh`).
     public let helperName: String
-    /// The other Mac is the build host itself: `buildHost-run` and `build-run` run their step in place there.
+    /// The other Mac is the build host itself: `inhouse-run` and `build-run` run their step in place there.
     public let runsBuildsItself: Bool
-    /// Whether this site has full Xcode / Apple / Swift build capability (BuildHost only, never lightHost).
+    /// Whether this site has full Xcode / Apple / Swift build capability (Inhouse only, never light-host).
     public let supportsAppleBuilds: Bool
+    /// Whether this site has a pushable Git remote (`origin`) and credentials for GitHub pushes (TC#205).
+    /// `RemoteWorkspaceSync` keeps the GitHub remote and tokens on this Mac, so false until provisioned.
     public let hasPushableRemote: Bool
 
     public init(
@@ -49,12 +51,13 @@ public struct RemoteHostSite: Equatable, Sendable {
         self.hasPushableRemote = hasPushableRemote
     }
 
+    /// Reason this site rejects `requirements`, or `nil` when supported (`#205`, `#266`).
     public func refusalReason(for requirements: RemoteTaskRequirements) -> String? {
         if requirements.requiresAppleBuild, !supportsAppleBuilds {
-            return "Xcode / class apple nur auf BuildHost"
+            return "Xcode / class apple nur auf Inhouse"
         }
         if requirements.requiresBuildTools, !runsBuildsItself {
-            return "Build-Werkzeuge nur auf BuildHost"
+            return "Build-Werkzeuge nur auf Inhouse"
         }
         if requirements.requiresPush, !hasPushableRemote {
             return "kein pushbares Remote"
@@ -62,34 +65,35 @@ public struct RemoteHostSite: Equatable, Sendable {
         return nil
     }
 
+    /// Whether this site provides every capability the task requires (TC#205, #266).
     public func supports(_ requirements: RemoteTaskRequirements) -> Bool {
         refusalReason(for: requirements) == nil
     }
 
-    /// BuildHost: the build and agent Mac on the local network.
-    public static func buildHost(home: String = NSHomeDirectory()) -> Self {
+    /// Inhouse: the build and agent Mac on the local network.
+    public static func inhouse(home: String = NSHomeDirectory()) -> Self {
         let support = home + "/Library/Application Support"
         return Self(
-            name: "BuildHost", destination: "build-host.example.invalid",
-            localDirectory: support + "/Terminal Cockpit/Remote/BuildHost",
+            name: "Inhouse", destination: "build-host.local",
+            localDirectory: support + "/Terminal Cockpit/Remote/Inhouse",
             remoteDirectory: support + "/Terminal Cockpit Remote",
-            repositoryDirectory: home + "/buildHost/agents/repos",
+            repositoryDirectory: home + "/inhouse/agents/repos",
             launchAgentLabel: "de.exampleorg.terminalcockpit.remotehost", runsBuildsItself: true,
         )
     }
 
-    /// lightHost: the user's Intel MacBook for light workers (no Xcode, Computer Use or Chromium there).
-    /// Its user is `operator`; `lightHost-remote-host-setup` links this Mac's home path to that
-    /// user's home and adds the data volume, so every path stays the same (delegation sample).
-    public static func lightHost(home: String = NSHomeDirectory()) -> Self {
+    /// light-host: the user's Intel MacBook for light workers (no Xcode, Computer Use or Chromium there).
+    /// Its user is `christianvoss`; `light-host-remote-host-setup` links this Mac's home path to that
+    /// user's home and adds the data volume, so every path stays the same (delegation 3d7927fd).
+    public static func light-host(home: String = NSHomeDirectory()) -> Self {
         let support = home + "/Library/Application Support"
         return Self(
-            name: "lightHost", destination: "light-host.example.invalid",
-            localDirectory: support + "/Terminal Cockpit/Remote/lightHost",
+            name: "light-host", destination: "light-host",
+            localDirectory: support + "/Terminal Cockpit/Remote/light-host",
             remoteDirectory: support + "/Terminal Cockpit Remote",
-            repositoryDirectory: home + "/buildHost/agents/repos",
+            repositoryDirectory: home + "/inhouse/agents/repos",
             launchAgentLabel: "de.exampleorg.terminalcockpit.remotehost",
-            remoteUser: "operator", maximumSessions: 6,
+            remoteUser: "christianvoss", maximumSessions: 6,
             // An Intel MacBookPro15,1 ends at macOS 15.
             helperName: "TerminalCockpitPTYHost-macOS15",
         )

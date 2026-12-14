@@ -5,6 +5,12 @@ import ProjectFeature
 import SwiftUI
 import UserNotifications
 
+/// "Ziel beenden" and "Session stoppen" on a session's banner and question card. Some goals kept
+/// asking the same thing long after the user had said "wir stoppen hier" (user, 17.11.2026); the
+/// user ends them where the ask reaches them. Both run the existing paths as the user's own action:
+/// the goal end of `cockpit_session_goal` clear (`endSessionGoal`, tile and history stay) and the
+/// tile's stop with its restart lock (`executeScopeStop`, history and goal stay). A delegated worker
+/// that has not reported ends its delegation with one abort report, which frees its file claims.
 enum CockpitSessionNotificationActions {
     enum Kind: String, CaseIterable, Sendable {
         case endGoal = "cockpit.session.end-goal"
@@ -50,6 +56,8 @@ enum CockpitSessionNotificationActions {
         Kind.allCases.map { UNNotificationAction(identifier: $0.rawValue, title: $0.title, options: [.destructive]) }
     }
 
+    /// "Zurückstellen (1 Std.)": the question leaves the waiting count and comes back once in an hour while
+    /// it is still open; 4 Std. and 08:00 are on its card (four buttons at most, user 26.11.2026).
     static var snoozeNotificationAction: UNNotificationAction {
         UNNotificationAction(
             identifier: snoozeAction, title: String(localized: "Zurückstellen (1 Std.)", bundle: .main), options: [],
@@ -240,6 +248,9 @@ extension CockpitRootView {
         return true
     }
 
+    /// The outcome as a banner of its own, outside the session's thread: its buttons would offer the
+    /// same action again. One place per session: without a topic all outcomes shared one banner, and
+    /// ending two sessions showed only the second (TC#118 review).
     func noticeSessionEnd(_ sessionID: SessionID?, title: String, body: String) {
         let label = sessionID.flatMap { id in workspaceSessions.first { $0.id == id } }
             .map { SessionDisplayName.label(for: $0, among: workspaceSessions) }

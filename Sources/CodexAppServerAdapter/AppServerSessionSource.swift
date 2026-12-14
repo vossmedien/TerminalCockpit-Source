@@ -83,6 +83,8 @@ public actor AppServerSessionSource: CodexAccountAuthenticating, CodexSessionCom
         }
     }
 
+    /// A handoff target starts here, its terminal only resumes it: a resumed thread keeps the opening
+    /// context it was started with, so the standing instruction has to go in now (probed 30.09.2026).
     public func startSession(
         workingDirectory: URL, model: String?, developerInstructions: String? = nil,
     ) async throws -> CodexCreatedSession {

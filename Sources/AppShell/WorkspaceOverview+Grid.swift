@@ -118,6 +118,8 @@ extension WorkspaceOverview {
             interrupt: { interrupt(session) },
         )
         .equatable()
+        // The region's provider reads each session's own row (TC#79): a tile and its header wake only
+        // for their own status, without a per-tile snapshot of the window-wide statuses.
     }
 
     func visibleGridChanged(_ ids: [SessionID]) {

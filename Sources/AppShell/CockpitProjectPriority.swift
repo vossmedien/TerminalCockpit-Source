@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// User decision 17.11.2026: one level per project, `normal` unless the user set another. Where automatic
+/// work is handed out, the orders of a higher project are planned first and take their account first
+/// (`CockpitAccountSelection`). No number of sessions decides, a running session is never displaced, and
+/// the app never infers a level of its own.
 enum ProjectPriority: String, CaseIterable, Sendable, Comparable {
     case low
     case normal

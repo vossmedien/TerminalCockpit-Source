@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// TC#358: reads an issue's comments, oldest first, for the proofs `cockpit_board_set` checks („## Journey-Abnahme:
+/// bestanden“ before „Abgenommen“, a failed journey before „Umgesetzt“ → „Bereit“). Read only: REST `GET
+/// …/issues/{n}/comments`, after the allowlist check like every other call, not cached. Writing stays `comment`.
 public extension GitHubBoardAdapter {
     /// Ceiling: ten pages of 100 comments; a longer thread is cut off here.
     internal static let commentPages = 10

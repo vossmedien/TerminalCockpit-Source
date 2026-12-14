@@ -1,5 +1,9 @@
 import Foundation
 
+/// A Claude `/goal` that was still open when the session's process ended: neither met, cleared,
+/// paused by Claude, capped after its checks, looping on a wait nor held by a usage limit. Read
+/// from the transcript before a restart or reopen starts the next process (17.10.2026: a global
+/// stop ended 43 tiles, and their reopen continued none of the 21 open goals).
 public struct ClaudeInterruptedGoal: Equatable, Sendable {
     /// The goal's wording as Claude's goal check quoted it, when known.
     public let condition: String?

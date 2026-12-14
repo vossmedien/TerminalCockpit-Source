@@ -20,23 +20,26 @@ let architectureProducts = [
 ].map { Product.library(name: $0, targets: [$0]) }
 
 let architectureTargets: [Target] = [
-    .target(name: "CoreDomain", swiftSettings: qualitySettings),
+    .target(name: "CoreDomain", exclude: ["CONTEXT.md"], swiftSettings: qualitySettings),
     // Area contract between core and surface (ADR 0062): no AppKit, no SwiftUI, no other module.
-    .target(name: "CockpitProjection", swiftSettings: qualitySettings),
+    .target(name: "CockpitProjection", exclude: ["CONTEXT.md"], swiftSettings: qualitySettings),
     .target(name: "AutomationDomain", dependencies: ["CoreDomain"], swiftSettings: qualitySettings),
     .target(
         name: "InboxFeature",
         dependencies: ["AutomationDomain", "CoreDomain", "DesignSystem"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "SchedulingFeature",
         dependencies: ["AutomationDomain", "CoreDomain", "DesignSystem", "InboxFeature"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "MailboxFeature",
         dependencies: ["AutomationDomain", "CoreDomain", "DesignSystem"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(name: "CompanionSecurity", swiftSettings: qualitySettings),
@@ -53,6 +56,7 @@ let architectureTargets: [Target] = [
     .target(
         name: "PersistenceAPI",
         dependencies: ["CoreDomain"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(name: "MacIntegration", dependencies: ["ProjectFeature"], swiftSettings: qualitySettings),
@@ -60,39 +64,46 @@ let architectureTargets: [Target] = [
     .target(
         name: "ProjectFeature",
         dependencies: ["CoreDomain", "PersistenceAPI"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "SessionInsightFeature",
         dependencies: ["CoreDomain", "PersistenceAPI", "ProjectFeature"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "CockpitInboxFeature",
         dependencies: ["CoreDomain", "PersistenceAPI", "ProjectFeature", "SessionInsightFeature"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "ReleaseChannelFeature",
         dependencies: ["CoreDomain", "PersistenceAPI", "ProjectFeature"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "BoardFeature",
         dependencies: ["CoreDomain"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     // Mac side of the Leitstand protocol (ADR 0064): Foundation only.
-    .target(name: "LeitstandFeature", swiftSettings: qualitySettings),
+    .target(name: "LeitstandFeature", exclude: ["CONTEXT.md"], swiftSettings: qualitySettings),
     // WebSocket client to the Leitstand relay (ADR 0064): Foundation and LeitstandFeature only.
     .target(
         name: "LeitstandRelayAdapter",
         dependencies: ["LeitstandFeature"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "GitHubBoardAdapter",
         dependencies: ["CoreDomain"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
@@ -101,6 +112,7 @@ let architectureTargets: [Target] = [
             "CoreDomain", "CodexAPI", "InstructionFeature", "MemoryFeature", "PersistenceAPI",
             "TerminalAPI",
         ],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
@@ -120,20 +132,21 @@ let architectureTargets: [Target] = [
     .target(name: "VoiceConversationAPI", swiftSettings: qualitySettings),
     .target(
         name: "VoiceConversationFeature",
+        // DesignSystem is AppKit; the iPhone app builds this module too (TC#131).
         dependencies: [.target(name: "DesignSystem", condition: .when(platforms: [.macOS])), "VoiceConversationAPI"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "OrchestrationFeature",
         dependencies: ["CodexAPI", "CoreDomain", "PersistenceAPI", "VoiceConversationAPI"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
         name: "AppShell",
         dependencies: [
             "AccountFeature", "AccountRuntimeAdapter", "BoardFeature", "GitHubBoardAdapter", "CodexAPI", "CoreDomain",
-            "CockpitProjection", "DesignSystem",
-            "Diagnostics",
+            "CockpitProjection", "DesignSystem", "Diagnostics",
             "AutomationDomain", "InboxFeature", "SchedulingFeature", "MailboxFeature", "AppleMailAdapter",
             "InstructionFeature", "MacIntegration", "GitWorkspaceAdapter",
             "PersistenceAPI", "PerformanceSupport", "MemoryFeature", "ModelFeature", "ProjectFeature",
@@ -145,6 +158,7 @@ let architectureTargets: [Target] = [
             "CompanionSecurity", "OpenCodeAdapter", "AntigravityAdapter", "RemoteSessionHostAdapter",
             "LeitstandFeature", "LeitstandRelayAdapter",
         ],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
 ]
@@ -158,6 +172,7 @@ let adapterTargets: [Target] = [
     .target(
         name: "RemoteSessionHostAdapter",
         dependencies: ["TerminalAPI", "TerminalHostProtocol"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
@@ -195,6 +210,7 @@ let adapterTargets: [Target] = [
     .target(
         name: "AntigravityAdapter",
         dependencies: ["CoreDomain", "TerminalAPI"],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
@@ -243,6 +259,7 @@ let adapterTargets: [Target] = [
             "TerminalHostProtocol",
             .product(name: "SwiftTerm", package: "SwiftTerm"),
         ],
+        exclude: ["CONTEXT.md"],
         swiftSettings: qualitySettings,
     ),
     .target(
@@ -299,7 +316,7 @@ let executableTargets: [Target] = [
     .executableTarget(
         name: "CockpitBenchmark",
         dependencies: ["CodexRuntime", "PerformanceSupport", "TerminalAPI", "TerminalSwiftTermAdapter"],
-        swiftSettings: qualitySettings,
+        exclude: ["CONTEXT.md"], swiftSettings: qualitySettings,
     ),
     .executableTarget(
         name: "CodexRuntimeProbe",
@@ -333,8 +350,7 @@ let executableTargets: [Target] = [
     .executableTarget(
         name: "M43HandoffProbe",
         dependencies: [
-            "CodexAPI", "CodexAppServerAdapter", "CodexLaunchAdapter", "CodexRuntime", "CoreDomain",
-            "SessionFeature",
+            "CodexAPI", "CodexAppServerAdapter", "CodexLaunchAdapter", "CodexRuntime", "CoreDomain", "SessionFeature",
         ],
         swiftSettings: qualitySettings,
     ),
@@ -415,6 +431,291 @@ let executableTargets: [Target] = [
             "CoreDomain", "GitWorkspaceAdapter", "MemoryFeature", "PersistenceAPI", "ProjectFeature",
             "SQLitePersistenceAdapter", "CockpitInboxFeature", "SessionInsightFeature", "ReleaseChannelFeature",
         ],
+        exclude: ["CONTEXT.md"],
+        swiftSettings: qualitySettings,
+    ),
+]
+
+let testTargets: [Target] = [
+    .testTarget(
+        name: "InboxFeatureTests",
+        dependencies: ["InboxFeature", "AutomationDomain", "CoreDomain", "DesignSystem"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "AppleMailAdapterTests",
+        dependencies: ["AppleMailAdapter", "AutomationDomain", "MailboxFeature"],
+        resources: [.copy("Fixtures")],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "ClaudeCLIAdapterTests",
+        dependencies: ["ClaudeCLIAdapter", "TerminalAPI"],
+        resources: [.copy("Fixtures")],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "OpenCodeAdapterTests",
+        dependencies: ["OpenCodeAdapter", "CoreDomain", "TerminalAPI"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "AntigravityAdapterTests",
+        dependencies: ["AntigravityAdapter", "CoreDomain", "TerminalAPI", "TestSupport"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "TerminalCockpitSpikeTests",
+        dependencies: ["CodexRuntime", "TerminalAPI", "TerminalCockpitSpike"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "CockpitBenchmarkTests",
+        dependencies: [
+            "CockpitBenchmark", "CodexRuntime", "PerformanceSupport", "TerminalAPI", "TerminalSwiftTermAdapter",
+        ],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(name: "CoreDomainTests", dependencies: ["CoreDomain"], swiftSettings: qualitySettings),
+    .testTarget(
+        name: "BoardFeatureTests",
+        dependencies: ["BoardFeature", "CoreDomain"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "CockpitInboxFeatureTests",
+        dependencies: ["CockpitInboxFeature", "CoreDomain"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "GitHubBoardAdapterTests",
+        dependencies: ["GitHubBoardAdapter", "CoreDomain"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "CodexAppServerProtocolTests",
+        dependencies: ["CodexAppServerProtocol"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "CodexAppServerClientTests",
+        dependencies: ["CodexAppServerClient", "CodexAppServerProtocol", "CodexRuntime"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "CodexAppServerProbeTests",
+        dependencies: ["CodexAppServerClient", "CodexAppServerProbe", "CodexAppServerProtocol", "CodexRuntime"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "CodexProfileLoginProbeTests",
+        dependencies: ["CodexAppServerProtocol", "CodexProfileLoginProbe", "CodexRuntime"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "CodexAppServerAdapterTests",
+        dependencies: [
+            "CodexAPI",
+            "CodexAppServerAdapter",
+            "CodexAppServerClient",
+            "CodexAppServerProtocol",
+            "CodexRuntime",
+            "CoreDomain",
+        ],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(name: "CodexRuntimeTests", dependencies: ["CodexRuntime"], swiftSettings: qualitySettings),
+    .testTarget(
+        name: "CodexLaunchAdapterTests",
+        dependencies: ["CodexLaunchAdapter", "CodexRuntime", "SessionFeature", "TerminalAPI"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(name: "TerminalAPITests", dependencies: ["TerminalAPI"], swiftSettings: qualitySettings),
+    .testTarget(
+        name: "TerminalHostProtocolTests",
+        dependencies: ["TerminalHostProtocol"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "RemoteSessionHostAdapterTests",
+        dependencies: ["RemoteSessionHostAdapter", "TerminalAPI", "TerminalHostProtocol"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "TerminalHostRuntimeAdapterTests",
+        dependencies: ["TerminalHostRuntimeAdapter", "TerminalHostProtocol"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "TerminalCockpitPTYHostTests",
+        dependencies: ["TerminalCockpitPTYHost", "TerminalHostProtocol", "PerformanceSupport"],
+        exclude: ["host_admission_e2e.py"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "TerminalSwiftTermAdapterTests",
+        dependencies: ["TerminalAPI", "TerminalHostProtocol", "TerminalSwiftTermAdapter", "TestSupport"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"], swiftSettings: qualitySettings),
+    .testTarget(
+        name: "SessionFeatureTests",
+        dependencies: [
+            "CodexAPI", "CoreDomain", "InstructionFeature", "MemoryFeature", "PersistenceAPI", "SessionFeature",
+            "TerminalAPI", "TestSupport",
+            "TerminalSwiftTermAdapter",
+        ],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "AppShellTests",
+        dependencies: [
+            "AccountFeature", "AppShell", "AutomationDomain", "BoardFeature", "ClaudeCLIAdapter",
+            "CloudKitCompanionAdapter", "CockpitInboxFeature", "CockpitProjection", "CodexAPI",
+            "CodexAppServerClient", "CodexAppServerProtocol",
+            "CodexRuntime",
+            "CompanionAPI", "CompanionFeature", "CompanionSecurity", "CoreDomain", "DesignSystem", "Diagnostics",
+            "GitHubBoardAdapter", "GitWorkspaceAdapter",
+            "InstructionFeature", "LeitstandFeature",
+            "MailboxFeature", "MemoryFeature", "ModelFeature", "OpenCodeAdapter", "AntigravityAdapter",
+            "OrchestrationFeature",
+            "OrchestrationRuntimeAdapter", "MacIntegration",
+            "PerformanceSupport", "PersistenceAPI", "ProjectFeature", "ReleaseChannelFeature",
+            "SQLitePersistenceAdapter",
+            "SchedulingFeature",
+            "SessionFeature", "SessionInsightFeature", "TerminalAPI", "TerminalHostProtocol",
+            "TerminalHostRuntimeAdapter",
+            "TerminalSwiftTermAdapter", "UsageFeature", "VoiceConversationAPI", "VoiceInputFeature", "TestSupport",
+        ],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(name: "DiagnosticsTests", dependencies: ["Diagnostics"], swiftSettings: qualitySettings),
+    .testTarget(name: "PerformanceSupportTests", dependencies: ["PerformanceSupport"], swiftSettings: qualitySettings),
+    .testTarget(
+        name: "MacIntegrationTests",
+        dependencies: ["MacIntegration", "ProjectFeature", "TestSupport"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "ProjectFeatureTests",
+        dependencies: [
+            "CoreDomain", "GitWorkspaceAdapter", "PersistenceAPI", "ProjectFeature", "SQLitePersistenceAdapter",
+            "CockpitInboxFeature", "SessionInsightFeature", "ReleaseChannelFeature",
+        ],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "ReleaseChannelFeatureTests",
+        dependencies: ["GitWorkspaceAdapter", "ReleaseChannelFeature"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "SQLitePersistenceAdapterTests",
+        dependencies: [
+            "AutomationDomain", "CoreDomain", "InboxFeature", "PersistenceAPI", "SQLitePersistenceAdapter",
+        ],
+        swiftSettings: qualitySettings,
+        linkerSettings: [.linkedLibrary("sqlite3")],
+    ),
+    .testTarget(
+        name: "AccountFeatureTests",
+        dependencies: ["AccountFeature", "SQLitePersistenceAdapter"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "AccountRuntimeAdapterTests",
+        dependencies: [
+            "AccountFeature", "AccountRuntimeAdapter", "CodexAPI", "CodexRuntime", "CoreDomain", "ModelFeature",
+            "MemoryFeature", "OrchestrationFeature", "PersistenceAPI", "SessionFeature", "UsageFeature", "TestSupport",
+        ],
+        swiftSettings: qualitySettings,
+        linkerSettings: [.linkedLibrary("sqlite3")],
+    ),
+    .testTarget(
+        name: "UsageFeatureTests",
+        dependencies: ["CodexAPI", "CoreDomain", "UsageFeature"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "ModelFeatureTests",
+        dependencies: ["CodexAPI", "CoreDomain", "ModelFeature"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "TerminalCockpitMemoryServerTests",
+        dependencies: [
+            "CockpitInboxFeature", "CoreDomain", "GitWorkspaceAdapter", "PersistenceAPI", "ProjectFeature",
+            "ReleaseChannelFeature", "SQLitePersistenceAdapter", "SessionInsightFeature", "TerminalCockpitMemoryServer",
+        ],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "MemoryFeatureTests",
+        dependencies: ["CoreDomain", "MemoryFeature"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "InstructionFeatureTests",
+        dependencies: ["InstructionFeature"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "VoiceInputFeatureTests",
+        dependencies: ["CoreDomain", "VoiceInputFeature"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "OrchestrationFeatureTests",
+        dependencies: [
+            "CodexAPI", "CodexAppServerClient", "CodexAppServerProtocol", "CodexRuntime", "CoreDomain",
+            "OrchestrationFeature",
+            "OrchestrationRuntimeAdapter", "PersistenceAPI", "VoiceConversationAPI",
+        ],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "OrchestrationRuntimeAdapterTests",
+        dependencies: ["CodexAppServerProtocol", "CoreDomain", "OrchestrationFeature", "OrchestrationRuntimeAdapter"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "VoiceConversationFeatureTests",
+        dependencies: ["VoiceConversationAPI", "VoiceConversationFeature", "TestSupport"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "VoiceConversationAdapterTests",
+        dependencies: ["VoiceConversationAPI", "VoiceConversationFeature", "VoiceConversationAdapter", "TestSupport"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "CloudKitCompanionAdapterTests",
+        dependencies: ["CloudKitCompanionAdapter", "CompanionAPI", "CompanionSecurity", "VoiceConversationAPI"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(name: "CompanionSecurityTests", dependencies: ["CompanionSecurity"], swiftSettings: qualitySettings),
+    .testTarget(name: "CompanionAPITests", dependencies: ["CompanionAPI"], swiftSettings: qualitySettings),
+    .testTarget(
+        name: "CompanionFeatureTests",
+        dependencies: ["CompanionAPI", "CompanionFeature", "VoiceConversationAPI", "TestSupport"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "JevDecisionAdapterTests",
+        dependencies: ["CoreDomain", "JevDecisionAdapter", "TestSupport"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(
+        name: "VoiceInputSpeechAdapterTests",
+        dependencies: ["VoiceInputFeature", "VoiceInputSpeechAdapter"],
+        swiftSettings: qualitySettings,
+    ),
+    .testTarget(name: "TestSupportTests", dependencies: ["TestSupport"], swiftSettings: qualitySettings),
+    .testTarget(name: "CockpitProjectionTests", dependencies: ["CockpitProjection"], swiftSettings: qualitySettings),
+    .testTarget(name: "LeitstandFeatureTests", dependencies: ["LeitstandFeature"], swiftSettings: qualitySettings),
+    .testTarget(
+        name: "LeitstandRelayAdapterTests",
+        dependencies: ["LeitstandRelayAdapter", "LeitstandFeature"],
         swiftSettings: qualitySettings,
     ),
 ]
@@ -465,7 +766,6 @@ let package = Package(
         .package(url: "https://github.com/argmaxinc/argmax-oss-swift.git", exact: "1.1.0"),
         .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", exact: "1.19.0"),
     ],
-    // The public source archive intentionally omits internal test suites and fixtures.
-    targets: architectureTargets + adapterTargets + supportTargets + executableTargets,
+    targets: architectureTargets + adapterTargets + supportTargets + executableTargets + testTargets,
     swiftLanguageModes: [.v6],
 )

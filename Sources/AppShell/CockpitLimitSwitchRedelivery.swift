@@ -3,6 +3,8 @@ import CryptoKit
 import Foundation
 import OrchestrationFeature
 
+/// TC#165: what a limit switch away from a refused subscription carries over. The user's message that the old
+/// account refused, read before the switch: the switch restarts the tile and the next read forgets the refusal.
 struct CockpitSubscriptionRedelivery: Equatable {
     /// The refused account and its name, for the one notice.
     let account: AccountID

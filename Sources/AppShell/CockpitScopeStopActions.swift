@@ -199,6 +199,7 @@ extension CockpitRootView {
             }
             throw SessionCommandUIError.persistenceUnavailable
         }
+        // The fallback adoption and the operator's repair both move the tile: its lead stays bound (TC#107).
         Self.recordWorkerRelocation(of: repaired.id, from: previous.path, to: repaired.path)
     }
 

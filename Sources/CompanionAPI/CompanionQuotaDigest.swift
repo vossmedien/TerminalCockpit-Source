@@ -1,5 +1,12 @@
 import Foundation
 
+/// The quota of every account as the web dashboard's `usage` rows carry it (TC#131): one entry per
+/// account, every window that applies now, its remaining share and its reset. The Mac fills it from the
+/// same rows as the dashboard; the iPhone only reads it (`CompanionQuotaPicture`).
+///
+/// Travels inside `CompanionOrchestratorSnapshot` like the completion digest: a new item kind would make
+/// an older iPhone drop the whole state-zone read, an unknown optional field is ignored.
+/// Carries the account's own ID and its alias, nothing else that identifies an account.
 public struct CompanionQuotaDigest: Codable, Equatable, Sendable {
     public struct Window: Codable, Equatable, Sendable {
         /// "5 Std.", "Woche" or a model window's name.

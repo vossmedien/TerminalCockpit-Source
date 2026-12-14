@@ -146,11 +146,18 @@ extension CockpitRootView {
         let screen = runtimeStore.runtime(for: sessionID)?.lifecycle.liveScreenText ?? ""
         let card = TerminalChoicePage.card(on: screen)
         guard !card.choices.isEmpty else { return nil }
+        // A declared dialog the question list lost still names its labels in full (TC#147).
         let step = workspaceSessions.first { $0.id == sessionID }.flatMap(visibleClaudeDialog)?.declaredStep
         let choices = step?.naming(card.choices) ?? card.choices
         return .init(prompt: card.prompt, options: choices.map { "\($0.number) \($0.label)" })
     }
 
+    /// The one question with options open in the tile right now; nil when there is none or more than
+    /// one. The question center is only as fresh as its last loop tick, which can lag minutes behind a
+    /// busy main actor (20.10.2026). Its page is therefore read again from the live screen, and a
+    /// Claude dialog whose AskUserQuestion call is no longer the pending one counts as closed: a stale
+    /// entry would otherwise give its id to the successor dialog, whose "Submit answers" page can look
+    /// exactly the same.
     func openDialogQuestion(_ sessionID: SessionID) -> CockpitQuestion? {
         let open = withTerminalChoices(
             Self.oneCompanionQuestionPerDialog(questionCenter.all.filter { $0.sessionID == sessionID }),

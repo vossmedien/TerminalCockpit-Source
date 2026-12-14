@@ -91,6 +91,7 @@ struct SettingsView: View {
     }
 }
 
+/// The delivery measurement (TC#59): what it holds, its 95th percentiles and the CSV export. Times only.
 private struct MeasurementSection: View {
     @State private var deliveries = PushLog.deliveries()
     @State private var coldStarts = PushLog.coldStarts()

@@ -2,6 +2,14 @@ import Foundation
 import ProjectFeature
 import ReleaseChannelFeature
 
+/// Work that reached the default branch rewritten: the release channel brings entries in as new commits
+/// (`…-main`/`…-on-main` branches, cherry-picks, squashes), so the original task branch is never an
+/// ancestor and `branch -d` refuses it forever. Such a branch counts as integrated when merging it into the
+/// target is a clean no-op (`git merge-tree --write-tree` gives exactly the target's tree). Target is
+/// origin's HEAD, without origin the local default branch. Then, and only after every check ran again on
+/// the unchanged tip, the worktree goes through a plain `git worktree remove` and the branch through
+/// `git branch -D` (user approval 19.11.2026 for states without content loss). Never forced on the
+/// worktree, never a remote branch.
 extension CockpitWorktreeRetirementGit {
     /// Branches outside the default branch and origin whose content is in the target.
     func contentIntegrated(_ inventory: Inventory) async -> Set<String> {

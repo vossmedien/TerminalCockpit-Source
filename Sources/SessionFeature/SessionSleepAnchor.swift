@@ -145,7 +145,7 @@ public struct SessionSleepRecord: Codable, Equatable, Sendable {
     static let settledEndDiagnostic = "frontendEndSettled"
 
     /// Settles an unknown record against the observed tile, outside any sleep/resume transaction:
-    /// a running frontend is awake (19.10.: sample ran on with a sleep stop that never confirmed),
+    /// a running frontend is awake (19.10.: 416DD3 ran on with a sleep stop that never confirmed),
     /// a tile without any frontend is a stranded sleep its next input or resume restores. Nil keeps
     /// the record. Only callers that saw no transition in flight may pass an observation.
     public func settled(frontendRunning: Bool, at now: Date = Date()) -> Self? {

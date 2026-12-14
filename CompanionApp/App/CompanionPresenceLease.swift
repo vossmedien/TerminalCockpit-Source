@@ -2,6 +2,10 @@ import CloudKit
 import CompanionAPI
 import Foundation
 
+/// When the phone writes its presence lease (`phonePresence.current` in `CompanionPhone`, TC#59, ADR
+/// 0022): on coming to the front, when the user starts typing, then at most once a minute while the app
+/// stays in front; `background` ends it at once. The lease grants nothing: it only lets the Mac read the
+/// phone's commands every second and tells it that a receipt needs no notification.
 enum CompanionPresencePlan {
     enum Event: Equatable {
         case foreground

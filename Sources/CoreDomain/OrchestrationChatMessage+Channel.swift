@@ -10,10 +10,14 @@ public extension OrchestrationChatMessage {
         role == .user && provenance == nil && text.hasPrefix(Self.operatorTaskPrefix)
     }
 
+    /// An escalation of `CockpitLeadDeliveryWatchdog` as it was written until 31.10.2026, a system
+    /// note filed as a failed message. 14 of the 15 failed chat entries of that day were these.
     var isDeliveryWatchdogLine: Bool {
         role == .coordinator && isEvent != true && inReplyTo == nil && text.hasPrefix("Watchdog: ")
     }
 
+    /// A Cockpit note the conversation never asked for: 60 of 155 lines of 31.10.2026 were released
+    /// writer claims, and the delegation results arrive as their own report. Older lines lack `isEvent`.
     var isCockpitNoticeLine: Bool {
         role == .coordinator && isEvent != true && inReplyTo == nil && workerReportAwaitingAcknowledgement != true
             && Self.noticePrefixes.contains { text.hasPrefix($0) }

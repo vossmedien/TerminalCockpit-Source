@@ -10,6 +10,9 @@ public enum SessionTaskList {
         UserDefaults.standard.object(forKey: key) as? Bool ?? true
     }
 
+    /// Codex 0.162.1 offers its `update_plan` tool only with this override: without it a probe
+    /// session found no such tool, with it the call succeeded (probed 12.10.2026). The tool itself
+    /// is harmless; whether a session is asked to keep a plan follows the switch.
     public static let codexToolArguments = ["-c", "tools.update_plan.enabled=true"]
 
     /// Codex keeps no plan unasked; this sentence makes it do so.

@@ -106,6 +106,10 @@ public struct RuntimeJournalRecord: Codable, Equatable, Sendable {
 
 public struct RuntimeJournalSnapshot: Sendable {
     public let sessionID: SessionID
+    /// Entry records and the newest cursor record of each segment, in log order. A superseded
+    /// cursor record stays only in the durable log: a running session appends one per changed
+    /// native revision, tens of thousands per day, each holding its own segment (TC#89). The
+    /// sequences therefore have gaps: rebuild a snapshot from the durable log, not from `records`.
     public private(set) var records: [RuntimeJournalRecord] = []
     private var segmentBindings: [UUID: RuntimeSessionSegment] = [:]
     private var segmentOrder: [UUID] = []

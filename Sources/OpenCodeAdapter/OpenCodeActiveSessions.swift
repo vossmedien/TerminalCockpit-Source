@@ -1,6 +1,13 @@
 import Darwin
 import Foundation
 
+/// The sessions one OpenCode server drives right now (K3, 18.11.2026). `GET /api/session/active`
+/// answers with the foreground executions of this very server process as the keys of `{"data": {…}}`
+/// (OpenCode 2.3.0, probed in a lab home: `{"data":{"ses_…":{"type":"running"}}}`, empty after the
+/// interrupt). The call runs through the caller's environment, so it reaches that tile's server.
+///
+/// `opencode api` boots a server when none runs: call it only after `OpenCodeServiceCommand.state`
+/// proved a running service in the same registry.
 public enum OpenCodeActiveSessions {
     /// Blocking; call it off the main thread. Nil when the server did not answer by `deadline` or the
     /// answer is unreadable; never read that as "none".

@@ -2,6 +2,9 @@ import CoreDomain
 import DesignSystem
 import SwiftUI
 
+/// The Agents page's frame in the window (TC#134, docs/design/agents-page): the coordinator fills it
+/// edge to edge and brings its own head. The inventory of workers and processes is the web dashboard's.
+/// The Jev history, once a column here, is a sheet the page presents; `showsDecisions` opens it.
 struct CockpitAgentsWorkspace<Coordinator: View>: View {
     let openSession: (SessionID) -> Void
     let openSettings: () -> Void

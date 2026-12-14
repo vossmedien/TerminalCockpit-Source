@@ -14,6 +14,8 @@ public struct BoardLeadWatchState: Codable, Equatable, Sendable {
     public var alarmedAt: Date?
     /// Wakes since the last activity; at `BoardLeadWatch.noticeAfterWakes` the user is told instead.
     public var wakeCount: Int?
+    /// The waiting tickets with their column as seen last pass (`owner/repo#12=Bereit`): one gone or moved is
+    /// activity.
     public var seenColumns: [String]?
     /// The project's activity marker last pass (delegations and lead decisions); a change is activity.
     public var activity: String?
@@ -39,6 +41,13 @@ public struct BoardLeadWatchStep: Equatable, Sendable {
     public var alarm: Bool
 }
 
+/// TC#196, part 2: open tickets are always staffed. When a project's repository has tickets waiting for its lead
+/// (`waiting`) and none of its workers runs, the lead is woken, and again every `wakePause` while nothing happens.
+/// Activity — a ticket moved or gone, a new delegation or lead decision in the project (the caller's activity
+/// marker) — resets the count, and the next wake follows `wakePause` after it. After `noticeAfterWakes` wakes
+/// without activity the user gets exactly one notice instead of a further wake; another only for a new ticket
+/// state (a ticket not in the noticed set), which starts a new round of wakes. A running worker or no waiting
+/// ticket ends the idle period.
 public enum BoardLeadWatch {
     public static let wakePause: TimeInterval = 10 * 60
     public static let noticeAfterWakes = 3
@@ -57,9 +66,12 @@ public enum BoardLeadWatch {
             .sorted { $0.reference.number < $1.reference.number }
     }
 
+    /// Whether only the lead can move the ticket on: brief, start, restart or accept it.
+    /// TC#260/TC#279/TC#317: delivered, closed, or block-reasoned (`grund:*`) items never wait for staffing.
     static func waits(_ item: BoardItem, live: Set<String>) -> Bool {
         let blocked = item.blockReason != nil
             || item.labels.contains(where: { $0.lowercased().hasPrefix(BoardLabel.blockReasonPrefix) })
+        // TC#388: waiting for the E2E line is the one block reason the lead still acts on.
         if item.isDelivered || item.isClosed || (blocked && !BoardJourneyPending.isOnlyReason(item)) {
             return false
         }
@@ -69,6 +81,10 @@ public enum BoardLeadWatch {
         case .abnahme: true
         // A worker that no longer lives cannot finish it; the lead restarts or releases it.
         case .inArbeit: item.binding.map { !live.contains($0.sessionID.lowercased()) } ?? true
+        // „Bitte prüfen“ is the user's own check of the delivered candidate: only the user's verdict
+        // („Passt“ or „Noch kaputt“) moves it, the lead cannot, so waking the lead for it would only repeat.
+        // „Wartet auf dich“ waits for the user as well, „Erledigt“ for nobody. TC#216: „Umgesetzt“ and
+        // „Abgenommen“ take the place of „Bitte prüfen“ and „Erledigt“; an unknown option is never started.
         case .bittePruefen, .umgesetzt, .wartetAufDich, .erledigt, .abgenommen, .unbekannt: false
         }
     }
@@ -140,6 +156,9 @@ public enum BoardLeadWatch {
         !Set(current).isSubset(of: Set(earlier ?? []))
     }
 
+    /// The event the lead gets; it names tickets and columns only, no issue content. TC#229: with the pulse's
+    /// `lines` (`BoardPulse.wakeLines`) it carries one action line with the next command per ticket instead of
+    /// the ticket list.
     public static func wakeText(repository: String, waiting: [BoardItem], lines: [BoardPulseLine] = []) -> String {
         "[Cockpit] Board: \(repository) hat \(waiting.count) offene(s) Ticket(s) ohne laufenden Worker:\n"
             + list(waiting, lines: lines)
@@ -175,6 +194,9 @@ public enum BoardLeadWatch {
     }
 }
 
+/// TC#196, part 3: an external order with `keep_acceptance` keeps acceptance and integration with its requester;
+/// the project's lead still hears of its result, as information only. The text says so, and nothing marks the
+/// lead as asked, so no acceptance duty of the lead follows from it.
 public enum BoardKeptAcceptanceNotice {
     static let summaryLength = 600
 

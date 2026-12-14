@@ -25,6 +25,7 @@ extension OrchestrationController {
 
     func evaluatePending() async {
         guard let accountID = evaluationAccount() else { return }
+        // The account this run starts on: a 429 belongs to it even when the choice moves meanwhile (TC#94).
         let coordinatorAccount = effectiveCoordinatorAccount?() ?? accountID
         isEvaluating = true
         defer { isEvaluating = false }
@@ -68,6 +69,10 @@ extension OrchestrationController {
         _ error: OrchestrationError, batch: [OrchestrationTaskID], assessed: [OrchestrationTaskID],
         coordinatorAccount: AccountID, expectedGeneration: Int,
     ) {
+        // The coordinator is busy or briefly unreachable, or a session reconnected while the
+        // assessment ran: the tasks are assessed again later instead of pausing the coordinator.
+        // A 429 is the account's limit, not a coordinator failure: the account backs off and the
+        // app's failover moves the coordinator (19.10.2026: paused every 8 minutes for hours).
         OrchestrationLog.logger.notice("evaluation deferred: \(error.localizedDescription, privacy: .public)")
         if error == .providerRateLimited {
             quotaCoordinator.recordRateLimit(accountID: coordinatorAccount, claude: usesClaudeCoordinator)

@@ -12,6 +12,8 @@ enum SessionDisplayName {
         return twins.isEmpty ? title : title + " · " + shortID(session.id)
     }
 
+    /// How many sessions carry each title: one count serves the labels of a whole list, where `label(for:among:)`
+    /// per row compared every pair (build 1909: 15 main-thread samples in the insight entries, TC#81 E5f).
     static func titleCounts(_ sessions: [WorkspaceSession]) -> [String: Int] {
         sessions.indices.reduce(into: [:]) { counts, index in
             counts["\(sessions[index].project) · \(sessions[index].session)", default: 0] += 1
@@ -109,6 +111,7 @@ enum SessionDisplayName {
         projectLead: ProjectLeadBinding? = nil, providerGoal: String? = nil, assignment: String? = nil,
         worker: WorkerTileTitle.Input? = nil, defaults: UserDefaults = .cockpit,
     ) -> String? {
+        // TC#227: a delegated worker is named from ticket and result; only a name the user gave stays.
         if let worker, let title = WorkerTileTitle.title(worker, project: session.project) {
             return hasManualTitle(session.id, defaults: defaults) || title == session.session ? nil : title
         }
@@ -215,6 +218,9 @@ enum SessionDisplayName {
 }
 
 extension CockpitRootView {
+    /// Reuse already-read original-thread evidence; naming never sends input or mutates its Goal. The inputs
+    /// are gathered here, the titles worked out off the main actor (build 1909: 38 main-thread samples in
+    /// `observedTitle` per pass, TC#81 E5f); a tile renamed in between keeps its new name.
     func refreshWorkspaceSessionTitles() async {
         guard isPrimaryWindow else { return }
         let inputs = workspaceSessionTitleInputs()

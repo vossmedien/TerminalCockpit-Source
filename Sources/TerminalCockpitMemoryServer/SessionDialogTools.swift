@@ -43,6 +43,10 @@ extension DelegationMCPServer {
         return try runtimeControlResult(request.id, waiting: inbox.isDialogAnswerWaiting(request.id))
     }
 
+    /// The tile by `session`, or by the `short_id` (TC#226) of its listed question or tile dialog: that entry's
+    /// session, never another; both given must name the same tile. Like `session` it answers the dialog open
+    /// there now; `dialog` pins it. A board ticket, failure or lead decision has no tile dialog to answer, and an
+    /// owed question's session went on: both refused. Rights are checked after.
     private func dialogAnswerSession(_ arguments: [String: Any]) throws -> String {
         guard let shortID = arguments["short_id"] as? String else {
             return try requiredMessageText(arguments, "session")
@@ -59,6 +63,9 @@ extension DelegationMCPServer {
     nonisolated(unsafe) static var dialogAnswerWait: TimeInterval = 30
     nonisolated(unsafe) static var dialogAnswerClaimWait: TimeInterval = 12
 
+    /// Waits for the app's outcome, so a refusal comes back in this call: `queued`, then DIALOG_ID_REQUIRED only
+    /// in the status, left an answer unseen for an hour (TC#207). Still unclaimed after the claim wait (a tile
+    /// recognizing its dialog again, TC#40) or running at the end, the call returns what it reads then.
     static func awaitDialogAnswer(_ id: String, inbox: DelegationInbox) {
         let start = Date()
         while Date().timeIntervalSince(start) < dialogAnswerWait {

@@ -14,6 +14,8 @@ struct TextChoice: Equatable, Hashable {
         nativeAnswer ?? "\(key)) \(label)"
     }
 
+    /// The answer as a choice offered elsewhere (`cockpit_inbox_decisions`) reads it: a bare key ("1")
+    /// says nothing as a button there, so it goes with its option (22.11.2026).
     var labeledAnswer: String {
         nativeAnswer == key ? "\(key)) \(label)" : answer
     }
@@ -88,6 +90,9 @@ enum QuestionTextChoices {
         return ordered(found)
     }
 
+    /// A list offers answers when the text before it asks: a question, an invitation to choose, or the
+    /// reply convention's `❓ Entscheidung:` line — a lead in `dontAsk` mode has no AskUserQuestion, so
+    /// its numbered list is the only way to answer (2.11.2026; ADR 0037).
     private static func asksToChoose(_ leadIn: String) -> Bool {
         if ReplyMarker.find(in: leadIn)?.marker == .decision {
             return true
@@ -145,6 +150,8 @@ enum QuestionTextChoices {
         return String(Character(following))
     }
 
+    /// The whole option as plain text: a button wraps it, nothing is cut (TC#147: „…“ hid the end of
+    /// options a lead wrote out in full).
     static func fullLabel(_ label: String) -> String {
         NotificationPlainText.from(label).split(whereSeparator: \.isNewline).joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ",;.")))
@@ -161,6 +168,9 @@ enum QuestionTextChoices {
     }
 }
 
+/// The answers a question offers when it lists none of its own: every question the user sees offers
+/// buttons, the answer field stays beside them (user, 22.11.2026). Labels are short; the answer that goes
+/// back says what the session is to do.
 extension QuestionTextChoices {
     /// Ja/Nein where the question asks yes or no, otherwise to go on as recommended, to stop, or to leave
     /// it to the lead.

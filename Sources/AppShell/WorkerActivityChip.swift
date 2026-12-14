@@ -7,6 +7,7 @@ import SwiftUI
 /// the same list everywhere, filtered to that scope.
 struct WorkerActivityChip: View {
     let scope: WorkerActivity.Scope
+    /// The list's heading, e.g. "Aktivität · vsmBooking".
     let title: String
     var font: Font = .caption.weight(.medium)
     @Environment(\.workerActivity) private var activity

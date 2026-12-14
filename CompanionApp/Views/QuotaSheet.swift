@@ -1,6 +1,9 @@
 import CompanionAPI
 import SwiftUI
 
+/// "Kontingente · N frei · M im Limit" on "Jetzt" (TC#131); one tap opens every account's windows.
+/// Hidden while the Mac sent no quota yet (an older Mac). Away from the Mac it keeps the last state
+/// and says when that was.
 struct NowQuotaRow: View {
     @Environment(CompanionSync.self) private var sync
     let open: () -> Void

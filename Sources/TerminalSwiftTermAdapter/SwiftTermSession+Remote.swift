@@ -176,6 +176,9 @@ extension SwiftTermSession {
     nonisolated static let promptFlags: Set<String> = ["--append-system-prompt", "--system-prompt"]
     nonisolated static let promptPlaceholder = "<prompt>"
 
+    /// The remote command line with every prompt value replaced by a placeholder (TC#126): role text
+    /// must not reach this Mac's process list, where a kill by pattern aimed at a phrase in it would end
+    /// the stand-in. Nothing here needs the text: Claude's user-channel socket lives on the other Mac.
     nonisolated static func standInArguments(_ arguments: [String]) -> [String] {
         var result = arguments
         var index = result.startIndex

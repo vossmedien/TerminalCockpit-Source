@@ -26,6 +26,8 @@ public struct HostRequest: Codable, Equatable, Sendable {
     /// Output offset from which an attach stream starts.
     public var offset: UInt64?
     public var signal: Int32?
+    /// `signal`/`attach` only this process; another one under the key (a reopen) stays untouched.
+    /// Hosts before TC#84's review ignore it on `attach`.
     public var expectedProcessIdentifier: Int32?
     /// Retained for compatibility with older hosts. Current hosts never end a session automatically.
     public var orphanGrace: Double?

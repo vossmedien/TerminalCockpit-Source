@@ -82,6 +82,7 @@ extension CockpitRootView {
         else { return false }
         do {
             guard CockpitProjectLeadDelegationSource.matches(request, lead: requester, binding: binding) else {
+                // 8.11.2026 (1861): until a running switch commits, the binding keeps the source account.
                 if awaitsOwnRuntimeSwitch(request) {
                     throw ProjectLeadSwitchPending()
                 }
@@ -271,6 +272,8 @@ extension CockpitRootView {
         return operation
     }
 
+    /// A lead's request that names a Claude API account may start its worker there (27.10.2026), as long
+    /// as the bound account is still exactly that one; a substitute or routed account never is.
     func noteNamedAPIAccount(_ request: DelegationRequest, action: OrchestratorAction) {
         let named = request.account.flatMap { try? workerAccountReference($0, provider: .claude) }
         ClaudeAPISessionSupport.noteDelegation(request.id, explicit: Self.namedAccount(named, bound: action.account)) {

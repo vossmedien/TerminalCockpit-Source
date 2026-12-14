@@ -5,7 +5,11 @@ import CoreDomain
 import Foundation
 import InboxFeature
 
+/// The tile side of `CockpitInboxAnswerQueue` (TC#133): one attempt for an inbox answer, the
+/// Cockpit message for a closed question, and the inbox event that shows what became of it.
 extension CockpitRootView {
+    /// One open question of the session asking again the same "❓ Entscheidung:" paragraph (TC#138);
+    /// an answered entry or later user turn asks nothing again, and any other later question never takes it (TC#133).
     static func reasked(_ event: InboxEvent, among open: [CockpitQuestion], userTurnAt: Date?) -> CockpitQuestion? {
         guard event.status != .resolved, userTurnAt.map({ $0 <= event.createdAt }) ?? true,
               let decision = askedDecision(event.body) else { return nil }
@@ -82,6 +86,8 @@ extension CockpitRootView {
         return await attemptInboxAnswer(request, item: item)
     }
 
+    /// One attempt against the entry: unverifiable board decisions route to the current lead (TC#289);
+    /// otherwise open questions take the answer, closed ones go as notes (TC#133, TC#138, TC#141, TC#76).
     func attemptInboxAnswer(_ request: InboxActionRequest, item: InboxItem) async -> InboxAnswerAttempt {
         if let attempt = await attemptUnverifiableInboxAnswer(request, item: item) {
             return attempt
@@ -102,6 +108,8 @@ extension CockpitRootView {
         let listedAfterStart = item.event.status == .waiting
             && Date().timeIntervalSince(CockpitInboxAnswerQueue.shared.startedAt)
             < CockpitInboxAnswerQueue.recognitionGrace
+        // The note follows the admission of every `cockpit_note`: an input request of the session that would
+        // take it as its answer holds it, a question only asked at a turn's end does not (TC#141 review).
         let notesHeld = question == nil && !listedAfterStart
             && questionCenter.blocksNoteInput(to: sessionID, ownChannel: reachesOverOwnChannel(session))
         switch InboxAnswerRoute.route(
@@ -109,6 +117,7 @@ extension CockpitRootView {
         ) {
         case .answer:
             guard let question else { return .notReady(Self.notRecognizedYetText) }
+            // A lead's prose question takes a confirmed note through its journal, never typing (TC#147).
             if leadBindingTakingNote(question) != nil {
                 return await queueLeadAnswerNote(request, item: item, session: session, question: question)
             }
@@ -119,6 +128,9 @@ extension CockpitRootView {
         }
     }
 
+    /// Types one short attempt into its open question; a waiting hook keeps partial picks until complete (TC#288).
+    /// An AskUserQuestion whose hook no longer waits (it ends after about an hour, TC#267) takes keys only as the
+    /// marked fallback of ADR 0027: every reason then says so (TC#405).
     func deliverInboxAnswer(_ given: String, to question: CockpitQuestion) async -> InboxAnswerAttempt {
         let hookWaits = ClaudePermissionApprovals.shared.waitingRequest(for: question) != nil
         // Only Claude's AskUserQuestion has a question hook; a Codex or permission dialog never had one.
@@ -146,12 +158,15 @@ extension CockpitRootView {
             }
         }
         guard !delivered else { return kept.map(InboxAnswerAttempt.kept) ?? .delivered }
+        // Words that may have left lock every answer way under the keys taken before typing (TC#222).
         if probe.mayHaveSent {
             lockAnswer(keys: lock)
         }
         return Self.inboxAnswerOutcome(CockpitQuestionDelivery.take(actionID), mayHaveSent: probe.mayHaveSent)
     }
 
+    /// A failed attempt that may have pasted or sent its words is never tried again, neither as answer
+    /// nor as note: its Return may have answered the question that is gone now (TC#133 review).
     static func inboxAnswerOutcome(
         _ failure: CockpitQuestionDelivery.Failure?, mayHaveSent: Bool,
     ) -> InboxAnswerAttempt {
@@ -166,6 +181,11 @@ extension CockpitRootView {
         }
     }
 
+    /// The answer as a Cockpit message through the session's durable input journal (a Claude tile's own
+    /// socket beside an open dialog, OpenCode's API, else typed only into a free input): it waits there while
+    /// the session works and survives a restart; the same request ID is one intent. It quotes the question
+    /// and names its request ID, which ties note, entry and receipt to it. `open`: a lead's question still
+    /// open takes it as its answer (TC#147), otherwise the question was closed on arrival.
     func queueInboxAnswerNote(
         _ request: InboxActionRequest, item: InboxItem, session: WorkspaceSession, open: Bool = false,
     ) async -> InboxAnswerAttempt {

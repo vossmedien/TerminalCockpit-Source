@@ -4,8 +4,12 @@ import SessionFeature
 
 @MainActor
 extension ClaudeStartGoal {
+    /// Conversations whose start goal their transcript's head showed set; read once each (TC#294).
     static var shownInHead: Set<UUID> = []
 
+    /// TC#294: whether the process's start goal stands set at the head of its transcript. The tail the
+    /// driver reads lost those records within the first minute, so "Goal set never shown" was reported for
+    /// goals Claude had set at once (2054: five ADPilot workers, 2060: seven Cockpit workers).
     static func isShownInHead(
         _ goal: String, conversation: UUID, transcript: ClaudeTranscript?, head: @escaping @Sendable () -> String?,
     ) async -> Bool {
@@ -13,6 +17,8 @@ extension ClaudeStartGoal {
         if shownInHead.contains(conversation) {
             return true
         }
+        // Shown in the tail it stands confirmed, also once later records push it out of the tail (a resumed
+        // process writes it mid-transcript, past the head; #284). Reported missing, the head is not read again.
         if transcript.map({ CockpitClaudeGoals.isShowing(goal, in: $0) }) == true {
             shownInHead.insert(conversation)
             return true

@@ -147,6 +147,8 @@ private func drainAfterExit(_ output: Pipe, process: Process, into reader: LineB
     return reader.line(containing: marker)
 }
 
+/// The pipes close with the command, not with the last reference: an autorelease pool can keep that
+/// until its thread idles (TC#120). A failed start leaves the child's ends open as well.
 private func release(_ input: Pipe, _ output: Pipe, reader: LineBuffer, launched: Bool) {
     reader.close(output.fileHandleForReading)
     try? input.fileHandleForWriting.close()
@@ -211,6 +213,8 @@ private final class LineBuffer: @unchecked Sendable {
     }
 }
 
+/// False once the app has no descriptor left: `Pipe()` then comes back without handles, and
+/// `write(contentsOf:)` on such a handle crashes inside Foundation instead of failing (TC#120).
 private func hasHandles(_ pipe: Pipe) -> Bool {
     pipe.value(forKey: "fileHandleForReading") != nil && pipe.value(forKey: "fileHandleForWriting") != nil
 }

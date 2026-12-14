@@ -17,6 +17,7 @@ struct LeadLineEscalation: Equatable {
 }
 
 enum DelegationEscalationError: LocalizedError, Equatable {
+    /// `holder`: who gave the predecessor, when known (TC#170); the refusal itself stays.
     case foreignPredecessor(String, holder: String? = nil)
     case highestClass(line: String, rounds: Int)
 
@@ -40,6 +41,8 @@ enum DelegationEscalationError: LocalizedError, Equatable {
 }
 
 extension CockpitRootView {
+    /// The refusal names who gave the foreign predecessor (TC#170): its receipt's requester, else the linked
+    /// worker's parent.
     static func foreignPredecessor(
         _ id: String, parent: SessionID?, inbox: DelegationInbox,
     ) async -> DelegationEscalationError {
@@ -59,6 +62,7 @@ extension CockpitRootView {
             $0.lead.identity.sessionID == lead.id
                 || ownership.isBoundLead && $0.lead.identity.projectID == lead.projectID
         }
+        // Also an external agent's receipt: its line may have been handed to this lead (TC#385).
         let receipt = await Task.detached(priority: .utility) { inbox.externalReceipt(id: predecessor) }.value
         let parent = CockpitWorkerLinks.shared.links.values.first { $0.delegationID == predecessor }?.parent
         guard ownership.owns(
@@ -100,6 +104,9 @@ extension CockpitRootView {
             ? DelegationEscalation.inferredClass(reasoning: request.reasoning) : nil)
     }
 
+    /// The line's class (max of floor and request) replaces Jev's and the lead's class. An explicit
+    /// model with `model_reason` (TC#285) stays even when escalated; an explicit effort stays only when
+    /// it already reaches the escalated class, otherwise the effort is replaced.
     static func raised(_ request: DelegationRequest, brief: DelegationEscalationBrief, rounds: Int)
         -> LeadLineEscalation {
         var raised = request

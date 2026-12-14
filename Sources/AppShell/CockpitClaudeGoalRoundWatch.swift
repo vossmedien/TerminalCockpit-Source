@@ -1,6 +1,12 @@
 import ClaudeCLIAdapter
 import Foundation
 
+/// When `pauseLoopingClaudeGoals` reads a tile's transcript (TC#52). The full sweep reads every running tile
+/// once a minute. Claude's goal check can start a round every 3–5 s, so a minute let 7–9 rounds pass, and
+/// twice Claude's own cap of 9 ended the loop first (journey on build 2040). Between sweeps a tile is read
+/// again only after its transcript grew by a goal-check round: a probe reads only the bytes appended since
+/// the last pass and looks for the round's "Stop hook feedback" record. A working tile costs a file stat
+/// per pass; the 400 KB read follows only for a new round.
 struct CockpitClaudeGoalRoundWatch {
     static let sweepInterval: TimeInterval = 60
     static let marker = Data("Stop hook feedback".utf8)

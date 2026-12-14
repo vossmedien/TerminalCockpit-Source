@@ -1,6 +1,7 @@
 import CoreDomain
 import Foundation
 
+/// TC#169: which issue a `cockpit_delegate` binds, and the refusal texts naming field, escape and section.
 public enum BoardLeadTicket {
     /// Nil: an unbound start. A continuation takes its predecessor's ticket (`predecessors`, decision 3); a named
     /// issue keeps `continues` in its rule, so a binding of exactly that predecessor does not refuse it.
@@ -84,6 +85,8 @@ public enum BoardLeadTicket {
     }
 }
 
+/// TC#202: a lead's `cockpit_delegate` never continues its own delegation, so a reservation that does is a late
+/// binding: a delegation that ran without a ticket binds one after its lead's decision, with `BoardStartRule.late`.
 public extension BoardLeadReservation {
     var bindsLate: Bool {
         continuing == delegationID
@@ -139,6 +142,7 @@ public extension BoardLeadReservations {
 }
 
 public extension BoardLeadTicket {
+    /// A late binding's refusal (TC#202): no `continues` to name, since nothing starts.
     static func lateText(of refusal: BoardStartRefusal, reference: BoardIssueReference) -> String {
         switch refusal {
         case let .notReady(column):
@@ -174,6 +178,8 @@ public struct BoardWorkflow: Sendable {
         try await start(reference, body: nil, rule: .click, delegations: delegations)
     }
 
+    /// The one start for click and lead (TC#169): the rule decides, then the started delegation's binding
+    /// and `In Arbeit` are written together.
     public func start(
         _ reference: BoardIssueReference, body: String?, rule: BoardStartRule,
         delegations: any BoardDelegationStarting,
@@ -203,6 +209,8 @@ public struct BoardWorkflow: Sendable {
         return written
     }
 
+    /// TC#301: continuing a ticket whose source acceptance is done ("Umgesetzt" or label `umgesetzt`) keeps it in
+    /// "Umgesetzt", so the continuation's acceptance ends where the first one did and holds no WIP slot.
     static func startColumn(of item: BoardItem, rule: BoardStartRule) -> BoardColumn {
         if rule.keepsColumn {
             return item.column

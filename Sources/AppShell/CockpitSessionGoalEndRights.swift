@@ -2,7 +2,11 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// Who may end a tile's goal and what a failed end's receipt says (#146).
 extension CockpitSessionGoalEnd {
+    /// The tile itself, the operator path (nil caller), the lead whose worker it is or, for a worker,
+    /// the bound lead of its project (`projectLead`): a worker another source started kept its goal
+    /// loop with nobody able to end it (9B68E5, #146, 22.11.2026).
     static func permits(
         target: SessionID, caller: SessionID?, links: [SessionID: WorkerLink], projectLead: SessionID? = nil,
     ) -> Bool {
@@ -22,6 +26,10 @@ extension CockpitSessionGoalEnd {
     /// Reason code of a goal end the tile did not confirm; the helper reports such a receipt as `failed`.
     static let unconfirmedReason = "goal_end_unconfirmed"
 
+    /// The receipt line of a failed end. The typing path's own wording ("der Auftrag bleibt in der
+    /// Warteschlange") read as if the end still waited, while nothing was queued any more (9e2f4a71,
+    /// #146: hours of "queued" expectations); the receipt now says it ended and what helps. Its Return
+    /// may have gone out, so the goal state is checked before asking again.
     static func failureLine(label: String, error: Error) -> String {
         let named = CockpitDeferredGoalClears.named(error)
         let detail = named is ClaudeMigrationError
@@ -56,6 +64,11 @@ extension CockpitRootView {
         return orchestration?.state.settings.projectLeads?.first { $0.projectID == session.projectID }?.sessionID
     }
 
+    /// Why a tile may not answer another tile's dialog; nil when it may. A worker's own question form
+    /// (AskUserQuestion, an agent's question tool, a listed text choice) is also its lead's to answer,
+    /// like its goal end (#76: only the tile itself could). Only with the receipt's dialog id (a dialog
+    /// only the transcript declares has none), and never a tool approval (Codex approval, a permission
+    /// list on screen): those keep their own rules. With nothing open, the answer path says so itself.
     func foreignDialogAnswerRefusal(caller: SessionID, request: SessionDialogAnswerRequest) -> String? {
         let foreign = CockpitControlRefusal(.foreignTarget).localizedDescription
         guard let uuid = UUID(uuidString: request.session),

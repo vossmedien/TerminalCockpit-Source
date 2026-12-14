@@ -19,7 +19,9 @@ final class CockpitBoardOverviewSource {
     private(set) var entries: [BoardOverviewEntry] = []
     /// The last read failed; the lanes keep the previous entries and say so.
     private(set) var readFailed = false
+    /// GitHub rejected the board token (TC#95); the lanes say so. Never holds the token itself.
     private(set) var tokenRejected = false
+    /// GitHub's rate limit is used up (TC#198); the web says so with the reset time when the headers named one.
     private(set) var rateLimited = false
     private(set) var rateLimitResetAt: Date?
     /// When the board was last read without a failure; the web dashboard shows the age (ADR 0064, E12).

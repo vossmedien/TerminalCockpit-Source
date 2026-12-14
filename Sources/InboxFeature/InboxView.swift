@@ -2,6 +2,7 @@ import AutomationDomain
 import DesignSystem
 import SwiftUI
 
+/// Live delivery status for a directly answerable Inbox entry (TC#289).
 public enum InboxDirectAnswerStatus: Equatable, Sendable {
     case delivering(option: String)
     case delivered(option: String)

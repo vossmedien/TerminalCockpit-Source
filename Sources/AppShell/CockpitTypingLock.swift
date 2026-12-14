@@ -87,6 +87,8 @@ enum CockpitTypingLock {
         try await run(sessionID, until: .distantPast, body)
     }
 
+    /// Closing a finished tile types nothing: the lock still keeps a writer out and the global stop refuses,
+    /// but a stopped session or project is the state the finished-worker rules close (decision 27.10.2026).
     static func tryRunToClose<T>(_ sessionID: SessionID, _ body: () async throws -> T) async throws -> T {
         try await runLocked(sessionID, until: .distantPast, policy: .shared, scopeCheck: {}, body)
     }

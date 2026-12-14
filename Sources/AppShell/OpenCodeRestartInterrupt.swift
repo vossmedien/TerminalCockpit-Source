@@ -2,6 +2,17 @@ import CockpitInboxFeature
 import Foundation
 import OpenCodeAdapter
 
+/// Ends the running OpenCode turns before a planned restart or an orderly quit (K3, 18.11.2026).
+///
+/// The tile services outlive the app and end at the next launch (`reapOrphanedServices`). A service
+/// that ends while it drives a turn leaves that session marked as running, and every server that
+/// boots afterwards resumes it in itself: eight foreign tiles ran one worker's conversation after a
+/// restart. A turn that was interrupted first is over, so nothing is left to resume, and the next
+/// launch continues the worker through its own tile (`restoreOpenCodeSession`, `CockpitTurnContinuation`).
+///
+/// Every call goes through the tile's own running service and its own registry. Nothing here starts
+/// or ends a service: `opencode api` boots a server when none runs, and every boot restarts the
+/// turns of all tiles on the account's database (F2, 17.11.2026).
 public enum OpenCodeRestartInterrupt {
     /// Upper bound of the pass over the tile services, counted once the login environment is known:
     /// every CLI call ends at this deadline. The whole quit stays inside `CockpitTerminationGate.deadline`.

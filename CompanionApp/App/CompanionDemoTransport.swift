@@ -96,6 +96,7 @@
 
         func changes(in zone: CompanionZone, since _: Data?) async throws -> CompanionChanges {
             var envelopes = items.values.filter { $0.kind.zone == zone }
+            // `--demo-mac-offline` (TC#131): the Mac went quiet, so the iPhone shows its last state with the time.
             let isOffline = insertedLaterInbox && goesOfflineAfterIgnore || macOffline
             let sentAt = isOffline ? Date().addingTimeInterval(-600) : Date()
             if zone == .state, let beat = try? CompanionEnvelope.encode(CompanionHeartbeat(

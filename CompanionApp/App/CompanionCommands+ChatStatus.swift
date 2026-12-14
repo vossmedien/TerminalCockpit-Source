@@ -82,6 +82,8 @@ extension CompanionCommands {
         outbox.first { $0.plannedCommandID == commandID }
     }
 
+    /// What the user reads under their message. A message that stays unanswered past the deadline
+    /// says so: on 31.10.2026 two messages sat 77 minutes behind a blocked queue reading "angekommen".
     func delivery(of entry: OutgoingChat, now: Date = Date()) -> ChatDelivery {
         let state = arrival(of: entry, now: now)
         guard state == .received, now >= answerDeadline(of: entry) else { return state }
@@ -125,6 +127,7 @@ extension CompanionCommands {
         return .sent
     }
 
+    /// The Mac's result, or before it its receipt, which comes sooner (TC#59).
     private func reported(_ entry: OutgoingChat) -> ChatDelivery? {
         let id = entry.plannedCommandID
         if let result = sync.results[id] ?? entry.verdict, entry.matches(result) {
@@ -177,6 +180,7 @@ extension CompanionCommands {
         sync.results[commandID]
     }
 
+    /// The delivery measurement (TC#59): the command as it left, its receipts follow.
     func logSent(_ command: CompanionCommand) {
         if let measurementLog {
             PushLog.recordSent(command, in: measurementLog)

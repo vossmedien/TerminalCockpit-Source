@@ -1,6 +1,11 @@
 import CoreDomain
 import Foundation
 
+/// The one new session start a candidate-bound one-shot assessment proposes. Delegations with
+/// provider "auto" ended as "no unique new session start" without any trace of what the assessor
+/// answered (5c4a3fa4, 0c73f30a, 13.10.). Its shape is logged now, without task text; an unusable
+/// answer gets one correction round that names what was wrong, and a second miss starts the first
+/// candidate of the existing assessor routing rule (`automaticSessionAssessmentCandidate`).
 public struct BoundSessionStart: Sendable {
     /// The assessor's reasoning, or the fallback's own explanation.
     public let text: String

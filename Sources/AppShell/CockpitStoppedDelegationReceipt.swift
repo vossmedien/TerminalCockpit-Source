@@ -4,10 +4,17 @@ import Foundation
 import PersistenceAPI
 import ProjectFeature
 
+/// TC#125 T3: a stop ends the delegation with exactly one abort report, also for a worker without a lead's
+/// link (projectx e6b685fd, 18.11.2026: an external Codex worker stopped at 13:09:44 stayed `started`, only
+/// its owner was reminded). Such a worker ends through its delegation receipt instead.
 extension CockpitStoppedWorkerReceipt {
     /// Who ended the worker is not known when the receipt pass finds it stopped.
     static let workerStopped = "Der Worker wurde gestoppt"
 
+    /// A started delegation without report whose worker rests under its own confirmed session stop
+    /// (`cockpit_session_stop`). A running process, a relaunch still to come, the user's own stop (a worker
+    /// to continue later; the banner's stop settles at once), an inactivity, project or global stop and an
+    /// unknown origin end nothing here (TC#117).
     static func endsStoppedDelegation(
         _ receipt: ExternalDelegationReceipt, hasReport: Bool, stopOrigin: CockpitStopOrigin?, restsStopped: Bool,
         processRunning: Bool, awaitsRelaunch: Bool,
@@ -16,6 +23,9 @@ extension CockpitStoppedWorkerReceipt {
             && !awaitsRelaunch && stopOrigin == .control
     }
 
+    /// Writes the one abort report of a delegation from its receipt and marks it `ended`; the report file
+    /// takes the normal path to the receipt's one acceptor (TC#64), which records it. False when the receipt
+    /// is no longer `started`, a report exists (original, pending or this one) or the write failed.
     static func endFromReceipt(_ report: DelegationReport, in inbox: DelegationInbox, now: Date = Date()) -> Bool {
         let id = report.delegationID
         guard var receipt = inbox.externalReceipt(id: id), receipt.state == .started,
@@ -31,6 +41,8 @@ extension CockpitStoppedWorkerReceipt {
 }
 
 extension CockpitRootView {
+    /// A worker without a lead's link: its started delegation receipt ends with the one abort report, on the
+    /// same terms as a linked one (TC#125). Its branch comes from its external link, else its launch plan.
     func settleUnlinkedStoppedWorker(
         _ worker: WorkspaceSession, receipt given: ExternalDelegationReceipt?, inbox: DelegationInbox,
         latch: CockpitScopeStopLatch, executor: any GitCommandExecuting, cause: String,

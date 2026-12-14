@@ -6,6 +6,8 @@ import PersistenceAPI
 import ReleaseChannelFeature
 import SessionFeature
 
+/// The existing native journal owns the reserved original and its first request, without any Goal:
+/// leads never carry a native goal (user rule 18.10.2026, `CockpitGoalFreeRoles`).
 @MainActor
 enum CockpitProjectLeadLaunchPayload {
     /// Every new launch is goal-free; only `reconstructed` rebuilds an earlier original for verification.
@@ -217,6 +219,8 @@ enum CockpitProjectLeadLaunchPayload {
         "Setzt ein Auftrag frühere Arbeit fort, nenne deren delegation_id als continues (Cockpit eskaliert).",
     ].joined(separator: " ")
 
+    /// A lead coordinates: the vsmBooking lead gave two tasks to its own subagents when the orchestration
+    /// failed, one in another repository, and issued a TLS certificate itself (13.10.2026, ADR 0037).
     nonisolated static let legacySubagentRule = [
         "Als Projekt-Lead bearbeitest du keine Aufgaben selbst: Du änderst keine Dateien, committest, deployst",
         "und führst keine Befehle mit Seiteneffekt aus, weder selbst (auch nicht per Bash oder in fremden",
@@ -229,18 +233,23 @@ enum CockpitProjectLeadLaunchPayload {
 }
 
 extension CockpitProjectLeadLaunchPayload {
+    /// Leads were denied `git fetch` and `git branch -a` when checking a worker's branch (24.10.2026, ADR 0044).
     nonisolated static let checkRule = [
         "Lesende Prüfarbeit (Dateien, Logs, git status/log/diff/branch -a, git fetch [-q] [origin] ohne",
         "weitere Argumente, mit cd statt git -C) erledigst du selbst; Push, Deploy, ssh, Netzabrufe,",
         "Secrets und fremde Projekte nicht.",
     ].joined(separator: " ")
 
+    /// Leads never carry a native goal (user rule 18.10.2026); stated before the role so it is read first.
     nonisolated static let goalFreeRule = [
         "Du hast als Projekt-Lead nie ein natives Goal, weder für deine Rolle noch für die erste oder eine",
         "spätere Anfrage; lege keines an. Du koordinierst, delegierst Umsetzung an Worker, nimmst ihre",
         "Rückgaben ab und bleibst ansonsten bereit. Konkrete Ziele tragen nur die Worker.",
     ].joined(separator: " ")
 
+    /// The request ID is the Cockpit's own launch mark (`CockpitStaleLeadLaunchTasks` reads it back). As a
+    /// bare "Erste Anfrage: <UUID>" line it read like a receipt to look up, and a lead spent its first turn
+    /// searching for one (TC#64): the line says what it is and that the request follows.
     static func firstRequestMark(_ reservation: ProjectLeadAssignment.Provisioning) -> String {
         "Erste Anfrage: \(reservation.requestID) (Startkennung des Cockpits, keine Quittung und nichts zum "
             + "Nachschlagen). Der Auftrag folgt:\n\n"

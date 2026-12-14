@@ -84,6 +84,7 @@ extension CockpitRootView {
         let path = worktree.path, now = Date()
         facts.quietFor = await CockpitWorktreeRetirementFiles.quietFor(path, now: now)
         facts.clean = await git.cleanliness(URL(fileURLWithPath: path))
+        // In origin counts as integrated (#104); `removeIfUntouched` checks the default branch again.
         facts.integrated = inventory.integrated.contains(branch) || inventory.pushed.contains(branch)
         facts.contentIntegrated = inventory.contentIntegrated.contains(branch)
         facts.delivered = inventory.delivered.contains(branch)

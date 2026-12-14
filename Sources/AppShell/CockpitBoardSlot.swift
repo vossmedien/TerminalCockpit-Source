@@ -125,6 +125,12 @@ extension CockpitRootView {
     }
 }
 
+/// TC#196, part 1: open issues of a board project's repository join the board in „Briefing“
+/// (`BoardRepositorySync`).
+/// Budget per pass: one REST read per due repository (every 5 min; an unchanged first page answers 304 and costs
+/// nothing), and for at most `BoardRepositorySync.addsPerPass` missing issues two GraphQL calls each (add,
+/// status), plus the project's field metadata once per connection. Nothing to add costs no GraphQL point.
+/// In-memory only: after a restart each repository is read once in full again.
 @MainActor
 final class CockpitBoardRepositorySync {
     static let shared = CockpitBoardRepositorySync()
@@ -243,12 +249,18 @@ final class CockpitBoardRepositorySync {
     }
 }
 
+/// A board repository with the registered project its folder belongs to; `aliases` are its known names, the
+/// current one first (#31).
 struct CockpitBoardProject {
     var repository: String
     var aliases: [String]
     var project: PersistedProject
 }
 
+/// TC#199: below `lowShare` of a resource's reported limit the slot's full pass (listing, intake, evidence,
+/// housekeeping, failure sources, repository sync) runs at most every `lowInterval`; an empty resource holds it
+/// until its reset. Bindings of admitted tickets are not gated. Without a reading the normal minute rhythm holds,
+/// and a reading whose reset has passed no longer counts.
 @MainActor
 final class CockpitBoardReserveGate {
     static let shared = CockpitBoardReserveGate()

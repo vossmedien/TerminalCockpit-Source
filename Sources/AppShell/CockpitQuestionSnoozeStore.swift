@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// "Zurückstellen" of the Mac's questions, kept across restarts (W9, 26.11.2026). A question put off
+/// leaves the cards, the waiting count and its banner until its time is up, then comes back exactly
+/// once as a new banner. It answers nothing: closing the question anywhere (iPhone, web, MCP, the
+/// tile) ends it, and so does bringing it back by hand.
 @MainActor
 struct CockpitQuestionSnoozeStore {
     static let defaultsKey = "cockpit.questions.snoozed"
@@ -45,6 +49,10 @@ struct CockpitQuestionSnoozeStore {
         return question.sessionID.rawValue.uuidString + "|" + instance + "|" + page(of: question)
     }
 
+    /// A native question's page only where its provider names it (a Codex request's source, a console
+    /// question's page): the screen's page of a Claude dialog is `step:0` while it is recognised and
+    /// the garbled prompt while it is not, so each other read was another key. A snooze then held for
+    /// 25 s, the question rang and left the window, and an answer missed the entry (#161).
     static func page(of question: CockpitQuestion) -> String {
         guard question.occurrenceID != nil else {
             return question.dialogOccurrenceKey ?? CockpitQuestionChoiceNotifications.pageKey(of: question)
@@ -70,6 +78,11 @@ struct CockpitQuestionSnoozeStore {
         }
     }
 
+    /// Snoozes end with their tile (#161: two of a tile closed hours before stood in the ledger long after
+    /// they were due, waiting a week for their question). `tiles` are all the workspace keeps, archived
+    /// ones included: a session gone from it asks nothing again, due or not. `stopped` are closed tiles
+    /// without a running process: no read takes their due snoozes, a reopened tile asks anew. The key
+    /// starts with the session.
     mutating func retain(tiles: Set<SessionID>, endingDueOf stopped: Set<SessionID>, now: Date) {
         let kept = Set(tiles.subtracting(stopped).map(\.rawValue.uuidString))
         let closed = Set(stopped.map(\.rawValue.uuidString))

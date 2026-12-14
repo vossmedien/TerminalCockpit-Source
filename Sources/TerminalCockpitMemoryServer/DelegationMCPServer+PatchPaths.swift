@@ -3,6 +3,8 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// TC#386 stage 2: a worker names the paths of a patch it hands over (`patch_paths`), and a delegation warns
+/// when a named patch touches paths that `owned_files` does not cover. The warning never refuses.
 extension DelegationMCPServer {
     static let patchPathsHintPrefix = "patch_paths: "
 

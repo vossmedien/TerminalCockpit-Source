@@ -78,6 +78,7 @@ enum WorkerBrief {
             + "Lege keine Dateien, Commits, Worktrees oder persistenten Aufgabenlisten an."
     }
 
+    /// Who the lead and the orchestrator are for; only the worker carries the goal (18.10.2026).
     static func roleLine(parentTitle: String?) -> String {
         "Rollen: Dein Lead" + (parentTitle.map { " „\($0)“" } ?? "") + " hat kein natives Goal; er nimmt "
             + "deinen Report ab, entscheidet über die Integration und beantwortet deine Notizen (cockpit_note). "
@@ -226,6 +227,7 @@ enum WorkerResultMessage {
 
     static let chatNextStep = "Ergebnis im Chat-Ordner prüfen."
 
+    /// TC#253: a taken correction report's round by delegation and exact summary; a first report stays plain.
     private nonisolated(unsafe) static var rounds: [String: (round: Int, summary: String)] = [:]
     private static let roundsLock = NSLock()
 

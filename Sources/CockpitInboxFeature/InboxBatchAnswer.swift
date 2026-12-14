@@ -1,6 +1,8 @@
 import CryptoKit
 import Foundation
 
+/// One line's outcome in a batch answer (`Q33 ja, Q35 A, Q39 2`; TC#233): queued via its own
+/// `InboxActionRequest` or rejected with a concrete reason without stopping other lines.
 public struct InboxBatchAnswerItem: Codable, Equatable, Sendable {
     public enum Status: String, Codable, Sendable { case queued, rejected }
 
@@ -43,6 +45,7 @@ public struct InboxBatchAnswerResult: Codable, Equatable, Sendable {
     }
 }
 
+/// Parses a batch answer line (`Q33 ja, Q35 A, Q39 2`) and resolves options without guessing (TC#233).
 public enum InboxBatchAnswer {
     public struct ParsedLine: Equatable,
         Sendable { public let raw, answer: String; public let shortID, parseError: String? }

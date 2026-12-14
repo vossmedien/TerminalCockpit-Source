@@ -95,6 +95,9 @@ public enum ClaudeUsageBridge {
         directory.appending(path: "statusline.sh")
     }
 
+    /// The folder a Cockpit script writes into is its own, which the Cockpit names absolutely in the
+    /// command it hands Claude. Never `$HOME`: a session may run with a home of its own, and a status
+    /// line written there is one the Cockpit never sees (TC#67).
     static let scriptDirectory = #"dir="${0%/*}""#
 
     static let script = """

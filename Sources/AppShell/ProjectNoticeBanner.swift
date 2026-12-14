@@ -17,6 +17,10 @@ struct ProjectNotice: Identifiable {
     }
 }
 
+/// The notices of the window's two slots (`projectNotice`, the project controller's), kept until the user
+/// closes them. The slots hold one notice each: the band before showed the first slot over the second, and
+/// a newer notice replaced the one still on screen (16.11.2026). The same title and message counts up instead
+/// of standing twice.
 struct CockpitNoticeQueue {
     struct Entry: Identifiable {
         /// The first notice's ID: stable while later copies fold in.

@@ -1,6 +1,11 @@
 import CodexAPI
 import CoreDomain
 
+/// A Goal its agent set to `blocked` waits for its owner. Automatic restart paths neither confirm
+/// Codex's resume picker nor raise that picker as a card while no new input waits for the session.
+/// The frontend itself still restores, so a later note or handback can reach it. Explicit user or lead resumes keep
+/// their own path, and usage limits keep
+/// the existing recovery (CaeliCrawler, 13.10.2026: every restart revived an empty status round).
 enum BlockedGoalHold {
     static func holds(_ goal: CodexThreadGoalSnapshot?, hasNewInput: Bool) -> Bool {
         goal?.state == .blocked && !hasNewInput

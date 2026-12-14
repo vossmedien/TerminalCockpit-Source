@@ -94,10 +94,12 @@ public struct BoardLane: Equatable, Sendable, Identifiable {
         project
     }
 
+    /// Items that take a WIP slot (`BoardWIPLimits.counts`): the lane's WIP (board plan §9.4, TC#277).
     public var inProgress: Int {
         inProgress(idle: [])
     }
 
+    /// The same with the delegations the board slot found without an active worker (TC#282).
     public func inProgress(idle: Set<String>) -> Int {
         columns.reduce(0) { $0 + $1.entries.count { BoardWIPLimits.counts($0.item, idle: idle) } }
     }
@@ -110,6 +112,8 @@ public struct BoardLane: Equatable, Sendable, Identifiable {
 /// Pure grouping of board items for the overview (board plan §10.1).
 public enum BoardOverview {
     public static let recentWindow: TimeInterval = 7 * 24 * 60 * 60
+    /// The open columns of §4.2 plus "Umgesetzt" (open until its journey) and "Unbekannt" (TC#216); the
+    /// done columns ("Abgenommen", "Erledigt") are shown only as a count.
     public static let laneColumns: [BoardColumn] = BoardColumn.allCases.filter { !$0.isDone }
     /// Columns that wait for the user; they lead the overview.
     public static let userColumns: [BoardColumn] = [.wartetAufDich, .bittePruefen]

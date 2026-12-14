@@ -9,6 +9,7 @@ struct GoalMarkers {
     var usageLimited = false
     var creditRefused = false
     var creditRefusedAt: Date?
+    /// The subscription refusal with the user channel message it answered (TC#165).
     var subscription = SubscriptionRefusalTracker()
     /// When the limit Claude last reported resets (`ClaudeUsageLimitNotice`).
     var limitResetsAt: Date?
@@ -128,6 +129,10 @@ struct GoalMarkers {
         if attachment["sentinel"] as? Bool == true {
             metCondition = nil
             interrupted = false
+            // A goal set while Claude works is queued: no "Goal set:" user record follows, only this
+            // setup record (2.1.289, 05.10.2026). An open one counts as set. A met one is `/goal clear`
+            // typed during a turn: no "Goal cleared" record follows, the goal is gone (EB32C6E7,
+            // 25.10.2026: the loop ended at once, but the Cockpit kept the goal active and retyped it).
             if !met {
                 active = true
                 clearedCondition = nil
@@ -149,6 +154,9 @@ struct GoalMarkers {
     /// What `/goal clear` answers when the goal had already ended: the goal is gone either way.
     static let noGoal = "<local-command-stdout>No goal set"
 
+    /// A goal Claude's check found met stays achieved: 1711 typed `/goal clear` after "Goal achieved"
+    /// (bmos 1F9048, 26.10.2026), and its "No goal set" turned the finished worker back to "bereit".
+    /// Any other goal ends as cleared.
     private mutating func noteNoGoal() {
         seen = true
         guard active || metCondition == nil else { return }
@@ -197,6 +205,8 @@ struct GoalMarkers {
                 clearedCondition = condition ?? clearedCondition
                 condition = nil
             } else if clearedCondition == condition {
+                // The met sentinel Claude writes just before this notice read as `/goal clear`; a goal ended
+                // by refused credit is open work (17.11.2026: 2a9f6c31 handed it over as "cleared").
                 clearedCondition = nil
             }
             seen = true
@@ -260,6 +270,9 @@ extension GoalMarkers {
 extension GoalMarkers {
     private mutating func observeUserRecord(_ text: String, isMeta: Bool, date: Date?) {
         if text.contains("Goal set:") || text.contains("Stop hook is now active") {
+            // Claude may write the setup record after the verdict that ended that goal, with its
+            // earlier time (AE8B5C, 25.10.2026): it does not set the goal again, and the Cockpit's
+            // `/goal clear` then only got "No goal set".
             if let date, let metAt, date < metAt {
                 return
             }

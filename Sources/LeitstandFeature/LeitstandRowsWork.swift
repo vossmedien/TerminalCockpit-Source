@@ -12,6 +12,7 @@ public enum LeitstandBoardColumn: String, Encodable, Sendable {
     case erledigt = "Erledigt"
 }
 
+/// Area `board`: one row per issue, id "owner/repo#12".
 public struct LeitstandBoardRow: LeitstandRow {
     public struct Evidence: Encodable, Sendable, Equatable {
         public var key: String
@@ -43,6 +44,8 @@ public struct LeitstandBoardRow: LeitstandRow {
     /// The evidence chain in order; `done` false marks the next missing proof.
     public var evidence: [Evidence]
     public var nextStep: String?
+    /// Optional (TC#179): only in "Bereit", why the ticket does not move on its own (WIP limit, STOP, a
+    /// lead's reservation, or no one who starts it); `nextStep` names the same.
     public var startHold: String?
     /// Exact board stage when `column` maps a newer stage (`"umgesetzt"`) to its compatible column.
     public var stage: String?
@@ -67,6 +70,7 @@ public struct LeitstandBoardRow: LeitstandRow {
 public struct LeitstandBoardStateRow: LeitstandRow {
     public enum Problem: String, Encodable, Sendable {
         case notConnected, readFailed, tokenRejected
+        /// GitHub's rate limit is used up (TC#198); `rateLimitResetAt` says when it refills, if known.
         case rateLimited
     }
 
@@ -92,6 +96,7 @@ public struct LeitstandBoardStateRow: LeitstandRow {
     public var repositories: [String]
     public var wip: [WIP]
     public var intakeWaiting: Int
+    /// When the last automatic intake pass started (#32); nil before the first one.
     public var intakeLastRunAt: Date?
 
     public init(connected: Bool, repositories: [String], wip: [WIP], intakeWaiting: Int) {

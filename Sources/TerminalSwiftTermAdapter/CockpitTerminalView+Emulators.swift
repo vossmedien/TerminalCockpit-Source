@@ -23,6 +23,10 @@ extension CockpitTerminalView {
         isRendererActive && !isRendererReplayInProgress ? terminal : snapshotTerminal
     }
 
+    /// The headless copy reads a background tile's screen, so it keeps the size the program draws
+    /// for (the view's terminal sets the pty's size). At a fixed 120 × 40 a Claude dialog drawn for
+    /// a larger tile came out cut and wrapped, and was found only once the tile was shown (FillIt,
+    /// 30.09.2026).
     func matchHeadlessSize() {
         guard let own = terminal else { return }
         let size = (columns: own.cols, rows: own.rows)

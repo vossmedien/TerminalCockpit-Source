@@ -1,5 +1,9 @@
 import Foundation
 
+/// TC#188: how an answer typed into a tile dialog's free-text field gets its Return. A long answer may show in
+/// the field only after the first look, so Return waits for the words (up to `looksBeforeReturn` looks); words
+/// still in the field after Return get exactly one controlled second Return. Return only ever goes to the
+/// focused text row holding these words, so it cannot choose another option or send a second message.
 public enum InboxAnswerSubmit {
     public enum Step: Equatable, Sendable {
         /// Look at the field again before Return.

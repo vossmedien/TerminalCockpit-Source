@@ -3,6 +3,12 @@ import CoreDomain
 import Observation
 import SwiftUI
 
+/// Read observable projections inside these bodies, not while constructing the root. Each region
+/// keeps its own SwiftUI dependencies; a question or sidebar update need not rebuild the tile tree.
+/// Per-session values reach the subtree as one stable lookup (`CockpitSessionRowLookup`): a tile or
+/// row reads its own `CockpitSessionRowModel`, so a change of one session re-renders neither the
+/// region nor the readers of other sessions (TC#79). While the hub serves the window, the rows are the
+/// tiles area's (ADR 0062): subscribed while this region is on screen.
 struct CockpitRootWorkspaceRegion: View {
     let root: CockpitRootView
 

@@ -1,4 +1,5 @@
 import Foundation
+import PerformanceSupport
 
 struct BenchmarkIdleProcessSample: Equatable, Sendable {
     let processCount: Int
@@ -9,6 +10,7 @@ struct BenchmarkIdleProcessSample: Equatable, Sendable {
     let childRSSKilobytes: Int
     let appCPUPercent: Double
     let childCPUPercent: Double
+    let processMemory: [BenchmarkProcessMemory]
 
     var totalRSSKilobytes: Int {
         appRSSKilobytes + childRSSKilobytes
@@ -50,6 +52,7 @@ struct BenchmarkIdleProcessSampler: Sendable {
             endRows: endRows,
             elapsedMilliseconds: elapsedMilliseconds,
             minimumWindowMilliseconds: Double(windowMilliseconds),
+            footprints: Self.footprints(of: endRows),
         )
     }
 
@@ -60,6 +63,7 @@ struct BenchmarkIdleProcessSampler: Sendable {
         endRows: [BenchmarkProcessRow],
         elapsedMilliseconds: Double,
         minimumWindowMilliseconds: Double,
+        footprints: [Int32: Int] = [:],
     ) throws -> BenchmarkIdleProcessSample {
         try validateWindow(
             benchmarkPID: benchmarkPID,
@@ -93,7 +97,7 @@ struct BenchmarkIdleProcessSampler: Sendable {
             throw BenchmarkIdleProcessSampleError.invalidMetrics
         }
 
-        return BenchmarkIdleProcessSample(
+        return try BenchmarkIdleProcessSample(
             processCount: endSessions.count + 1,
             boundSessionRootCount: processTree.roots.count,
             boundSessionGroupCount: processTree.groups.count,
@@ -102,11 +106,25 @@ struct BenchmarkIdleProcessSampler: Sendable {
             childRSSKilobytes: childRSS,
             appCPUPercent: appCPU,
             childCPUPercent: childCPU,
+            processMemory: processMemory(of: [endApp] + endSessions, footprints: footprints),
         )
     }
 }
 
 private extension BenchmarkIdleProcessSampler {
+    /// Only the app and bound session rows carry a birth identity here; foreign processes are never read.
+    static func footprints(of rows: [BenchmarkProcessRow]) -> [Int32: Int] {
+        rows.reduce(into: [:]) { result, row in
+            guard let identity = row.startIdentity,
+                  let bytes = ProcessFootprint.bytes(
+                      for: row.processIdentifier,
+                      expected: .init(seconds: identity.seconds, microseconds: identity.microseconds),
+                  )
+            else { return }
+            result[row.processIdentifier] = Int(bytes / 1024)
+        }
+    }
+
     func snapshotRows(
         benchmarkPID: Int32,
         processTree: BenchmarkProcessTree,
@@ -139,6 +157,20 @@ private extension BenchmarkIdleProcessSampler {
                 return appRow
             }
             return sessionsByProcessIdentifier[row.processIdentifier] ?? row
+        }
+    }
+
+    static func processMemory(
+        of rows: [BenchmarkProcessRow],
+        footprints: [Int32: Int],
+    ) throws -> [BenchmarkProcessMemory] {
+        try rows.map { row in
+            try BenchmarkProcessMemory(
+                processIdentifier: row.processIdentifier,
+                groupIdentifier: row.groupIdentifier,
+                rssKilobytes: requiredRSS(row),
+                footprintKilobytes: footprints[row.processIdentifier],
+            )
         }
     }
 

@@ -11,7 +11,7 @@ public struct OrchestratorMailRequest: Codable, Equatable, Sendable {
 
     static let instructions = """
     Nur auf ausdrückliche Mailfrage im direkten Nutzerchat: {"aktion":"mails_lesen","mail":
-    {"account":"Example Studio oder Example Agency oder null","mailbox":"Postfach oder null",
+    {"account":"Vossmedien oder 1Agency oder null","mailbox":"Postfach oder null",
     "sender":"Absender oder null","subject":"Betreff oder null","receivedAfter":null,
     "receivedBefore":null,"limit":10}}. Zeitgrenzen sind Unixsekunden. Default: letzte 7 Tage,
     maximal 20 Treffer, 500 Zeichen Ausschnitt, 8 Sekunden Deadline. Keine Hintergrundsuche,

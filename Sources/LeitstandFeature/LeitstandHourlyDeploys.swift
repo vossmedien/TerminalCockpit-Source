@@ -1,5 +1,7 @@
 import Foundation
 
+/// VPS deploys in the hourly report (TC#420). The relay carries them from `/var/log/vps-rollouts.jsonl`
+/// (written by `vps-rollout-lock`: owner, exit code, end time, duration; never a command line or a value).
 public extension LeitstandHourlyReport {
     struct Deploys: Codable, Equatable, Sendable {
         public var h1: [Deploy]
@@ -126,6 +128,8 @@ public enum VPSRolloutLog {
     }
 }
 
+/// Area `deploys` (TC#420): what the Mac's read-only probe of the VPS rollout log delivers to the relay.
+/// Row `probe` says whether the log could be read, so an unreadable log never claims "no deploys".
 public struct LeitstandDeployProbeRow: LeitstandRow {
     public let id = "probe"
     public var ok: Bool

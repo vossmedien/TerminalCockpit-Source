@@ -31,6 +31,7 @@ extension CockpitRootView {
         CockpitLoopSlotWatchdog.step("recoverInterruptedDelegations")
         let recovered = await recoverInterruptedDelegations(in: inbox) + dueDeferredDelegations()
         CockpitLoopSlotWatchdog.step("takeRequests")
+        // A higher project's order is planned first (17.11.2026); equal levels keep this sequence.
         let requests = await byProjectPriority(recovered + takeNewDelegationRequests(from: inbox))
         // The full all-tile inventory is expensive at large workspace sizes. Interactive chat
         // and session requests refresh on demand; only new delegations need it here.
@@ -133,6 +134,7 @@ extension CockpitRootView {
         return !reports.isEmpty || orchestration?.pendingWorkerReportAcknowledgements.isEmpty == false
     }
 
+    /// TC#253: a correction file taken over like the first report; one already taken closes no newer round.
     static func takeCorrectionReport(
         _ pending: PendingDelegationReport, in inbox: DelegationInbox, links: CockpitWorkerLinks = .shared,
     ) -> Int? {
@@ -229,6 +231,7 @@ extension CockpitRootView {
             }
             pending.action.provider = provider
         } else if !["ja", "ok", "freigeben", "yes", "start"].contains(where: { reply.hasPrefix($0) }) {
+            // Its plan no longer holds an account (TC#139: an OpenCode plan holds its account for others).
             CockpitWorkerPlans.chosen[id] = nil
             settleDelegationReceipt(
                 id, state: .declined, reason: String(localized: "Vom Nutzer abgelehnt.", bundle: .main),

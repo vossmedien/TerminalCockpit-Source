@@ -7,6 +7,7 @@ extension CockpitRootView {
         // before the journal recovery and the scheduler may choose a worker account; bounded, so a
         // slow volume never holds the start (the state then stays retryable `NotLoaded`).
         await OpenCodeWorkTargets.shared.ensureLoaded(within: OpenCodeWorkTargets.startDeadline)
+        // Removed Claude accounts keep their provider only once their folders are read (TC#102).
         await ClaudeRetiredAccounts.load()
         await configureResourceRuntime()
         await accountController.bootstrap()

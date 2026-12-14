@@ -1,5 +1,7 @@
 import Foundation
 
+/// The user's answers to a whole declared dialog, collected on one card before any key goes out:
+/// every open question at once instead of one page per terminal step (13.10.2026).
 struct QuestionDialogAnswers: Equatable {
     struct Answer: Equatable {
         /// Chosen option labels, in the dialog's order.
@@ -66,6 +68,8 @@ struct QuestionDialogAnswers: Equatable {
             + open.map { stepName($0, in: dialog) }.joined(separator: ", ")
     }
 
+    /// Count and names of unanswered steps for a kept partial hook pick
+    /// ("Noch 1 Frage offen: Frage 2 · Zahl") (TC#288).
     func openSummary(in dialog: QuestionDialog) -> String? {
         let open = missing(in: dialog)
         guard !open.isEmpty else { return nil }
@@ -92,6 +96,10 @@ struct QuestionDialogAnswers: Equatable {
 }
 
 extension CockpitQuestion {
+    /// Where a card asks the whole declared dialog at once: from the step on screen, when the dialog
+    /// has several steps or a multi-select one (a single choice is one press already). While Claude's hook
+    /// waits on the call, from the first step whatever the screen shows: the hook answers the whole call and
+    /// knows nothing of a page picked with keys (TC#288).
     var wholeDialogStart: Int? {
         guard dialogContinues, let dialog else { return nil }
         let start: Int
@@ -106,6 +114,9 @@ extension CockpitQuestion {
         return start
     }
 
+    /// A page of a declared dialog with more to come (another step, the review): answering it does not
+    /// close the question, the dialog's closing does. Resolved early, the next pages and the review with
+    /// its submit stayed hidden for half an hour as "answered" (13.10.2026).
     var dialogContinues: Bool {
         guard route == .openOnly, let dialog else { return false }
         return dialog.steps.count > 1 || dialog.steps.first?.multiSelect == true

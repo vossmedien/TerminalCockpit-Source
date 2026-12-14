@@ -2,6 +2,14 @@ import Foundation
 import os
 import Security
 
+/// The app's small secrets in the data protection keychain (TC#87): the user channel secret, the
+/// iPhone zone's change token and the hash of the external control token. Before, they lay in the
+/// preferences plist; the first load of each moves its old value here once.
+///
+/// No caller ever waits on the keychain: a load runs on the store's own queue, a reader waits at
+/// most its deadline and otherwise gets `.unavailable`, and a synchronous reader only sees what an
+/// earlier load already brought (start 1187 hung on a keychain read). Writes go the same queue in
+/// order; the cache takes them at once, so a late load never replaces a newer value.
 public final class CockpitSecretStore: @unchecked Sendable {
     public struct Item: Hashable, Sendable {
         /// The keychain account below the service of `CockpitSecretKeychain.dataProtection`.

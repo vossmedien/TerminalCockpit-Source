@@ -1,6 +1,16 @@
 import Diagnostics
 import Foundation
 
+/// Keeps secrets out of the voice dispatch ledger (`VoiceDispatchLedger`, key
+/// `cockpit.voice.dispatch-ledger`): it stored every spoken or typed turn in plain text and was
+/// never trimmed; a pasted OpenAI key sat in it (audit 30.09.2026).
+///
+/// The ledger redacts what it writes and recognises a retry by its IDs, not its words. This sweep
+/// cleans what an earlier build wrote: texts lose keys, tokens and passwords, but not the user's
+/// e-mail addresses or words, and every entry goes a day after it was first seen.
+///
+/// The iPhone's turns (`CompanionVoiceLedger`, key `cockpit.companion.voice-requests`) are redacted
+/// too, also while the companion is off; that ledger forgets its entries itself.
 @MainActor
 enum VoiceDispatchLedgerPrivacy {
     nonisolated static let ledgerKey = "cockpit.voice.dispatch-ledger"
@@ -13,6 +23,9 @@ enum VoiceDispatchLedgerPrivacy {
         apply(sweep(defaults: defaults, now: now), defaults: defaults, now: now)
     }
 
+    /// Slot contract (TC#81): reading, decoding and redacting both ledgers runs off the main actor. The main
+    /// actor writes a result only while the ledger still holds the bytes that were read; a ledger written
+    /// in between is swept again in place, as `sanitize` always did.
     static func sanitizeDetached(defaults: UserDefaults = .cockpit, now: Date = Date()) async {
         // UserDefaults is documented thread-safe; the SDK does not mark it Sendable.
         nonisolated(unsafe) let shared = defaults

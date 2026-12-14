@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// An open decision the intake pass leaves to the project's lead (TC#175, plan §5.2 Nr. 4a): the issue
+/// stays in „Briefing“ and the pass names the decision in one `LEAD` report line. An empty `decision` is an
+/// issue the pass left in „Briefing“ without naming one.
 public struct BoardIntakeLeadDecision: Equatable, Sendable {
     public var reference: BoardIssueReference
     public var decision: String
@@ -26,6 +29,10 @@ public extension BoardIntake {
     private static let leadLineEdges = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "`“\"*"))
     private static let leadLineStart = "-*•#> `„\""
 
+    /// The `LEAD owner/repo#12: <one sentence>` lines of a pass report, for issues of the pass's own batch
+    /// (repository compared case-insensitively); the first line per issue counts, an empty one none. A batch
+    /// issue of `intakeRepository` may have been transferred into its project repository (plan §4.1): then a
+    /// line may name the new reference outside the intake repository, at most one per such issue.
     static func leadDecisions(
         in report: String, batch: [BoardIssueReference], intakeRepository: String? = nil,
     ) -> [BoardIntakeLeadDecision] {
@@ -103,6 +110,7 @@ public extension BoardIntake {
         return decision.isEmpty ? nil : (named, String(decision.prefix(leadDecisionLength)))
     }
 
+    /// `owner/repo#12`, nil for anything else.
     private static func issueReference(_ text: String) -> BoardIssueReference? {
         let parts = text.split(separator: "#")
         guard parts.count == 2, parts[0].split(separator: "/").count == 2, let number = Int(parts[1]), number > 0
@@ -192,6 +200,7 @@ public extension BoardIntake {
         """
     }
 
+    /// Legacy (before TC#175): open questions of `repository` in „Wartet auf dich“ with the intake label.
     static func legacyClarifications(in items: [BoardItem], repository: String) -> [BoardItem] {
         items.filter {
             $0.reference.repository.lowercased() == repository.lowercased() && $0.column == .wartetAufDich

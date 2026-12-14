@@ -33,10 +33,12 @@ final class CodexScreenActivity {
     /// thread status, not by the mere absence of a redraw.
     nonisolated static let unchangedWorkingScreenLimit: TimeInterval = 600
     @ObservationIgnored private var lastWorkingSeen: [SessionID: Date] = [:]
+    /// Tiles seen working at least once in this app run; a start that never shows work is silent (TC#326).
     @ObservationIgnored private var everWorked: Set<SessionID> = []
     @ObservationIgnored private var lastWorkingOutputAt: [SessionID: Date] = [:]
     @ObservationIgnored private var lastWorkingScreen: [SessionID: (lifecycle: ObjectIdentifier, sequence: Int)] = [:]
     @ObservationIgnored var screens: [SessionID: Screen] = [:]
+    /// Screen reads of the periodic pass (TC#80); `AgentScreenReads` makes them public.
     @ObservationIgnored let reads = AgentScreenReadMeter()
     @ObservationIgnored var outputMarks: [SessionID: OutputMark] = [:]
     /// Reads still being classified off the main thread, by tile; their text is the newest output.
@@ -46,6 +48,7 @@ final class CodexScreenActivity {
     /// Agent signals reported before this app run (a hook file a reattached tile's CLI wrote while
     /// the app was down) do not stand for the screen; such tiles are read until they report again.
     let signalsTrustedSince: Date
+    /// Screen text taken only for Claude's footer, where the periodic pass skips a tile (TC#80).
     @ObservationIgnored var footerReads: [SessionID: Screen.Read] = [:]
 
     nonisolated static let appStartedAt = ProcessAncestry.startDate(of: getpid()) ?? Date()
@@ -65,6 +68,10 @@ final class CodexScreenActivity {
         return projection(for: id, lifecycle: lifecycle, isOpenCode: isOpenCode).usageLimited
     }
 
+    /// Text-dependent parsing also stays unchanged between output or size changes. The
+    /// working hold and selection settle still advance on each poll using the current time.
+    /// A caller that does not name the tile's CLI keeps the kind of the last read of this binding:
+    /// a read as Codex would replace an OpenCode tile's screen and drop its selection (TC#80).
     func projection(
         for id: SessionID, lifecycle: TerminalLifecycleController, isClaude: Bool? = nil,
         isOpenCode: Bool? = nil, isAntigravity: Bool? = nil,
@@ -93,6 +100,10 @@ final class CodexScreenActivity {
         return screen
     }
 
+    /// The screen text for Claude's footer work: the last read of this binding while no output came
+    /// since, otherwise one new read of the text alone (parsed off the main thread by the caller).
+    /// A tile whose hook speaks is skipped by the periodic pass, yet its footer can change with the
+    /// turn's output ("1 Artifact comment monitor"); so the footer reads after new output (TC#80).
     func footerScreenText(for id: SessionID, lifecycle: TerminalLifecycleController) -> String {
         if let screen = screens[id], screen.lifecycle === lifecycle, screen.sequence == lifecycle.outputSequence {
             return screen.text
@@ -159,6 +170,7 @@ final class CodexScreenActivity {
         )
     }
 
+    /// Whether the tile was seen working at least once in this app run (TC#326).
     func hasWorked(_ id: SessionID) -> Bool {
         everWorked.contains(id)
     }

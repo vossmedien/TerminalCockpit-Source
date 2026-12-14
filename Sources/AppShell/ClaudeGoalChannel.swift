@@ -28,12 +28,15 @@ struct SessionInputNotWanted: LocalizedError {
     }
 }
 
+/// Outcome of attempting a Claude `--resume <id> -- '<command>'` goal relaunch (TC#268 P7).
 enum ClaudeGoalRelaunchOutcome: Equatable {
     case relaunched
     case blocked
     case fallback(String)
 }
 
+/// Non-typing goal channel for Claude 2.1.337 (TC#268 P7, measured 06.12.2026): `--resume -- '/goal …'`
+/// (0.90 s) and `--resume -- '/goal clear'` (0.68 s) skip the composer; unsafe states use marked fallbacks.
 enum ClaudeGoalChannel {
     struct RelaunchConditions: Equatable {
         var isAPI: Bool
@@ -70,6 +73,8 @@ enum ClaudeGoalChannel {
         ].first { $0.0 }?.1
     }
 
+    /// Applies `command` as the `--` start argument of a local `--resume` config, or keeps a config
+    /// whose `#284` start goal already carries the exact same command; refuses foreign `--` prompts.
     static func applyingCommand(
         _ command: String, to config: TerminalLaunchConfiguration,
     ) -> TerminalLaunchConfiguration? {

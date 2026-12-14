@@ -10,6 +10,8 @@ public struct OrchestrationGoalStall: Codable, Equatable, Sendable {
     public var notifiedLeads: Set<String> = []
     public var coordinatorAsked = false
     public var userNotified = false
+    /// Set when a restart loop opened the episode (TC#144) rather than a blocked native Goal; absent in
+    /// episodes stored before.
     public var restartsWithoutProgress: Int?
 
     public init(sourceIdentity: String, since: Date, restartsWithoutProgress: Int? = nil) {
@@ -60,6 +62,8 @@ public struct OrchestrationRestartProgress: Codable, Equatable, Sendable {
     }
 }
 
+/// Counts the process starts of one bound worker goal without progress in between (TC#144). Past
+/// `threshold` the existing stall path escalates once; progress resets the count and ends the loop.
 public struct OrchestrationRestartWatch: Codable, Equatable, Sendable {
     public static let threshold = 3
     /// The task (native Goal) the count belongs to: another goal starts from zero.

@@ -33,6 +33,9 @@ public extension OrchestrationController {
 }
 
 extension OrchestrationController {
+    /// The native revision the coordinator last judged, from a proposal or from a judgement without one:
+    /// only proposals reach the journal, so a quiet task counted as unassessed and every refresh, even
+    /// one without an event, started another model turn for it (TC#155).
     func persistedAssessedRevision(at index: Int) -> String? {
         let task = state.tasks[index]
         guard task.source.kind == .nativeGoal,

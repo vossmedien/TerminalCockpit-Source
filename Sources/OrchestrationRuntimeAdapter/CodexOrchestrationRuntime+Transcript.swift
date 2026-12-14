@@ -120,7 +120,7 @@ extension CodexOrchestrationRuntime: OrchestrationSubagentInterrupting {
         else { throw OrchestrationError.notManaged }
 
         try await lease.validateBinding()
-        // The bounded child overview is for presentation only. Its newest customer-been entries must
+        // The bounded child overview is for presentation only. Its newest sixteen entries must
         // not decide whether this exact requested child still belongs to the bound parent.
         let child = try await lease.client.readThread(id: childThreadID, includeTurns: false).thread
         guard Self.isDirectSubagent(child, of: parentThreadID),

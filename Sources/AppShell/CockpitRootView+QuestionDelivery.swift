@@ -16,6 +16,7 @@ extension CockpitRootView {
             CockpitQuestionDelivery.note(actionID, CockpitQuestionDelivery.answeredAlreadyText, .handled)
             return false
         }
+        // While Claude's hook waits on this AskUserQuestion: one hook answer, never keys (TC#267).
         if recordAsUser, let hooked = answerDialogThroughHook(question, text: text, actionID: actionID) {
             return hooked
         }
@@ -89,6 +90,7 @@ extension CockpitRootView {
         case let .orchestration(taskID):
             await deliverOrchestrationAnswer(taskID: taskID, text: text, actionID: actionID, execution: execution)
         case .terminal:
+            // The user's answer to a lead's prose question goes in through the lead binding (TC#147).
             if recordAsUser, !CockpitUserChannel.agentAnswers(question.sessionID),
                let binding = leadBindingTakingNote(question) {
                 await answerLeadQuestion(question, text: text, binding: binding)
@@ -190,6 +192,7 @@ extension CockpitRootView {
             case .typed: break
             }
         }
+        // An inbox answer's attempt waits briefly; its receipt waits on durably (TC#133).
         let deadline = CockpitInboxAnswerQueue.attemptDeadline ?? CockpitSessionInputs.answerDeadline
         try await typeWhenFree(
             text, into: sessionID, deadline: deadline, waitsOnDialog: waitsOnDialog,

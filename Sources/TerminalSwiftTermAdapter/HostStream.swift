@@ -10,6 +10,8 @@ final class HostStream: TerminalOutputSource, @unchecked Sendable {
     /// Set once by `connect` before the write queue runs; -1 while attaching.
     private var descriptor: Int32 = -1
     private let readQueue = DispatchQueue(label: "de.exampleorg.TerminalCockpit.host-stream.read")
+    /// Inactive until `connect` attached: input typed meanwhile waits here, in order, and reaches
+    /// only the process the attach reply confirmed (TC#84).
     private let writeQueue = DispatchQueue(
         label: "de.exampleorg.TerminalCockpit.host-stream.write", attributes: .initiallyInactive,
     )
@@ -35,6 +37,8 @@ final class HostStream: TerminalOutputSource, @unchecked Sendable {
     var outboxHead = 0
     var pendingOutput = 0
     var isReadingSuspended = false
+    /// Lock-protected: output after a replay waits until the tile queued the whole replay for
+    /// its parser (`releaseReplay`), so no live byte overtakes a replayed one (TC#84).
     var replayHeld = false
     /// Lock-protected: the attach request went out; a stream let go before never sends one.
     var attachRequested = false

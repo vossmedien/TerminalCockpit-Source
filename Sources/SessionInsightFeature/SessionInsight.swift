@@ -22,6 +22,8 @@ public struct SessionInsightEntry: Codable, Equatable, Sendable {
     public var status: String
     /// Running subagents or background tasks for `subagents` and `background`.
     public var statusCount: Int?
+    /// Why the status holds and the next step, when the key alone says too little (a start failed
+    /// on a removed account, TC#68). The key stays stable for filters.
     public var statusReason: String?
     /// The task's or the session's goal as the Cockpit knows it, in one line.
     public var goal: String?
@@ -45,6 +47,7 @@ public struct SessionInsightEntry: Codable, Equatable, Sendable {
     /// The parent session (e.g. project lead) that delegated work to this worker tile.
     /// Absent for non-workers and in older snapshots.
     public var workerParentSessionID: String?
+    /// Non_goals of this worker's delegation for `SessionNoteNonGoals` (TC#387); nil for non-workers, old snapshots.
     public var workerNonGoals: [String]?
     /// Account/thread pairs the Cockpit replaced on this same tile (limit failover, runtime or account
     /// switch, provider handoff), with the switch's reason when known. A delegation launched on one of
@@ -73,6 +76,9 @@ public struct SessionInsightEntry: Codable, Equatable, Sendable {
         }
     }
 
+    /// This tile still carries the conversation a delegation was launched on: unchanged, or replaced by
+    /// the Cockpit on this same tile (165954ca, 26.10.2026: a limit failover from Codex to Claude cut the
+    /// external agent's notes off). A conversation the tile never showed does not qualify.
     public func continues(threadID: String, accountID: String?) -> Bool {
         if nativeThreadID == threadID {
             return true
@@ -102,6 +108,8 @@ public struct SessionInsightEntry: Codable, Equatable, Sendable {
     }
 }
 
+/// TC#387: a note to a worker asking for an action its non_goals rule out (`DelegationContract.nonGoalConflicts`)
+/// keeps its way; the sender's receipt and the worker's copy carry the same hint, never a refusal.
 public enum SessionNoteNonGoals {
     public static let hint = "Handlung widerspricht non_goals der Delegation", markPrefix = "[Cockpit-Vermerk]"
     static let senderRule = "Der Worker erhält die Notiz mit diesem Vermerk und führt die Handlung nicht aus; eine "
@@ -258,6 +266,7 @@ public struct WorkflowTaskInsightEntry: Codable, Equatable, Sendable {
     public var decision: String?
     public var snapshotCapturedAt: Date
     public var snapshotIsFresh: Bool
+    /// live, handedOver, orphaned, unowned or archived (finding #24); nil from older writers.
     public var presence: String?
     public var orphanArchiveReason: String?
     public var handoverLeadSessionID: String?

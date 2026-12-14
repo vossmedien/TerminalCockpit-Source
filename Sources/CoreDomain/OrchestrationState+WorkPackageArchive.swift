@@ -1,5 +1,16 @@
 import Foundation
 
+/// TC#132: on 20.11.2026 the document held 256 packages, the ceiling, and every new plan was refused.
+/// Settled packages (verified or cancelled, no active execution) leave the live list for a bounded archive
+/// unless something live still names them: a live package's dependency, a journal commitment or a live
+/// workflow task. Runs in `bounded()`, so on every load and save before the ceiling is checked, and through
+/// `persist()` on the live state too; callers take package indices before `persist()`, never across it.
+/// Archived packages are history: a later change of the parent's instruction no longer reopens them.
+/// TC#327: on 06.12.2026 open leftovers (planned, waiting, working; up to two months old) filled the ceiling
+/// and blocked every project. An open package untouched for `orphanedWorkPackageAge` that no session runs and
+/// nothing live still needs is cancelled with its reason and archived, on every load and save. Its age counts
+/// from the newest live package change, not the wall clock, so `bounded()` stays a function of the document:
+/// a stored state loads unchanged and a projection (project move) still equals its bounded form.
 public extension OrchestrationState {
     static let maximumWorkPackages = 256
     /// Archiving starts above this count and runs in one batch down to `retainedLiveWorkPackages`, so the

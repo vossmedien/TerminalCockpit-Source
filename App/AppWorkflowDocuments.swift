@@ -5,7 +5,7 @@ import OrchestrationRuntimeAdapter
 enum AppWorkflowDocuments {
     static let reader = WorkflowDocumentFileReader { url in
         let configured = UserDefaults.standard.string(forKey: "cockpit.sidebar.projects-root") ?? ""
-        let fallback = "/Users/Shared/Projects"
+        let fallback = "~/Projects"
         let root = URL(fileURLWithPath: configured.isEmpty ? fallback : configured)
             .standardizedFileURL.resolvingSymlinksInPath().path
         return url.path.hasPrefix(root + "/")

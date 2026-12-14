@@ -20,6 +20,12 @@ struct RemovedWorktreeCandidate {
 
 /// Which worker tiles lost their worktree, and the close of each tile (`CockpitRemovedWorktrees`).
 extension CockpitRootView {
+    /// Reads off the main thread (`ProjectReachability`) which workers' worktrees are gone. A reported
+    /// worker closes as before; one that never reported closes only on a proven integration, and
+    /// otherwise keeps its tile with branch, commit and the recovery path instead of "Fehler".
+    /// TC#393: closed (hidden) worker sessions are read too, so a stopped session whose worktree went counts as
+    /// orphaned (`removed`, its status and the closed-tile acceptance `worktreeGone`) instead of seemingly alive;
+    /// only visible tiles are closed here.
     func closeWorkerTilesWithoutWorktree() async {
         var candidates = removedWorktreeCandidates()
         guard !candidates.isEmpty else { return }
@@ -39,6 +45,8 @@ extension CockpitRootView {
         }
     }
 
+    /// A link's own worktree always counts. Without a link, only the plan's `<repo>-<name>` sibling
+    /// does; the project folder and every other checkout never do. Visible and closed tiles alike (TC#393).
     private func removedWorktreeCandidates() -> [RemovedWorktreeCandidate] {
         let links = CockpitWorkerLinks.shared.links
         return workspaceSessions.compactMap { session in

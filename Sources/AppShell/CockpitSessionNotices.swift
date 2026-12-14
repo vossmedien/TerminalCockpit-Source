@@ -3,6 +3,14 @@ import CoreDomain
 import Foundation
 import UserNotifications
 
+/// The Mac notices about a session that are no question: its goal is reached, its task list is
+/// done, a worker reported with steps open, a reply did not arrive. Each session has one such banner
+/// under a stable identifier, in a thread apart from its questions: a newer notice replaces the
+/// older one, "Aufgabenliste erledigt" and "Ziel erreicht" of one finish arrive as one banner, and
+/// the banner goes once the user looked at the session, it works on, or it closed. Each notice had
+/// a random identifier in the question thread before: 36 piled up in three days, one finish rang
+/// twice within half a minute, and an old notice came back to the top of the thread whenever a
+/// question banner there was withdrawn (30.09.2026).
 @MainActor
 enum CockpitSessionNotices {
     enum Kind: String {
@@ -70,6 +78,8 @@ enum CockpitSessionNotices {
     /// Takes the banners instead of the system's notification center when set (tests).
     static var sink: ((UNNotificationRequest) -> Void)?
 
+    /// `topic` names a banner that belongs to no session: it then keeps a slot of its own instead of
+    /// sharing `none` with every other sessionless notice (a role file's cut, TC#100).
     static func identifier(_ sessionID: SessionID?, topic: String? = nil) -> String {
         prefix + key(sessionID, topic: topic)
     }
@@ -174,6 +184,11 @@ enum CockpitSessionNotices {
     /// Banners whose session rested since they came: it working again means the user carried on.
     static var rested = Set<String>()
 
+    /// A banner goes once its session is gone or in front of the user, once the user wrote to it after
+    /// the banner came (`userTurnAt`, from its history, wherever it was typed), once it works again after
+    /// it rested (still finishing the turn the list ended in is no carrying on), and after `lifetime`.
+    /// The half-minute sweep alone saw no short turn of an answer, so such a banner stayed until the tile
+    /// was opened (13.10.2026).
     static func withdraws(
         _ state: SessionState, postedAt: Date, now: Date, hasRested: Bool, userTurnAt: Date? = nil,
     ) -> Bool {
@@ -227,6 +242,10 @@ enum CockpitSessionNotices {
 }
 
 extension CockpitRootView {
+    /// Every half minute with the question loop, once the workspace has settled after launch: a
+    /// tile not yet restored would count as gone. A stopped tile's notice stays its lifetime; one
+    /// of a closed tile or of one no longer in the workspace goes: 46 of 59 banners in Notification
+    /// Center belonged to closed tiles (13.10.2026).
     func withdrawSeenSessionNotices(now: Date = Date()) {
         let start = CockpitSessionNotices.firstLook ?? now
         CockpitSessionNotices.firstLook = start

@@ -26,6 +26,7 @@ final class CompanionAppDelegate: NSObject, UIApplicationDelegate, UNUserNotific
     ) {
         Task { @MainActor in
             let environment = CompanionEnvironment.shared
+            // The receipts zone's silent push (TC#59), or any other: read the receipts too.
             environment.sync.requestReceipts()
             await environment.sync.refresh(restarting: true)
             if UIApplication.shared.applicationState != .active {
@@ -81,6 +82,7 @@ final class CompanionAppDelegate: NSObject, UIApplicationDelegate, UNUserNotific
     }
 }
 
+// MARK: - Receipt notices (TC#59)
 
 extension CompanionCommands {
     /// Marks a notice about a global chat's receipt; a tap opens the conversations.

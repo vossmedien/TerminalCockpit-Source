@@ -2,6 +2,11 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// Which tiles a managed session may steer besides itself: its own linked workers, transitively,
+/// never a sibling, its own lead or another lead's worker. It is the set `cockpit_session_stop`
+/// stops for a managed caller (`authorizeSessionStop`). Before 10.11.2026 `cockpit_runtime_switch`
+/// knew only the caller's own tile, and the vsmBooking lead could not move its workers off a
+/// provider whose limit was reached.
 enum CockpitWorkerOwnership {
     static func owned(by source: SessionID, links: [SessionID: WorkerLink]) -> Set<SessionID> {
         CockpitStopScope.session(source, includesWorkers: true).sessions(open: [], links: links)

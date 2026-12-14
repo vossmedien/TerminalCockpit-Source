@@ -1,6 +1,10 @@
 import CoreDomain
 import SwiftUI
 
+/// Claude Code's models come from the chosen account's catalog (the maintained list plus what
+/// Claude Code offers the subscription); the configured model stays listed even when missing.
+/// "Automatisch (Register)", the default, lets the register choose for the orchestrator and new
+/// leads (TC#42); the chosen model is then the fallback. Other providers keep a fixed model.
 struct ClaudeCoordinatorModelControls: View {
     @Binding var strategy: OrchestrationModelStrategy
     let models: [RuntimeModelChoice]

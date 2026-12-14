@@ -1,5 +1,10 @@
 import Foundation
 
+/// Which hidden renderers stay intact past the pool delay (TC#83, after Orca's parking: hidden
+/// terminals park after 30 s, the most recent ones stay warm for 5 minutes). The most recently
+/// hidden renderers form the warm set, `rendererWarmCount` of the tile's engine options deep and
+/// each for at most `warmLimit`; every other hidden renderer is pooled once its delay has passed.
+/// A pooled renderer leaves the list, so the warm set never counts one without a screen.
 @MainActor
 final class TerminalRendererParking {
     static let shared = TerminalRendererParking()

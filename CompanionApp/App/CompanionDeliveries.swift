@@ -187,6 +187,8 @@ extension CompanionCommands {
             guard !quiet.contains(question.questionID), !hidden.hides(question), !isAnswered(question) else {
                 return false
             }
+            // If the mirrored inbox event already settled or archived this exact question, drop the
+            // stale alert card instead of showing a contradictory Ja/Nein prompt until orphan sweep (TC#320).
             if let eventID = question.inboxEventID, let event = sync.inbox[eventID],
                event.isSourceResolved || event.suppressesAttention(at: now) {
                 return false

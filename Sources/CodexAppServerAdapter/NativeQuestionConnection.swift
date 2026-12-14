@@ -128,6 +128,8 @@ actor NativeQuestionConnection {
         }
         // Intent is already durable at the caller. An uncertain RPC is never sent again.
         attemptedReplies.insert(occurrenceID)
+        // Codex takes the reply "as a new user message" (#166): into the turn running now, whichever asked,
+        // or as the next turn when none runs. Chosen once before sending; a refused steer never becomes a start.
         let replyTurn = projection.replyTurn
         let gate: @Sendable () async throws -> Void = { [weak self] in
             try await authorize()
@@ -258,6 +260,7 @@ extension NativeQuestionConnection {
         liveApprovalRequests.values.map(\.approval).sorted { $0.occurrenceID < $1.occurrenceID }
     }
 
+    /// Replies to one live Codex approval request over the app-server protocol, zero keystrokes (TC#270).
     func answerApproval(
         occurrenceID: String, expectedConnectionID: String, allow: Bool,
         authorize: @escaping @Sendable () async throws -> Void,

@@ -38,6 +38,12 @@ public enum RemoteReturnNotices {
     }
 }
 
+/// Keeps recorded sessions in step: every 20 seconds their commits, a snapshot of uncommitted work and
+/// their transcripts come here and the tunnel is rebuilt when it fell; a relayed hook or a commit
+/// triggers the same sooner. Transcripts come first and on their own queue: behind every recorded
+/// tile's commits a dialog's question and answer reached the app minutes late (TC#256). When
+/// this Mac's worktree is gone (the result was integrated and cleaned up), the remote worktree,
+/// the relay registration and the record end too.
 extension RemoteSessionService {
     /// Transcript pulls, apart from `maintenance` and per site, so a site that hangs holds no other's;
     /// at most one waits per tile.

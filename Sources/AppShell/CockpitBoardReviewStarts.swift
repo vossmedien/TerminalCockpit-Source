@@ -1,6 +1,11 @@
 import CoreDomain
 import Foundation
 
+/// TC#257: the book of review period starts (`board-review-starts.json` in the app support folder, next to
+/// `board-lead-bindings.json`): per issue, without the candidate, when the cockpit first saw it in "Bitte prüfen"
+/// with its delivered commit. It survives a restart and a new build, so the 7-day period (AC-6) runs out on time;
+/// a missing or broken file reads as empty, which only starts the period later (the safe direction).
+/// Ceiling: an entry stays until its item is back in work ("Noch kaputt"); one short line per reviewed issue.
 struct CockpitBoardReviewStarts: Codable, Equatable {
     private(set) var starts: [String: Date] = [:]
 

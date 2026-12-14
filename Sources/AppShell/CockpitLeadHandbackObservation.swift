@@ -28,6 +28,8 @@ enum CockpitLeadHandbackObservation {
     /// attention, the delivery-owner note must not replace it: both writers alternating rewrote the
     /// receipt on every pass, and each write woke this consumer again (1691: a pass every ~2 s).
     static var surfacedFailures: [String: String] = [:]
+    /// A failed or settled handback with unchanged receipt and facts waits 10 s doubling to 5 min: 55 stuck handbacks
+    /// re-ran their whole authority chain on every pass, up to 6.3 % of the main thread (build 2037, TC#180).
     static var retries = LeadHandbackRetryBackoff()
 
     static func signal() {

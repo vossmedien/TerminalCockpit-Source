@@ -2,6 +2,11 @@ import ClaudeCLIAdapter
 import CoreDomain
 import Foundation
 
+/// A project lead coordinates and delegates through `cockpit_delegate`; neither it nor its own subagents
+/// change files or run commands with side effects (ADR 0037). Claude leads start locked down
+/// (`ClaudeLeadPermissions`), and a write that happens anyway, by a lead started before or through a
+/// tool the lockdown does not know, brings the notice "Abweichung vom Auftrag: Lead setzt selbst um"
+/// (vsmBooking, 13.10.2026: subagents wrote files, the lead issued a TLS certificate itself).
 extension CockpitRootView {
     /// A bound lead, or the tile a lead start reserved before its binding.
     func isProjectLeadTile(_ id: SessionID) -> Bool {

@@ -180,6 +180,8 @@ struct CockpitSidebar: View {
         mode == .compact ? CockpitLayout.compactSidebarWidth : CockpitLayout.expandedSidebarWidth
     }
 
+    /// Rows keep the width beside a legacy scroller, shown or not, so their height never follows it
+    /// (TC#325 H1: a wrapping chip let the scroller come and go at the clip edge, layout never settled).
     private var listWidth: CGFloat? {
         let legacyScroller = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
         return mode == .expanded ? sidebarWidth - 2 * CockpitSpacing.medium - legacyScroller : nil
@@ -195,6 +197,7 @@ extension CockpitSidebar {
         if layout.isFiltering {
             filterResults(layout.matches, projection: projection)
         } else {
+            // Finished work first: it waits for the user's review (13.10.2026).
             pinnedSection(
                 String(localized: "Fertig", bundle: .main), id: "finished", projects: layout.finished,
                 projection: projection,

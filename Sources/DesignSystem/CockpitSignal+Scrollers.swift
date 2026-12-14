@@ -2,6 +2,10 @@ import AppKit
 import SwiftUI
 
 public extension View {
+    /// The scroll views around this view scroll with the thin overlay scroller. With a mouse attached
+    /// macOS otherwise draws the thick grey legacy bar with its own track, which sits on the flat Signal
+    /// cards like a foreign control (board issue #24). An explicit "always show scroll bars" in the system
+    /// settings is kept: only the automatic choice is replaced. Put it inside the `ScrollView`'s content.
     func cockpitSignalScrollers() -> some View {
         background(CockpitSignalScrollerProbe(windowWide: false).accessibilityHidden(true))
     }

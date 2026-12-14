@@ -1,5 +1,9 @@
 import SwiftTerm
 
+/// The headless emulator's normal screen at one moment, for a renderer shown again (TC#83). It is
+/// taken on the parse queue; the lines are clones, so the main thread applies them without
+/// reading anything the queue still writes. The alternate screen is not copied: SwiftTerm hides
+/// the normal buffer behind it, so such a tile keeps the replay of its recorded output.
 struct TerminalRendererScreenCopy {
     /// The public state a renderer must match after the copy; a mismatch falls back to the replay.
     struct Modes: Equatable {

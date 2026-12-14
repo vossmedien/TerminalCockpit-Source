@@ -48,6 +48,12 @@ extension CloudKitCompanionTransport {
         )
     }
 
+    /// Saves one batch. A record this process saw in iCloud is read first and updated on the read
+    /// record (server protection metadata); any other is created without a read, which only ever
+    /// answered "Record not found" (51 lines an hour, 10.11.2026). `.ifServerRecordUnchanged` refuses
+    /// one that exists after all instead of overwriting it; it is then updated on the server's version
+    /// from the refusal, or on a read, unless CloudKit asked to wait. What went up, or proved to be
+    /// there, joins `known`, also when the update after a refusal fails.
     static func saveBatch(
         _ batch: [CKRecord], known: OSAllocatedUnfairLock<Set<CKRecord.ID>>, calls: SaveCalls,
     ) async throws {

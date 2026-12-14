@@ -116,6 +116,10 @@ public struct ClaudePeerEnvelope: Equatable, Sendable {
     }
 }
 
+/// TC#268 P5: a body over the channel's limit was typed into the tile. It goes as a file readable only by
+/// this user, and a short message names its path (measured on Claude Code 2.1.337, TC#272: 205,710 bytes;
+/// Claude read the file and answered the marker at its end, the composer stayed empty). Like an image's
+/// path (ADR 0027 „Bilder und Pfade“), a tile without read access asks its usual permission question.
 extension ClaudePeerEnvelope {
     public static var oversizeDirectory: URL {
         ClaudeUsageBridge.directory.appending(path: "peer-messages", directoryHint: .isDirectory)

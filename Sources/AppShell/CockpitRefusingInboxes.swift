@@ -7,6 +7,10 @@ import ProjectFeature
 /// Claude Code's remote kill switch): later texts go straight to the typed path, for a while.
 @MainActor
 enum CockpitRefusingInboxes {
+    /// A refusal lapses after this and the socket is tried again. One dropped message is no lasting
+    /// setting: held for the whole process, it left a lead working without a pause typed-only, and
+    /// every note behind it expired unsent until a restart (21.11.2026, build 1994). Long enough
+    /// that a refusing inbox is not asked on every queue round.
     nonisolated static let lapse: TimeInterval = 10 * 60
     static var processes = Refusals()
 
@@ -33,6 +37,10 @@ enum CockpitRefusingInboxes {
     }
 }
 
+/// TC#302: a refusal mark sends a tile's notes to the typed lane, which an idle tile out of view without a
+/// prompt row never offers; one wrong "not delivered" held eleven notes of a lead for twelve minutes. A note
+/// that waited `after` lifts the mark (the typed lane had its minute), at most once a minute per tile. The
+/// socket never types, so a draft in the input line stays untouched; a refusal that holds sets the mark again.
 @MainActor
 enum NoteChannelReopen {
     static let after: TimeInterval = 60
@@ -60,6 +68,10 @@ enum NoteChannelReopen {
     }
 }
 
+/// TC#268 P5 (`docs/board/inventar-268-2026-12-04.md`, W3 and W14): a text a Claude tile's own channel
+/// cannot take is still typed, with its sender header, but never silently. Its receipt reads
+/// „getippt (Fallback): <Grund>“ and the chat tells its sender once why and where it waits (the
+/// pattern of `noteTypedBrief`). Auto mode stays typed on purpose (ADR 0027) and is named as such.
 @MainActor
 enum ClaudeTypedFallback {
     enum Reason: String {
@@ -171,6 +183,8 @@ extension CockpitRootView {
         await noteTypedFallback(intentID, reason: reason)
     }
 
+    /// A relay the tile's channel did not take is typed with its header: the chat says once per tile and
+    /// text why (TC#268 P5). Not under a stop: then nothing is typed.
     func noteTypedRelay(_ text: String, sender: SessionInputSender, session: WorkspaceSession) async {
         guard session.isClaudeSession, CockpitGlobalStopPolicy.shared.workPermit() != nil else { return }
         let pid = runtimeStore.runtime(for: session.id)?.lifecycle.processIdentifier

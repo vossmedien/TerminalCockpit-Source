@@ -110,6 +110,10 @@ extension CockpitRootView {
     }
 }
 
+/// Every voice turn by request ID, so a retry of the same turn gets its reply instead of a second
+/// delivery. Texts are stored without keys, tokens and passwords (`redactSecrets`): a pasted OpenAI
+/// key sat here in plain text (audit 30.09.2026). A retry is therefore recognised by its IDs and
+/// target, not by its words; `VoiceDispatchLedgerPrivacy` trims the ledger.
 @MainActor
 enum VoiceDispatchLedger {
     private struct Authentication: Codable, Equatable {

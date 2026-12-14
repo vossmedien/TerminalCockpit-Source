@@ -189,6 +189,9 @@ extension CockpitRootView {
         """
     }
 
+    /// TC#206: a lead asked the user again what the orchestrator had passed on, and stood idle after each
+    /// review although its board had startable tickets. Every review now names the decision log and the
+    /// next step in the same turn; the idle watch itself stays with #196.
     nonisolated static func leadNextStepsText(
         project: ProjectID, log: ProjectDecisionLog = .standard,
     ) -> String {

@@ -2,6 +2,13 @@ import CompanionAPI
 import Foundation
 import VoiceConversationAPI
 
+/// Records the identity before a dispatch. A crash may leave an uncertain request, but never
+/// permits a second dispatch with the same UUID or a different turn under that UUID.
+///
+/// Texts are stored without keys, tokens and passwords (`redact`, the app's `redactSecrets`): every
+/// iPhone turn sat here in plain text for a day (review of the audit, 30.09.2026). Authenticated retries
+/// are bound to the original payload digest, never a hash of redacted words.
+/// Legacy entries retain their old receipt but cannot adopt an authenticated payload.
 struct CompanionVoiceLedger {
     private struct Authentication: Codable, Equatable {
         let payloadDigest: Data

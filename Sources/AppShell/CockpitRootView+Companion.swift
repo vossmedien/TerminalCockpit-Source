@@ -183,6 +183,7 @@ extension CockpitRootView {
         return snapshot
     }
 
+    /// The dashboard's usage rows as they are, so the iPhone and the web count the same (TC#131).
     nonisolated static func companionQuotas(_ rows: [LeitstandUsageRow], observedAt: Date) -> CompanionQuotaDigest {
         CompanionQuotaDigest(observedAt: observedAt, accounts: rows.map { row in
             .init(

@@ -46,6 +46,9 @@ public struct FreeModelCatalogEntry: Codable, Hashable, Sendable {
     }
 }
 
+/// Whether a project's code may reach free external models. Customer projects never do (user
+/// decision 17.10.2026); projects in the `Websites-Shops` group or folder are customer projects
+/// unless the user says otherwise, every other project is the user's own.
 public enum CustomerProjectRule {
     public static let customerGroup = "Websites-Shops"
 
@@ -60,9 +63,18 @@ public enum CustomerProjectRule {
     }
 }
 
+/// Which free models a worker may get: never a customer project, never a model whose data policy is
+/// unknown (user decisions 17.10.2026), and only the worker classes the user enabled. Delegation
+/// routing (D1) asks `preferred` for its free choice; it does not decide the class.
 public enum FreeWorkerModelChoice {
+    /// The classes allowed on principle (`mechanical`, `routine`, `demanding`). User decision 22.10.2026:
+    /// the whole worker spectrum runs on free models; customer projects stay excluded.
     public static let workerClasses: Set<String> = ["mechanical", "routine", "demanding"]
 
+    /// Which of `workerClasses` are switched on, as data. User decision 22.10.2026 switched the free route on
+    /// for every worker class; user decision 26.10.2026 narrowed it to `mechanical`; user decision 12.11.2026
+    /// (TC#73) replaces that for `routine`: OpenCode (Go model first, free models as the substitute) takes
+    /// `mechanical` and `routine`, `demanding` stays on Claude. Customer projects stay excluded.
     public struct Enabled: Equatable, Sendable {
         public var classes: Set<String>
 

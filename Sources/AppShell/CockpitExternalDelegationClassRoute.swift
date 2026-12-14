@@ -6,6 +6,18 @@ import PersistenceAPI
 import ProjectFeature
 import SessionFeature
 
+/// External and orchestrator delegations route by task class like a lead's (user decision 26.10.2026):
+/// without the requester's own model, Jev's live class decides, else the request's `task_class`;
+/// routine and demanding work is spread by quota over providers and accounts first (TC#115,
+/// `quotaSpreadRoute`); mechanical and routine work goes to OpenCode (Go before free, TC#73,
+/// `openCodeClassRoute`), then
+/// mechanical work goes through the register, routine and demanding work through the register within
+/// Claude (a top model while its own week lasts, else Opus; user decision 9.11.2026), then the fixed table
+/// on Claude Opus (medium/high), or Codex when no Claude account admits the class (`codexClassFallback`),
+/// unless the requester named a provider or account. Every choice is checked
+/// like a lead's before it replaces the assessor's; a failing one keeps the assessor's proposal.
+/// Ceiling: on the fixed table a Claude model whose own weekly limit is spent is not filtered, the start
+/// admission checks the account's general quota only; the register reads each model's own week.
 extension CockpitRootView {
     struct ExternalClassRoute: Equatable {
         let taskClass: DelegationTaskClass
@@ -18,6 +30,8 @@ extension CockpitRootView {
         let source: WorkerTaskClassRouting.Source
         /// Routine or demanding work without a named account or another provider moves to Claude's register.
         let toClaude: Bool
+        /// Only a request that left the provider open (`nil` or `auto`) and named no account may fall back from
+        /// Claude to Codex; an explicit `provider: "claude"` never does (TC#314, TC#306).
         let allowsCodexFallback: Bool
     }
 
@@ -56,6 +70,9 @@ extension CockpitRootView {
         let dropped = Self.joinedNote(
             bindingNote, request.reasoning.map { "Denkstufe \($0) ohne Modell ist keine Modellwahl." },
         ).map { $0 + " " } ?? ""
+        // Routine and demanding work by quota over providers and accounts first (TC#115); then OpenCode (Go
+        // before free) for its enabled classes (TC#73); then mechanical work over every provider, routine
+        // and demanding work within Claude (`registerProvider`). Each route declines a provider it does not serve.
         let routes = [
             { quotaSpreadRoute(classed, project: project, jev: nil) },
             { openCodeClassRoute(classed, project: project, jev: nil) },
@@ -134,6 +151,8 @@ extension CockpitRootView {
             (routed.provider, routed.account) = (WorkerProvider.claude.rawValue, nil)
             (routed.model, routed.reasoning) = (nil, nil)
         }
+        // An external order has no queue to wait in: the table applies, on the account the unpaced choice
+        // takes (review TC#115).
         guard let provider = WorkerProvider(routed.provider),
               let account = try? workerExecutionAccount(
                   routed, provider: provider, parent: nil, explicit: nil,

@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import Foundation
 import SessionInsightFeature
 
+/// Delegation-bound `cockpit_note` routing and error reporting (TC#293):
+/// - A worker calling with its own `delegation_id` and no `to` addresses its recorded parent (lead).
+/// - Parent → worker calls (`linkedNote`) list every missing or forbidden field explicitly instead of
+///   an opaque `INVALID_ARGUMENT: delegation_note`.
 extension DelegationMCPServer {
     struct LinkedNoteFields {
         let id: String

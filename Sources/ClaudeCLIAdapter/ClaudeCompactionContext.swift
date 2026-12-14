@@ -1,5 +1,12 @@
 import Foundation
 
+/// Text the Cockpit hands a tile's Claude right after a compaction. The hook script prints the
+/// tile's file on `SessionStart` with source `compact`; Claude Code adds a `SessionStart` hook's plain
+/// stdout as context after the system prompt (hooks reference, checked 19.10.2026), so the stable
+/// prompt start and its cache stay untouched. No model call: the composition root writes the file
+/// beforehand and keeps it current, the hook only reads it. Tiles without a file get nothing, and so do
+/// tiles whose file is older than `maximumAge`: a lead in the persistent PTY host keeps running while
+/// the app is closed, and then nothing may refresh the file, so a stale state must not come back.
 public enum ClaudeCompactionContext {
     static let filePrefix = "compaction-context-"
     /// The hook prints the file only while it is younger than this; the app renews it every 30 s.

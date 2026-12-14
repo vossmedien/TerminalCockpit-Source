@@ -28,7 +28,7 @@ public struct ChatStore: Sendable {
         return root.standardizedFileURL.resolvingSymlinksInPath()
     }
 
-    /// A new folder such as `2026-09-29-instagram-seiten-sample`, numbered when that name is taken,
+    /// A new folder such as `2026-09-29-instagram-seiten-a1b2c3`, numbered when that name is taken,
     /// with the rules under each instruction file name the CLIs read in their working folder.
     /// Claiming the folder by creating it keeps chats of the same name that start together apart.
     public func makeChatFolder(
@@ -123,7 +123,7 @@ public struct ChatStore: Sendable {
         try FileManager.default.trashItem(at: URL(fileURLWithPath: target, isDirectory: true), resultingItemURL: nil)
     }
 
-    /// The local day, the first words of the title and the short ID: `2026-09-30-video-sample`.
+    /// The local day, the first words of the title and the short ID: `2026-09-30-video-a1b2c3`.
     public static func folderName(title: String, shortID: String, now: Date, timeZone: TimeZone = .current) -> String {
         let day = now.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day())
         let words = title.lowercased().folding(options: .diacriticInsensitive, locale: Locale(identifier: "de"))

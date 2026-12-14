@@ -68,6 +68,8 @@ extension CockpitRootView {
         configure: AntigravityLaunchConfiguring = CockpitRootView.antigravityLaunchConfiguration,
     ) async throws -> SessionID {
         let tileID = reservedSessionID ?? SessionID()
+        // A planned worker's authorization requires this window to own the reserved tile, as for Claude,
+        // OpenCode and Codex; without the claim every start ended in `conflictingIntent` (TC#311).
         _ = try reservedSessionID.map { try claimReservedWorkerID($0) }
         var installed = false
         defer {

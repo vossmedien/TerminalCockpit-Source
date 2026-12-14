@@ -39,6 +39,9 @@ extension CockpitRootView {
         "claude-\(threadID)"
     }
 
+    /// The runtime the coordinator supervises a session through: a Claude lead by its thread, never by
+    /// a Codex CLI process (`codexCLI`); comparing a Claude lead with the latter refused every iPhone
+    /// message to it as "Nicht mehr offen" (13.10.2026).
     static func supervisedRuntimeIdentifier(_ session: WorkspaceSession, codexCLI: String?) -> String? {
         session.isClaudeSession ? session.threadID.map(claudeRuntimeIdentifier) : codexCLI
     }
@@ -64,6 +67,10 @@ extension CockpitRootView {
         }
     }
 
+    /// The user's own reply goes over the user channel, whose record the supervision reads like a typed turn
+    /// (measured TC#272), else it waits for a free input, noted (`relayedUserReply`). An automatic delivery
+    /// fails at once when the tile is busy, as the coordinator holds its evaluation; it stays typed, marked as
+    /// the orchestrator's (ADR 0027), as the reply after another name's peer record is not read (measured too).
     func typeFromCoordinator(
         _ text: String, into sessionID: SessionID, isUserReply: Bool, decisionID: UUID,
     ) async throws {
@@ -184,6 +191,11 @@ extension CockpitRootView {
         await removeUnwantedOwnPaste(text, lifecycle: lifecycle, truncated: truncated)
     }
 
+    /// The Cockpit's own paste whose question changed meanwhile leaves the input line again; left there,
+    /// later inputs took it for the user's draft and waited (Rosenhof lead, 25.10.2026). Only exactly that
+    /// text, never beside the user's words, after a manual edit or while the user types. A later paste
+    /// cancels the clear's re-check rounds (`SwiftTermSession.sendPastedText`); the typing lock stays
+    /// held until the line shows empty (at most 1.5 s), so the next delivery never takes it for its own.
     private static func removeUnwantedOwnPaste(
         _ text: String, lifecycle: TerminalLifecycleController, truncated: Bool = false,
     ) async {

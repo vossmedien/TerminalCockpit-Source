@@ -24,6 +24,12 @@ public enum BoardBriefing {
         return "Nicht „Bereit“: \(noun) im Briefing: " + missing.map { "„\($0)“" }.joined(separator: ", ")
     }
 
+    /// TC#303/TC#333: the one reader of a board start's files. The relative file or folder paths `## Umfang`
+    /// names before `Nicht anfassen`/`Nicht-Ziele`: a backticked token without spaces that holds a folder or
+    /// ends in a file extension (board plan §6.1), and in the prose a path a file extension or a folder marks.
+    /// Whole-repository tokens (`/`, `.`, `./`) and paths above the repository are never a file, nor
+    /// duplicates (first spelling kept); empty when the scope names none. TC#358: an appended scope counts as
+    /// well (`scopeSections`), since the rule "nur anhängen" puts the file allowlist after the first "## Umfang".
     public static func ownedFiles(in body: String?) -> [String] {
         var seen = Set<String>(), result: [String] = []
         for section in scopeSections(in: body ?? "") {
@@ -43,6 +49,8 @@ public enum BoardBriefing {
         return result
     }
 
+    /// TC#358: every scope of the body in order: a `## ` or `### ` heading "Umfang", "Umfang (…)" or "Betroffene
+    /// Dateien …" (the board triage's supplement), each up to the next heading of its level or above.
     private static func scopeSections(in body: String) -> [String] {
         var sections: [String] = [], lines: [Substring] = [], level: Int?
         func close() {
@@ -81,6 +89,10 @@ public enum BoardBriefing {
         return nil
     }
 
+    /// TC#333: a board start's write claim, the files the briefing's "## Umfang" names; nil without any.
+    /// The admission reads an empty claim, `/` or `.` as "holds everything", so none of them is claimed.
+    /// TC#344: a briefing whose result or E2E step names a deploy or host state adds the live criterion
+    /// (`LiveEndState.criterion`), so its acceptance needs the observed live end state.
     public static func contract(ownedFiles: [String], body: String? = nil) -> DelegationContract? {
         let named = ["ergebnis", "e2e-schritt"].compactMap { sectionText(named: $0, in: body ?? "") }
         let live = LiveEndState.isRequired(by: named) ? [LiveEndState.criterion] : []

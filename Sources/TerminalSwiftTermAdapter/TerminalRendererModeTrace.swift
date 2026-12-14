@@ -1,3 +1,20 @@
+/// The mode-setting part of recorded output (TC#83). A renderer shown again copies its cells,
+/// cursor, scroll region, margins and colours from the headless emulator. SwiftTerm does not
+/// expose every mode (focus reporting, mouse encoding, keypad, charsets, cursor style, the kitty
+/// flag stack), so those come from replaying only these sequences of `outputTrace`, in their
+/// order: a few hundred bytes instead of up to 2 MiB of output. The public modes are compared
+/// afterwards.
+///
+/// Kept: DECSET/DECRST and SM/RM (without synchronized output, 2026), kitty keyboard push, pop
+/// and set, xterm key modifiers (`CSI > … m`), cursor style, soft and full reset, keypad modes,
+/// charset designations and shifts, titles, working directory, palette and the open hyperlink
+/// (OSC 0–2, 4, 7, 8, 10–12, 104, 110–112). Everything else, including text and cursor motion,
+/// is dropped.
+///
+/// The scan runs SwiftTerm's own state machine (`TerminalTraceParser`), so a sequence counts
+/// exactly when SwiftTerm dispatches it, controls count where SwiftTerm executes them, and a
+/// recording that ends inside a sequence or a UTF-8 character leaves those bytes `pending`
+/// (reviews of TC#83).
 enum TerminalRendererModeTrace {
     /// What a renderer rebuilt from the headless copy takes from the recording.
     struct Scan: Equatable {

@@ -1,7 +1,15 @@
 import Foundation
 import Synchronization
 
+/// The folder an intake pass runs in (#32, TC#208), and the repositories whose folder is missing; moved out of
+/// `CockpitBoardIntakeRun.swift` to keep that file within its length.
 extension CockpitBoardIntakeRun {
+    /// The folder the pass runs in: the registered folder of the batch's `repository`, so its lead takes the
+    /// report. Only the intake repository's own issues (no project yet) run in the intake role's folder: the
+    /// intake repository's, else the Cockpit's own project (`<owner>/TerminalCockpit`). TC#208: an issue of
+    /// another repository whose folder is not found (origin differs, alias missing, not registered) gets none,
+    /// so its pass waits, logged as „kein Ordner für <repo>“, instead of reaching the Cockpit's lead
+    /// (BetterIPTV#390). Nil without any.
     static func folder(
         for repository: String? = nil, aliases: [String] = [], intakeRepository: String, folders: [String],
         remote: (String) -> String? = CockpitBoardStart.originURL,

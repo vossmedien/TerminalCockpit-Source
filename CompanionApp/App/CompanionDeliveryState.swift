@@ -150,6 +150,7 @@ extension CompanionCommand.Action {
     }
 }
 
+// MARK: - Receipts (TC#59)
 
 extension CompanionDeliveryReceipt.Stage {
     /// Nothing more comes for this command.
@@ -188,6 +189,8 @@ extension CompanionCommands {
     static let receiptWindow: TimeInterval = 5 * 60
     static let receiptNoticesKey = "companion.receipt-notices"
 
+    /// The banner's state: the Mac's verdict first; until it arrives, the Mac's receipt, which comes
+    /// sooner (TC#59). A receipt never turns a kept verdict, and never retries anything by itself.
     func displayState(of delivery: TrackedDelivery, now: Date = Date()) -> DeliveryState {
         let state = state(of: delivery, now: now)
         guard !uploading.contains(delivery.id), currentVerdict(of: delivery) == nil,

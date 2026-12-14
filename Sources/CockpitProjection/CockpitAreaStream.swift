@@ -10,7 +10,9 @@ public enum CockpitArea: String, CaseIterable, Codable, Sendable {
     case inbox
     /// The overview: cards of running visible sessions, open questions, the launch hold.
     case situation
+    /// The canvas board: every visible session's card, links, events and Jev (TC#88).
     case canvas
+    /// The canvas history feed: mirrored replies and reports of every session (TC#88).
     case canvasHistory
 }
 

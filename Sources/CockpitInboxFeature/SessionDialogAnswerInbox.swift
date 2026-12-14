@@ -12,6 +12,7 @@ public struct SessionDialogAnswerRequest: Codable, Equatable, Sendable, Identifi
     public let session: String
     /// The 1-based option number as the dialog shows it; with `options`, their first.
     public let option: Int
+    /// One option number per open question of a dialog of several, in order (TC#207); nil: `option` alone.
     public let options: [Int]?
     /// The open dialog's identity as a receipt's `dialog.id` named it. The app chooses nothing when it
     /// is missing or the tile now shows another question, page or session binding.

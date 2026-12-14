@@ -43,6 +43,8 @@ extension CockpitRootView {
             guard currentTarget.path == session.path, currentTarget.projectID == session.projectID else {
                 throw SessionStopControlError.targetChanged
             }
+            // A running delivery is not stopped out from under itself (SPAR-AC-9); another tile's
+            // delivery does not refuse this stop (#159).
             if let reason = runningDeliveryReason(of: session.id, sessionPath: session.path) {
                 CockpitOrchestrationLog.logger.notice("session stop refused: \(reason, privacy: .public)")
                 throw SessionStopControlError.deliveryRunning
@@ -52,6 +54,9 @@ extension CockpitRootView {
             else {
                 throw SessionStopControlError.busy
             }
+            // A frontend whose children still spawn work while it stops (a waiting shell loop) left
+            // one first stop incomplete although a second one at once succeeded (vsmBooking,
+            // 13.10.2026). One bounded repeat through the same checks; never a loop.
             if !report.failures.isEmpty, (try? sessionStopTarget(request))?.path == session.path {
                 try? await Task.sleep(for: .seconds(2))
                 // A restart the user started meanwhile released the restart lock; it stays running.
@@ -127,6 +132,7 @@ extension CockpitRootView {
         )
     }
 
+    /// The end report is the record of an unreported worker: without it its tile stays open (TC#55).
     private func keepsTileWithoutEndReport(
         _ request: SessionStopRequest, worker: SessionID, inbox: SessionStopInbox,
     ) throws -> Bool {
@@ -145,6 +151,9 @@ extension CockpitRootView {
               let session = revivedSession(where: { $0.id.rawValue == uuid }) else {
             throw SessionStopControlError.targetChanged
         }
+        // An external operator addresses the tile: its account or thread may have changed since the
+        // request was written (runtime switch, account move), and the tile is what the person sees.
+        // A managed agent stays bound to the exact account/thread it named (28.10.2026).
         guard request.caller != nil else { return session }
         guard session.accountID.rawValue.uuidString.lowercased() == request.accountID,
               Self.normalizedThreadID(session.threadID) == request.expectedThreadID else {
@@ -180,6 +189,8 @@ extension CockpitRootView {
               currentSource.accountID.rawValue.uuidString.lowercased() == account.lowercased(),
               currentSource.threadID == request.sourceThreadID,
               currentSource.path == hints.workingDirectory else { throw SessionStopControlError.unauthorized }
+        // Managed agents may stop themselves, their own linked workers and, as a project's bound lead, any
+        // worker of that project another source started (#146); never sibling sessions.
         let owned = CockpitStopScope.session(source, includesWorkers: true).sessions(
             open: [], links: CockpitWorkerLinks.shared.links,
         )
@@ -190,6 +201,8 @@ extension CockpitRootView {
         guard owned.contains(target.id) || projectLead == source else {
             throw SessionStopControlError.unauthorized
         }
+        // The caller owns the target here, so a refused close is no foreign sender: leads read
+        // SOURCE_UNAUTHORIZED as a lost worker link (vsmBooking 46FA28DA, 9.11.2026).
         guard request.closesTile == true else { return source }
         guard await mayCloseSessionStopTarget(
             target, source: source, projectLead: projectLead, reportedReceipt: reportedReceipt,
@@ -197,6 +210,8 @@ extension CockpitRootView {
         return source
     }
 
+    /// Recording its completion suspends before the frontend stops: the restart lock is read again right
+    /// before it, and a target restarted meanwhile keeps running (TC#55).
     func closeStoppedTile(
         _ tile: WorkspaceSession, record: WorkerCompletionRecord?, latch: CockpitScopeStopLatch = .shared,
     ) async throws {
@@ -219,6 +234,10 @@ extension CockpitRootView {
         return !CockpitDelegationTerminalOutcome.hasOriginalReport(link.delegationID, in: inbox)
     }
 
+    /// A lead closes its own worker once that reported, so its completion is recorded, or once it rests
+    /// stopped: then the stop's end report is that record (`CockpitStoppedWorkerReceipt`). Itself never.
+    /// Before 27.10.2026 `close_tile` was the external operator's only, and the bmos lead had to ask the
+    /// user to close its finished worker 75BD4AA1 after stopping it. Without `stopped` only the report counts.
     static func mayCloseOwnWorker(
         _ target: SessionID, source: SessionID, links: [SessionID: WorkerLink], stopped: Bool = false,
     ) -> Bool {

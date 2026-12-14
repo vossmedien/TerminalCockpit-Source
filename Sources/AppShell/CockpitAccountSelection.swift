@@ -3,6 +3,17 @@ import CoreDomain
 import Foundation
 import ModelFeature
 
+/// The two rules of the automatic worker account choice: what it may take, and who takes first.
+///
+/// An account billed per use (a Claude API account, an OpenAI API key, Amazon Bedrock, a
+/// provider-managed key) is never chosen automatically; only a request that names it runs there (user
+/// decisions 17.10., 27.10. and 17.11.2026). The quota spread, the model register, the Codex class
+/// fallback and the balancer take their candidates from `automaticCandidates`.
+///
+/// Among the orders whose planning is under way, the one of a higher project takes its account first
+/// (user decision 17.11.2026): a lower project's choice counts each of them as one more session on the
+/// account it would be given now, and so gets the account that is left. Nobody waits for that, no number
+/// of sessions decides, and a running session is never moved.
 @MainActor
 enum CockpitAccountSelection {
     /// An order whose planning is under way and that has no account yet.
@@ -18,6 +29,11 @@ enum CockpitAccountSelection {
     /// How long a listed order counts: as long as a plan's own choice does (`CockpitWorkerPlans.lifetime`).
     nonisolated static let lifetime: TimeInterval = 600
 
+    /// Switch for #313/#314: Claude models over an Antigravity account ("Google AI") start without a native
+    /// thread and never report (dead tiles #288, #233; projectx 8aebfa69, e7897941). While true, no
+    /// automatic choice (quota spread, register, balancer) offers them; Gemini over Antigravity stays
+    /// eligible and a named model with `model_reason` never passes here. Set it to false once a start
+    /// with a thread is proven; the provider itself stays.
     nonisolated static let blocksAntigravityClaude = true
 
     /// The accounts an automatic choice may rank: never one billed per use, and an Antigravity account

@@ -4,6 +4,10 @@ import Observation
 import os
 import SessionFeature
 
+/// The soft ceiling of agent CLIs the Cockpit's tiles run at once on this Mac (user decision 22.11.2026:
+/// soft, default 24). Above it no start waits: idle sessions sleep after a short rest instead of their
+/// normal one, and every sleep fence (goal, turn, question, input, lead duty, focus) still applies.
+/// The count is published only on change, for the settings row and the toolbar badge.
 @MainActor
 @Observable
 final class CockpitAgentProcessCeiling {
@@ -63,6 +67,8 @@ enum CockpitResourceSleepBatch {
     static let limit = 3
     static let maximum = 12
 
+    /// Above the agent ceiling a pass takes up to the excess, at most `maximum`: three a pass left 98 agents
+    /// over the ceiling awake for an hour (TC#210). Every step still passes all sleep fences.
     static func limit(running: Int?, ceiling: Int) -> Int {
         min(maximum, max(limit, (running ?? 0) - ceiling))
     }
@@ -77,6 +83,12 @@ enum CockpitResourceSleepBatch {
         loggedReasons = loggedReasons.filter { ids.contains($0.key) }
     }
 
+    /// Without this a tile that never slept was indistinguishable from one the pass never reached
+    /// (22.11.2026: no sleep line in six hours with 40 idle tiles). Logs a changed, non-empty blocker set (or reason)
+    /// once. An
+    /// empty read keeps the entry, so a candidate check
+    /// and the completion probe that follows it do not alternate the same line every pass.
+    /// `reason` names the source in structural words (TC#210: "unknown" alone said nothing about why).
     static func noteBlockers(_ id: SessionID, _ blockers: Set<SessionSleepBlocker>, reason: String? = nil) {
         guard !blockers.isEmpty, loggedBlockers[id] != blockers || loggedReasons[id] != reason else { return }
         loggedBlockers[id] = blockers

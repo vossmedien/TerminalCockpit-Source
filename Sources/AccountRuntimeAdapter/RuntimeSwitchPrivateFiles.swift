@@ -4,6 +4,8 @@ import Foundation
 import SessionFeature
 
 public enum RuntimeSessionFiles {
+    /// Claude Code rule that lets a tile read its own handoff package and journal, nothing else outside
+    /// its working directory, also under a lead's `dontAsk` (ADR 0025, 27.10.2026). `//` = absolute path.
     public static func claudeReadRule(for session: SessionID) -> String {
         let directory = RuntimeSwitchPrivateFiles.standard.root
             .appending(path: session.rawValue.uuidString.lowercased(), directoryHint: .isDirectory)

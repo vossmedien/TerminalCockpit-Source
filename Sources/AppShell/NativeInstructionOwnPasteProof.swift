@@ -60,6 +60,13 @@ struct NativeInstructionOwnPasteProof {
             || Self.isClaudePasteMarker(draft, for: text)
     }
 
+    /// Claude Code collapses a long paste into "[Pasted text #1 +40 lines]", counting the line
+    /// breaks (2.1.289, real PTY probe 05.10.2026: 40 breaks → +40, one more trailing → +41).
+    /// Without this the worker's own pasted brief counted as a foreign draft and was never sent.
+    /// A long single line collapses without a count, "[Pasted text #1]" (2.1.310, PTY probe 25.10.2026:
+    /// 1122 characters). Read as foreign, it left the vsmBooking lead's iPhone message "unclear" and
+    /// held every later input to that lead, its worker's report included (24.10.2026).
+    /// Again only a shape check behind the ownership conditions above.
     static func isClaudePasteMarker(_ draft: String, for text: String) -> Bool {
         let breaks = text.filter(\.isNewline).count
         let prefix = "[Pasted text #"

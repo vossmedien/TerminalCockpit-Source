@@ -3,6 +3,12 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// A linked worker's report whose worker tile is closed never gets the worker-report authority: that
+/// authority binds the live worker tile (`workerReportAuthority(handoff:)`). Build 2011 kept 15 such reports
+/// in `Delegations/` and 16 in `quarantine/` without end; their leads never heard of them (TC#148 (b)). The
+/// report still reaches the project's current lead exactly once, as a Cockpit notice under one journal
+/// intent per report file: stored first, then delivered at the lead's readiness (pause, STOP, reserve),
+/// also after a restart. Only then is the file acknowledged; a notice already stored settles its file.
 @MainActor
 enum CockpitTilelessWorkerReport {
     /// How long a missing worker tile counts as still loading (a launch, a reattach after a restart).
@@ -135,6 +141,8 @@ extension CockpitRootView {
             return true
         }
         do {
+            // Stored before a crash ended the run, or the same content reached the lead under another intent
+            // (TC#398): the lead has it, only the file is left to settle.
             if try await Self.liveExternalReportLeadNotice(intent)
                 || CockpitExternalReportNoticeLedger.shared.delivered(report) {
                 finishTilelessReport(pending, link: link, worker: worker, in: inbox)

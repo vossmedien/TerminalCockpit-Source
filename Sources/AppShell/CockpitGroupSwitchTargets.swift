@@ -29,10 +29,14 @@ extension CockpitRootView {
         )?.member
     }
 
+    /// Rest above the member's own reserve, the measure a group ranks its targets by (TC#48).
     func groupMemberRoom(_ id: AccountID) -> Double? {
         fallbackRemaining(id).map { $0 - Double(fallbackReserve(id)) }
     }
 
+    /// The group target ranked by room, holding the policy's last target (TC#48): a near tie or an aged
+    /// reading cannot flip the policy between passes and refuse a switch in flight. Only the policy
+    /// (`records`) moves the held target; a session's retry or the limit switch merely reads it.
     func rankedGroupTarget(
         after source: AccountID, in groups: [CockpitAccountFallbackGroup], followsLinks: Bool, records: Bool = false,
         canTake: (AccountID, CockpitAccountFallbackGroup) -> Bool,
@@ -47,6 +51,10 @@ extension CockpitRootView {
         return target
     }
 
+    /// The switch records its target binding before it starts it: from then on the tile belongs to
+    /// exactly that target account, which is no foreign change. Without this, a Claude switch (no
+    /// `CockpitAccountSwitchTransition` exists for it) refused itself right after the source stop and
+    /// its rollback restarted the source on the old account (2.11.2026, seven leads at 1 %).
     func groupSwitchStillWanted(
         _ current: WorkspaceSession, policy: CockpitAccountExhaustionFallbackPolicy,
         target: AccountID, transition: CockpitAccountSwitchTransition?, permit: CockpitGlobalStopPermit,
@@ -57,6 +65,8 @@ extension CockpitRootView {
         return { refusal() == nil }
     }
 
+    /// Why the group no longer wants this switch, nil while it does. The switch fails with this reason
+    /// (`limitSwitchCheck`), never with an unnamed "Die Eingabe wird nicht mehr gebraucht." (4.11.2026).
     func groupSwitchRefusal(
         _ current: WorkspaceSession, policy: CockpitAccountExhaustionFallbackPolicy,
         target: AccountID, transition: CockpitAccountSwitchTransition?, permit: CockpitGlobalStopPermit,
@@ -183,6 +193,10 @@ extension CockpitRootView {
 }
 
 extension CockpitAccountFallbackGroups {
+    /// The reserve before the order (TC#48): within the group the order-based choice lands in, the
+    /// member with the most `room` (rest above its own reserve) takes over. The order breaks only a
+    /// tie; a member without a fresh reading ranks behind every member with one. `keep`, the target
+    /// chosen before, stays while it can take over and is at most `keepMargin` points behind the best.
     static func failoverTarget(
         after source: AccountID, in groups: [CockpitAccountFallbackGroup], followsLinks: Bool,
         room: (AccountID) -> Double?, keep: AccountID? = nil,

@@ -174,6 +174,7 @@ final class CockpitQuestionNotificationDelegate: NSObject, UNUserNotificationCen
         await MainActor.run { route(binding, action: action, text: text) }
     }
 
+    /// A text option's button answers with the option's own words, as the card's button does (TC#147).
     private nonisolated func handleTextOption(_ action: String, info: [AnyHashable: Any]) async -> Bool {
         let prefix = CockpitQuestionChoiceNotifications.answerActionPrefix
         guard action.hasPrefix(prefix), let binding = CockpitQuestionNotificationBinding(info),

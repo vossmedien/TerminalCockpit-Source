@@ -51,6 +51,11 @@ struct CockpitTileRow: CockpitAreaRow {
     }
 }
 
+/// The tiles area. While it is subscribed, the regions hand their subtree these rows instead of the
+/// shared ones: they follow the facts store for its triggers (tracked change, window boundary,
+/// untracked inputs, view state, TC#79), but every read goes through the hub, which projects only
+/// with a visible window and delivers a delta. Hidden, a read projects nothing and the rows keep
+/// what they show. Acting gates read the store, never these rows.
 @MainActor
 final class CockpitProjectionTiles {
     static let shared = CockpitProjectionTiles()

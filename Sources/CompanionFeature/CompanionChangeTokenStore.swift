@@ -1,5 +1,7 @@
 import Foundation
 
+/// Where the bridge keeps the iPhone zone's change token between ticks and starts. The app keeps it
+/// in its data protection keychain (TC#87); the default keeps it in memory for the bridge's life.
 public struct CompanionChangeTokenStore: Sendable {
     public enum Stored: Equatable, Sendable {
         /// nil: none stored, the next read starts from the zone's beginning.

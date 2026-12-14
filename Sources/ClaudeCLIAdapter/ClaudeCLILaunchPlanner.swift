@@ -19,7 +19,13 @@ public enum ClaudeLaunchError: LocalizedError, Equatable {
 
 /// Builds a PTY launch using only documented Claude Code flags and an explicit session identity.
 public struct ClaudeCLILaunchPlanner: Sendable {
+    /// Claude Code 2.1.285 predicts the next prompt after a turn and draws it dim in the empty input
+    /// line; read as the user's draft, it held answers from the iPhone back for five minutes until
+    /// they failed (30.09.2026). The Cockpit types into its tiles, so they start without it: the
+    /// variable wins over the account's feature flag and the user's setting (probed 30.09.2026).
     public static let promptSuggestionVariable = "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"
+    /// Default model for Claude Code subagents (TC#315, user rule 06.12.2026): subagents default to Sonnet
+    /// instead of inheriting Opus, while an explicit subagent `model` parameter still takes precedence.
     public static let subagentModelVariable = "CLAUDE_CODE_SUBAGENT_MODEL"
     public static let defaultSubagentModel = "sonnet"
 
@@ -91,6 +97,7 @@ public struct ClaudeCLILaunchPlanner: Sendable {
         if let sources = request.settingSources {
             arguments += ["--setting-sources", sources.joined(separator: ",")]
         }
+        // Never the text itself: argv is what `pkill -f` matches (TC#126, `ClaudePromptFile`).
         if let prompt = request.appendSystemPrompt {
             let file = try ClaudePromptFile.write(
                 prompt, forTile: ClaudePromptFile.key(of: request),

@@ -1,5 +1,9 @@
 import Foundation
 
+/// Read-only insight for the Claude coordinator: the pictures the user sent from the iPhone and every
+/// registered project. The user, 24.10.2026: "Du als Orchestrator musst immer auf alles Einblick und Zugriff
+/// haben!" Without tools it could neither open an attached picture nor answer "Wie ist die URL für skr?".
+/// Only Read, Grep and Glob, only below these folders, nothing written; leads keep their own bounds (ADR 0037).
 public struct ClaudeCoordinatorReadAccess: Equatable, Sendable {
     public struct Project: Equatable, Sendable {
         public let name: String
@@ -21,6 +25,10 @@ public struct ClaudeCoordinatorReadAccess: Equatable, Sendable {
 
     static let tools = "Read,Grep,Glob"
 
+    /// Secrets stay unread even inside a project; deny rules also bind Grep and Glob. Absolute (`//`):
+    /// a bare `**/.env` is relative to the neutral working directory and let an added folder's `.env`
+    /// through (probe with Claude Code, 25.10.2026). Rules match case-sensitively, hence the spelled-out
+    /// cases (review aec9bce3, P2-1).
     static let deniedReads = [
         ".env", ".env.*", "*.env", ".envrc", ".netrc", ".npmrc", ".pypirc", ".pgpass", ".htpasswd", "auth.json",
         ".mcp.json", "settings.local.json", ".git/config", ".docker/config.json", "gh/hosts.yml", ".kube/config",
@@ -31,7 +39,7 @@ public struct ClaudeCoordinatorReadAccess: Equatable, Sendable {
     }
 
     /// Existing folders that are neither the home folder nor one above it: registering `~` or `/` as a
-    /// project must not open the whole home folder to the coordinator (review sample, P2-1).
+    /// project must not open the whole home folder to the coordinator (review aec9bce3, P2-1).
     var directories: [URL] {
         let home = FileManager.default.homeDirectoryForCurrentUser
         return ([pictures].compactMap(\.self) + projects.map(\.directory)).filter {

@@ -6,6 +6,8 @@ import Foundation
 import InboxFeature
 import Observation
 
+/// The `Q<n>` and blocking impact of each question the inbox lists (TC#226 / TC#235): set when the
+/// decisions are written (`publishInboxDecisions`), read by card headers, the popup stack and `InboxView`.
 @MainActor @Observable
 final class CockpitQuestionShortIDs {
     /// State that the persisted Inbox page does not carry for rows beyond the published snapshot.
@@ -86,6 +88,8 @@ final class CockpitQuestionShortIDs {
         return InboxDecisionOverlay(
             shortIDs: eventLabels,
             blockedCounts: eventBlockedCounts,
+            // The Inbox header counts its current page. The decision snapshot only tells it which
+            // rows are explicitly suppressed, so a later page or search result is never lost (#320).
             waitingCount: visibleWaiting,
         )
     }

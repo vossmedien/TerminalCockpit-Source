@@ -17,6 +17,7 @@ public struct CompanionBoardVerdict: Codable, Equatable, Sendable {
         self.occurrence = occurrence
     }
 
+    /// `owner/repo#123`; the Mac still checks the board's allowlist.
     public var parsed: (repository: String, number: Int)? {
         guard let hash = issue.lastIndex(of: "#"), let number = Int(issue[issue.index(after: hash)...]),
               number > 0 else { return nil }

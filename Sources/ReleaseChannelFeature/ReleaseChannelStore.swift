@@ -166,6 +166,8 @@ public struct ReleaseChannelConfiguration: Codable, Equatable, Sendable {
     public var installedBuildCommand: String?
     /// When true, `release-lease-check.py` also refuses builds while nobody holds the lease.
     public var requireLease = false
+    /// The project's quick gates (TC#240). Set, a candidate takes only entries with a green receipt for
+    /// exactly their commit; missing, every queued entry counts as before and shows „ohne Gate“.
     public var gateCommand: String?
 
     public init() {}

@@ -51,7 +51,7 @@ enum TaskArtifactCleanupSystem {
             result = try await TaskArtifactCleanupProcess.run(
                 "/usr/bin/ssh", [
                     "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=10",
-                    "build-host.example.invalid", remote,
+                    "build-host.local", remote,
                 ], timeout: 180, authorize: authorize,
             )
         }

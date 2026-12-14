@@ -4,14 +4,25 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#188: the board slot's housekeeping, so no ticket hangs. A closed issue outside "Erledigt" moves there; a
+/// ticket in "In Arbeit" whose worker is gone (ended, stopped, refused without success) goes back to "Bereit"
+/// with a comment and an event for its lead; a "Bereit" ticket nobody started within a day gets its reason as a
+/// comment and escalates (TC#255): to its lead, then into the orchestrator's inbox, naming reason, limit and
+/// occupancy. At a free slot the overdue ticket that waits longest starts over the "Starten" path, the user's
+/// priority first; younger tickets never start on their own (board plan §9).
 enum CockpitBoardHousekeeping {
     /// Ceiling: each lost-worker check reads one receipt, each write reads the item again; a pass handles at
     /// most this many of each kind, the rest follows on the next 60 s slot.
     static let itemsPerPass = 6
+    /// Before TC#255: the tickets told to their lead once, as a list of `escalationKey`s. Read once into the
+    /// ledger as told long ago, so a ticket already reported goes on to the orchestrator's inbox.
     static let escalatedKey = "board.housekeeping.readyEscalated"
     /// The `BoardReadyEscalationLedger`, kept over restarts; only keys of still overdue tickets stay.
     static let ledgerKey = "board.housekeeping.readyEscalation"
+    /// When this run last tried an automatic start, per `escalationKey` (TC#255); `.distantFuture` once the
+    /// start was refused: not tried again while the ticket stays in this ready period.
     @MainActor static var startTried: [String: Date] = [:]
+    /// TC#358: why the automatic start of a ticket was refused, per `escalationKey`; the escalation names it.
     @MainActor static var startRefusal: [String: String] = [:]
 
     static func loadLedger(_ defaults: UserDefaults = .cockpit) -> BoardReadyEscalationLedger {
@@ -47,10 +58,14 @@ enum CockpitBoardHousekeeping {
         }
     }
 
+    /// The closed issues one pass moves to "Erledigt". "Umgesetzt" stays until its journey (TC#223); left in
+    /// the batch it would take a slot on every pass and starve the others.
     static func closeOutBatch(_ closed: [BoardItem]) -> ArraySlice<BoardItem> {
         closed.filter { $0.column != .umgesetzt }.prefix(itemsPerPass)
     }
 
+    /// Tickets in "In Arbeit" whose worker the pass checks. A lead's start not bound yet takes its ticket over;
+    /// a delivered ticket (label `umgesetzt`) waits only for its journey and is never released (TC#223).
     static func releaseCandidates(_ items: [BoardItem], starting: [BoardIssueReference]) -> [BoardItem] {
         items.filter { item in
             item.column == .inArbeit && item.binding != nil && !item.isDelivered
@@ -77,9 +92,11 @@ extension CockpitRootView {
             }
         }
         await alignDeliveredBoardItems(items: items, workflow: workflow)
+        // TC#282: which tickets in work still have an active worker; every WIP count reads it.
         let facts = await CockpitBoardSlotHolders.facts(of: items, inbox: .standard)
         CockpitBoardSlotHolders.idle = CockpitBoardSlotHolders.idle(items: items, facts: facts, now: now)
         await releaseLostBoardWorkers(items: items, facts: facts, workflow: workflow, now: now)
+        // TC#358: a "Bereit" ticket the briefing gate refuses goes back to "Briefing" before any start or escalation.
         let returned = await returnRefusedReadyTickets(items: items, adapter: adapter)
         await escalateOverdueReadyTickets(
             items: items.filter { !returned.contains($0.reference) }, skipping: returned, board: adapter, now: now,
@@ -109,9 +126,11 @@ extension CockpitRootView {
             byRepository[item.reference.repository, default: []].append(item)
         }
         for (repository, due) in byRepository.sorted(by: { $0.key < $1.key }) {
+            // TC#300: stopped projects never wake their lead or escalate overdue ready tickets.
             if stopped || isBoardRepositoryStopped(repository) {
                 continue
             }
+            // The slots the start check counts (`BoardWIPLimits.counts`): only active workers (TC#277, TC#282).
             let running = items.filter {
                 BoardWIPLimits.counts($0, idle: CockpitBoardSlotHolders.idle)
                     && $0.reference.repository.lowercased() == repository.lowercased()
@@ -195,6 +214,7 @@ extension CockpitRootView {
         _ item: BoardItem, entries: [BoardOverviewEntry], stopped: Bool, projectStopped: Bool,
         limits: BoardWIPLimitSettings,
     ) -> String {
+        // TC#358: a refused automatic start names its own reason, not "startet beim nächsten freien Platz".
         if let refused = CockpitBoardHousekeeping.startRefusal[CockpitBoardHousekeeping.escalationKey(item)] {
             return refused
         }
@@ -210,6 +230,8 @@ extension CockpitRootView {
         ) ?? BoardReadyHold.noStarter
     }
 
+    /// TC#255: at a free slot the overdue ticket that waits longest starts over the button's own path; not
+    /// while the launch hold stands. The started references are left out of this pass's escalation.
     private func startOverdueReadyTicket(
         entries: [BoardOverviewEntry], stopped: Bool, limits: BoardWIPLimitSettings, now: Date,
     ) -> Set<BoardIssueReference> {

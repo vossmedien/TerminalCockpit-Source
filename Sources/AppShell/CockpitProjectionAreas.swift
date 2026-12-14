@@ -5,6 +5,9 @@ import MacIntegration
 import OSLog
 import Synchronization
 
+/// Composition of the area port (ADR 0062): one hub for the primary window, its snapshot files in the
+/// state folder, the window visibility from the leases of TC#81 and the minute log. The regions
+/// subscribe here; acting gates never read here (ADR 0043 point 7).
 @MainActor
 enum CockpitProjectionAreas {
     /// `defaults write de.exampleorg.TerminalCockpit cockpit.ui.area-subscriptions -bool false` returns
@@ -78,6 +81,8 @@ struct CockpitProjectionSnapshotFiles: CockpitAreaSnapshotStoring {
     }
 }
 
+/// Reports whether a Cockpit window is on screen and the app is in front, from the leases of TC#81
+/// (`CockpitLoopDemand`), at once when a window is minimized, hidden, covered, closed or shown again.
 @MainActor
 final class CockpitProjectionVisibility {
     private weak var hub: CockpitProjectionHub?

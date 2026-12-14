@@ -1,9 +1,11 @@
 import Foundation
 
+/// Capabilities a delegated task asks of the host that runs it (TC#205). A remote site only takes
+/// work whose requirements it actually provides (e.g. a pushable Git remote or local build tools).
 public struct RemoteTaskRequirements: Equatable, Sendable {
     /// Acceptance criteria or instructions ask the worker to push commits or open a PR via `gh`.
     public var requiresPush: Bool
-    /// Acceptance criteria or check budget ask for builds, tests or verification gates (`buildHost-run`, `build-run`, …).
+    /// Acceptance criteria or check budget ask for builds, tests or verification gates (`inhouse-run`, `build-run`, …).
     public var requiresBuildTools: Bool
     /// Task or project requires Apple/Swift/Xcode tools (`xcodebuild`, `swift build/test`, `.xcodeproj`,
     /// `Package.swift`, …).
@@ -33,6 +35,8 @@ public struct RemoteTaskRequirements: Equatable, Sendable {
         return Self(requiresPush: push, requiresBuildTools: build, requiresAppleBuild: apple)
     }
 
+    /// True when `directory` (or its enclosing repository root) is an Apple/Swift/Xcode project or carries
+    /// Swift/Xcode gate scripts (`#266`).
     public static func isAppleProject(in directory: URL) -> Bool {
         let fm = FileManager.default
         var current = directory.standardizedFileURL
@@ -89,7 +93,7 @@ public struct RemoteTaskRequirements: Equatable, Sendable {
     ]
 
     private static let buildPatterns = appleBuildPatterns + [
-        #"\bbuildHost-run\b"#,
+        #"\binhouse-run\b"#,
         #"\bbuild-run\b"#,
         #"\brelease-quick-gates\b"#,
         #"\b(npm|pnpm|yarn)\s+(test|run|build)\b"#,

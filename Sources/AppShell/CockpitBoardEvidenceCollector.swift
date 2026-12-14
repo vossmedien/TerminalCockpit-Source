@@ -5,6 +5,13 @@ import Foundation
 import GitWorkspaceAdapter
 import ProjectFeature
 
+/// Evidence is tied to the latest handback for this worker or its own worktree/recorded commit.
+/// A visible check only counts for the current contract and commit. A ticket verdict can also prove
+/// a merged descendant, but stage proofs do not transfer across revisions. A ticket without a binding
+/// needs its own verified verdict. Only the user confirms a ticket.
+/// A report, lead decision or handback may declare completion. Acceptance without a visible check
+/// remains distinct (TC#388). The delegation receipt carries the correction budget.
+/// The first build containing that commit determines delivery. See periodStart for the AC-6 clock.
 struct CockpitBoardEvidenceCollector: BoardEvidenceCollecting {
     var inbox: DelegationInbox = .standard
     var context: CockpitBoardEvidenceContext = .shared
@@ -77,6 +84,7 @@ struct CockpitBoardEvidenceCollector: BoardEvidenceCollecting {
         }.max { $0.request.createdAt < $1.request.createdAt }?.request.leadDecision
     }
 
+    /// TC#364: the texts that may declare the ticket done, from the worker's report, the handback and the lead.
     static func declaresCompletion(report: String?, handback: [String], decision: InboxLeadDecision?) -> Bool {
         let lead = decision.map { [$0.reason, $0.nextAction] + $0.evidence } ?? []
         guard !BoardTicketCompletion.isDenied(in: lead) else { return false }
@@ -115,6 +123,8 @@ struct CockpitBoardEvidenceCollector: BoardEvidenceCollecting {
         return evidence
     }
 
+    /// TC#258: an unbound item's proofs from its lead's ticket verdict; nothing while the verdict's commit is not
+    /// merged in the item's own repository folder (a verdict on another repository's issue of the same number).
     func ticketEvidence(
         _ item: BoardItem, evidence: BoardEvidence, folder: String?, proof: CockpitBoardRepositoryProof,
         including boundCommit: String? = nil,
@@ -216,6 +226,11 @@ struct CockpitBoardEvidenceCollector: BoardEvidenceCollecting {
     }
 }
 
+/// When the cockpit first saw an item in "Bitte prüfen" with its delivered commit: the review period (AC-6) runs
+/// from there, not from the delivery. Keyed by issue alone and kept in `CockpitBoardReviewStarts`, so neither a
+/// restart nor a new candidate restarts it (TC#257); only `forget` does, once the item is back in work.
+/// Writes are synchronous and small (one line per reviewed issue) and happen only when the book changes.
+/// A test runner never touches the app's book: its shared clock keeps the starts in memory.
 final class CockpitBoardReviewClock: @unchecked Sendable {
     static let shared = CockpitBoardReviewClock(file: defaultFile())
     private let lock = NSLock()

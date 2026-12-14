@@ -42,11 +42,19 @@ extension SessionCommandCoordinator {
         return arguments
     }
 
+    /// Codex takes the user's standing instruction as `developer_instructions`. It overrides a value of
+    /// the account's config.toml; none sets one (checked 30.09.2026), so the Cockpit's text goes in alone
+    /// instead of a merge that would have to parse the account's TOML. Codex 0.159.2 builds it into a
+    /// thread's context when the thread first runs: a new session follows it, a resumed thread keeps the
+    /// instructions it started with (probed 30.09.2026).
     static func standingInstructionArguments(_ text: String) -> [String] {
         guard !text.isEmpty else { return [] }
         return ["-c", "developer_instructions=\(MemoryLaunchConfigurator.tomlString(text))"]
     }
 
+    /// The standing instruction for a thread the app-server starts before its terminal resumes it (a
+    /// handoff target). A fork gets none: codex 0.159.2 accepts the field on `thread/fork` but writes
+    /// nothing, the fork continues its source's history and instructions (probed 30.09.2026).
     var nativeDeveloperInstructions: String? {
         let text = standingInstruction()
         return text.isEmpty ? nil : text

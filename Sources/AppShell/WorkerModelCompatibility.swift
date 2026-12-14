@@ -36,6 +36,7 @@ enum WorkerModelCompatibility {
     /// A message for the user when `model` clearly belongs to another provider, else nil.
     static func mismatch(provider: WorkerProvider, model: String) -> String? {
         guard let owner = Self.provider(ofModel: model), owner != provider else { return nil }
+        // Antigravity (`agy models`) also offers hosted Claude variants alongside Gemini models (TC#297).
         if provider == .antigravity, owner == .claude {
             return nil
         }

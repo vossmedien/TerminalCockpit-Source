@@ -46,6 +46,13 @@ extension CockpitRootView {
         }
     }
 
+    /// Open or running sessions held by a usage limit, or still working (or paused by the Cockpit)
+    /// on an account whose work reserve is confirmed reached. A session the user paused or stopped
+    /// is never limited here: a paused goal is not a limit, a stopped one has no running work, and a
+    /// replaced delegation is never continued (TC#244, `CockpitSupersededGuard`).
+    /// Sessions whose state is not known yet are returned apart: they neither switch nor end an episode.
+    /// Over an explicit list and, in a test, an injected status per session, so the pass's own verdict
+    /// can be proven without a live CLI.
     func limitSwitchSubjects(
         in candidates: [WorkspaceSession], statuses injected: [SessionID: SessionStatus]? = nil,
         usageSettled: Bool? = nil,
@@ -94,6 +101,7 @@ extension CockpitRootView {
             reserveHeld.insert(session.id)
             return true
         }
+        // TC#244: a replaced delegation never switches on; only a tile the pass would move tells its lead.
         return (subjects.filter { supersededRefusal($0) == nil }, unsettled, reserveHeld)
     }
 
@@ -213,8 +221,14 @@ extension CockpitRootView {
         authorize: @escaping @MainActor @Sendable () -> Bool = { true },
         refusal: (@MainActor @Sendable () -> String?)? = nil,
     ) async -> Bool {
+        // No automatic switch moves a reported worker that owes nothing (TC#46); the limit pass and the
+        // group pass's runtime switch both come through here (the fixed-model Codex transfer of
+        // `failOverSessions` does not). The user's own choice and a wake that asks for the session
+        // (`switchSleepingSessionForQuota`) still move it.
         guard recordsManualModelChoice || CockpitSleepRebind.inFlight.contains(session.id)
             || !limitSwitchLeavesFinishedWorker(session) else { return false }
+        // An automatic switch that failed for this session and target waits (TC#35); the user's own choice
+        // never does.
         guard recordsManualModelChoice || limitSwitchBackoffAllows(session, target: choice.accountID) else {
             return false
         }

@@ -33,10 +33,14 @@ public actor GitHubBoardAdapter: BoardPort {
     var fieldMetadata: [String: ProjectField]?
     /// Last listing returned by `items()`; `refreshIfChanged` compares against it.
     var listing: [BoardItem]?
+    /// Closed issues the last `items()` found outside "Erledigt" (TC#188); the board slot moves them there.
     public internal(set) var closedOutsideDone: [BoardItem] = []
+    /// Stable ids of the allowlisted repositories, so a rename keeps them on the board (#31).
     var repositories = BoardRepositoryRegistry()
+    /// The meter a `Retry-After` refusal is noted in, so its reset is the one AppShell shows (TC#198).
     let rateLimits: BoardRateLimitMeter
     let now: @Sendable () -> Date
+    /// TC#200: the listing cadence of `refreshIfChanged`, 60 s up to 5 min; nil means due now.
     var listingInterval = GitHubBoardAdapter.minimumListingInterval
     var listingDueAt: Date?
 
@@ -57,6 +61,9 @@ public actor GitHubBoardAdapter: BoardPort {
         self.now = now
     }
 
+    /// The adapter for a changed `board.json` (TC#168): same transport and token source, and what it learned
+    /// about repositories (renames, refused ids) stays. Calls in flight on this one finish under its own
+    /// project and allowlist; the first listing of the new one counts as changed.
     public func successor(for next: GitHubBoardConfiguration) -> GitHubBoardAdapter {
         GitHubBoardAdapter(successorOf: self, configuration: next, repositories: repositories)
     }
@@ -110,6 +117,7 @@ public actor GitHubBoardAdapter: BoardPort {
         let removed = Self.removedCockpitLabels(from: current.item, to: item)
         let opens = current.item.isClosed && !item.isClosed
         guard !updates.isEmpty || !labels.isEmpty || !removed.isEmpty || opens else { return current.item }
+        // Open first: a closed issue in "Briefing" would be moved back to "Erledigt" by the next pass (TC#280).
         if opens {
             try await openIssue(item.reference)
         }
@@ -181,6 +189,7 @@ public actor GitHubBoardAdapter: BoardPort {
         } catch {
             throw GitHubBoardError.malformedResponse
         }
+        // An exhausted GraphQL limit can come as HTTP 200 (TC#186).
         if envelope.errors?.isEmpty == false, Self.isRateLimit(response.body) {
             noteRetryAfter(response)
             throw GitHubBoardError.rateLimited
@@ -211,6 +220,7 @@ public actor GitHubBoardAdapter: BoardPort {
             all["Content-Type"] = "application/json"
         }
         var response = try await transport.send(BoardHTTPRequest(method: method, path: path, headers: all, body: body))
+        // A renamed repository answers its old path with a redirect (#31); follow it once, on the API only.
         if method == "GET", [301, 302, 307, 308].contains(response.status),
            let next = Self.redirectPath(response.headers["location"]) {
             response = try await transport.send(BoardHTTPRequest(method: method, path: next, headers: all))
@@ -253,7 +263,10 @@ public actor GitHubBoardAdapter: BoardPort {
     }
 }
 
+/// The labels and issue state `write` changes besides the project fields (plan §7.2, TC#280).
 extension GitHubBoardAdapter {
+    /// The cockpit adds only the labels it owns (`wiedereroeffnet` on „Noch kaputt“, `rueckfrage` on intake,
+    /// `umgesetzt` on TC#250 alignment); all others stay with the board.
     static func addedCockpitLabels(from old: BoardItem, to new: BoardItem) -> [String] {
         [BoardLabel.reopened, BoardIntakeLabel.clarification, BoardLabel.delivered].filter { label in
             let lower = label.lowercased()

@@ -1,6 +1,11 @@
 import AutomationDomain
 import Foundation
 
+/// One finish of one session is one completion. A worker's report ("Ergebnis gemeldet") and its goal
+/// ("Ziel erreicht"), or two observers of the same goal, each made their own entry: 84 of 108 sessions
+/// finishing on 25.10.2026 showed twice in the Inbox, the coordinator chat and on the iPhone.
+/// Ceiling: a session that finishes two different goals within `window` shows only the first, and the
+/// Inbox hygiene measures "finished" from that first entry (a question asked between both stays open).
 enum CockpitCompletionDedupe {
     static let window: TimeInterval = 30 * 60
 

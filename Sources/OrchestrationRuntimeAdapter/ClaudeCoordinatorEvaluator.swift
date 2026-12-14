@@ -21,7 +21,7 @@ actor ClaudeCoordinatorEvaluator {
     /// throws instead of falling back to `~/.claude` when none is chosen.
     private let configurationDirectory: @Sendable () async throws -> URL?
     private let executableProvider: @Sendable () -> URL?
-    /// Resolved only for the user's own chat question (review sample, P1-1), and then before every such
+    /// Resolved only for the user's own chat question (review aec9bce3, P1-1), and then before every such
     /// run, so a newly registered project is readable at the next question.
     private let readAccess: @Sendable () async -> ClaudeCoordinatorReadAccess?
     /// The coordinator never launches without resource admission (RM-02); a one-shot summary
@@ -163,6 +163,9 @@ actor ClaudeCoordinatorEvaluator {
         let instructions = CodexOrchestrationRuntime.evaluationInstructions
             + (rules.map { "\n" + $0 } ?? "")
             + (reads.map { "\n" + $0.instructions } ?? "")
+        // Without tools the permission mode guards nothing; with the read-only insight `dontAsk` denies every
+        // read outside the added folders (probed 25.10.2026, Claude Code 2.1.310). Plan mode would add Claude
+        // Code's "do not act" instruction, and the coordinator then refused every proposed action.
         let mode = reads == nil ? "default" : "dontAsk"
         var arguments = ["-p", "--output-format", "json", "--model", model.model, "--system-prompt", instructions]
             + (reads?.arguments ?? ["--tools", ""]) + [

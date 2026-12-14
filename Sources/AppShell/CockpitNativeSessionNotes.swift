@@ -77,6 +77,8 @@ extension CockpitRootView {
         return true
     }
 
+    /// A note waiting from an earlier build keeps its pre-fence text (`legacyMessage`) or its text without
+    /// the TC#286 marking (`marked: false`) and is still delivered.
     static func nativeSessionNoteTextMatches(_ text: String, admitted: SessionNoteRules.Admitted) -> Bool {
         CockpitRelayFence.storedIDs(in: text).contains { id in
             text == SessionNoteRules.message(admitted, fenceID: id)

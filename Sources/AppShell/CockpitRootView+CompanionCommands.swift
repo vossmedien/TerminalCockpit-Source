@@ -53,6 +53,7 @@ extension CockpitRootView {
             ) ? nil : verdict(for: command.commandID)
         }
         guard let choice = question.choices.first(where: { $0.number == number }) else { return .malformed }
+        // TC#331: a bound project lead's choice button goes through its input journal, never terminal keys.
         if routesChoiceToLeadJournal(question, choice) {
             return await deliverQuestionConfirmed(
                 question, text: Self.leadChoiceText(choice), recordAsUser: true, actionID: command.commandID,

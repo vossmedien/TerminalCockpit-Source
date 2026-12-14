@@ -33,7 +33,7 @@ struct VoiceInputSettingsSection: View {
             VStack(alignment: .leading, spacing: CockpitSpacing.small) {
                 Text(String(localized: "Eigene Schreibweisen", bundle: .main))
                 TextField(
-                    String(localized: "z. B. TerminalCockpit, Example Studio, SwiftUI", bundle: .main),
+                    String(localized: "z. B. TerminalCockpit, Vossmedien, SwiftUI", bundle: .main),
                     text: $customTerms,
                     axis: .vertical,
                 )

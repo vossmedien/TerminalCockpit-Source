@@ -3,6 +3,11 @@ import Foundation
 import OpenCodeAdapter
 import SessionFeature
 
+/// An OpenCode account keeps its sessions in its own home: another account can never continue the
+/// source's native session. The target therefore starts a new conversation, named up front in OpenCode's
+/// own form (`runtimeSwitchTargetReference`, launched with `--session`), and the handover package goes in
+/// as that conversation's **first prompt** — the TUI without an input never creates a session, so waiting
+/// for one before the package would wait for the package itself (review A, 3.11.2026).
 extension CockpitRootView {
     /// The named session exists and its first user message is the package: the proof that the target runs
     /// exactly this task. `expected` keeps it unambiguous even with several tiles in the folder (review B).

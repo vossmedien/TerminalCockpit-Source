@@ -3,6 +3,15 @@ import CoreDomain
 import Foundation
 import Synchronization
 
+/// Claude Code never starts a lost stdio MCP server again by itself, and the Cockpit's own helper can end
+/// with an app restart (18.11.2026: seven Claude tiles in a day, bb0f14be at 08:43:35 right after the
+/// restart at 08:43:18). Relaunching the idle Claude tile with `--resume` spawns a fresh stdio MCP server
+/// without typing `/mcp reconnect` into the composer (TC#268 P8, measured on Claude Code 2.1.337). Only
+/// when relaunch fails for a technical reason (never across STOP/reserve) does the marked fallback type
+/// `/mcp reconnect terminal_cockpit` with a visible notice. At most `attempts` per loss, `spacing` apart;
+/// an unmended loss stays for the hourly watchdog (`CockpitStallGuard`, `toolsDisconnected`).
+/// A working tile waits for its next idle moment (`Hold`): after install 2089 (11.12.2026) 13 working tiles got
+/// no attempt at all, yet reached the user's inbox as "Neuverbindung ohne Wirkung" (TC#357).
 enum CockpitToolsReconnect {
     static let command = "/mcp reconnect \(ClaudeCockpitTools.serverName)"
     static let attempts = 3
@@ -50,6 +59,7 @@ enum CockpitToolsReconnect {
 }
 
 extension CockpitToolsReconnect {
+    /// What a relaunch would end, so the reconnect waits for the tile's next idle moment (TC#357).
     enum Hold: String, Equatable, Sendable {
         case working = "turn running"
         case backgroundTasks = "background tasks running"
@@ -220,6 +230,7 @@ extension CockpitToolsReconnect {
     }
 }
 
+/// Explicit receipt and one-time notice for P8 watchdog slash/menu fallbacks (TC#268 P8).
 @MainActor
 enum WatchdogSlashFallback {
     enum Kind: String, Equatable, Sendable {

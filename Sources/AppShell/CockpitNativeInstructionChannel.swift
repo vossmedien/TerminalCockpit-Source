@@ -12,11 +12,23 @@ enum NativeChannelOutcome: Equatable {
     case typed
 }
 
+/// Journal inputs reach a Claude tile over its own socket as Claude Code's peer message (ADR 0027):
+/// a worker's report, the orchestrator's or the Cockpit's message and another session's note under
+/// their own names, the user's own text under the tile's user channel name. They land in its native
+/// queue at once, busy or idle, beside an open dialog or a draft, and its transcript proves the receipt.
+/// Typed, they waited for a free composer, and one unrecognised own paste held the vsmBooking lead's
+/// report for good (24.10.2026). So does a worker's first brief (`NativeBriefChannel`, TC#211); other
+/// launches and goal requests stay typed (`takesNativeChannelAtAnySize`). Longer texts go as a file
+/// (`ClaudePeerEnvelope.oversized`); anything typed is a marked, noted fallback (`ClaudeTypedFallback`).
 extension CockpitRootView {
     static func takesNativeChannel(_ record: NativeInstructionRecord) -> Bool {
         takesNativeChannelAtAnySize(record)
     }
 
+    /// A peer input waits, untouched in the journal, while the tile shows Claude's usage-limit menu or
+    /// the CLI reports a limit: typed in, it opened the menu (21.11.2026). Once the reset and "Wait
+    /// here" free the tile it goes the usual way, once. A runtime handover waits for the menu only; a
+    /// model's own limit is what it switches away from (`requireRuntimeSwitchOutsideAccountLimit`).
     static func waitsForLimit(_ record: NativeInstructionRecord, screen: String, limited: Bool) -> Bool {
         guard takesNativeChannel(record) else { return false }
         return record.receipt.authorizationScope == "runtime-switch"

@@ -6,6 +6,12 @@ import TerminalAPI
 import TerminalHostProtocol
 import TerminalSwiftTermAdapter
 
+/// A hosted Codex CLI whose app server is provably gone can neither work nor be taken back by a
+/// tile: nothing listens on the endpoint it was started against, and no client shows it. Such a
+/// process only burns CPU (three of them ran since 29.–31.10.2026 with `attached: false`).
+///
+/// A tile that is merely not reattached yet keeps a server that answers, so the rule never depends
+/// on attachment alone and never ends a process whose endpoint answers or cannot be judged.
 @MainActor
 enum CockpitHostedOrphanSweep {
     /// How long the same process must be seen unattached with a refused endpoint. A restore or a

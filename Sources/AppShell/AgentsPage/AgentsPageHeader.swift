@@ -3,6 +3,8 @@ import DesignSystem
 import OrchestrationFeature
 import SwiftUI
 
+/// The one head of the Agents page (TC#134): title, the orchestrator's state named once, mode, and the
+/// few actions. Coral marks only "Fortsetzen" while paused. With the rail hidden its counts stand here.
 struct AgentsPageHeader<MenuItems: View>: View {
     let controller: OrchestrationController
     let resume: () async -> Void

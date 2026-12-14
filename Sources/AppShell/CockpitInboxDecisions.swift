@@ -12,6 +12,8 @@ enum CockpitInboxHygieneClock {
     static let interval: TimeInterval = 60
     static var lastRun: Date?
     static var lastPublished: [InboxDecisionEntry]?
+    /// Hook for a dedicated terminal-dialog answer route (briefing #20). Nil uses the Mac's own
+    /// answer path (`deliverQuestionConfirmed`), the same one the popup and the iPhone use.
     static var answerOverride: (@MainActor (CockpitQuestion, String) async -> Bool)?
     /// When each tile dialog was first listed (`CockpitInboxTileDialog`), for a stable entry date.
     static var tileDialogSeen: [String: Date] = [:]
@@ -110,6 +112,8 @@ extension CockpitRootView {
         )
     }
 
+    /// Answers run beside the pass in `CockpitInboxAnswerQueue` and wait durably for their session
+    /// (TC#133); archive and lead decisions are quick and stay here.
     func runInboxActions(desk: InboxDecisionDesk = InboxDecisionDesk(inbox: .standard)) async {
         let queued = await Task.detached(priority: .utility) { desk.queued() }.value
         let hooks = inboxAnswerHooks
@@ -121,6 +125,7 @@ extension CockpitRootView {
             else { continue }
             let failure = await executeInboxAction(receipt.request)
             let phase: InboxActionReceipt.Phase = failure == nil ? .done : .failed
+            // TC#421: a recorded decision that did not reach its worker says so on its `done` receipt.
             let detail = failure ?? CockpitLeadOwnCorrection.takeNote(receipt.request.leadDecision)
             await Task.detached(priority: .utility) { try? desk.finish(receipt, phase: phase, detail: detail) }.value
         }
@@ -177,6 +182,10 @@ extension CockpitRootView {
         return base + " " + reason
     }
 
+    /// A changed entry may have changed its meaning; a resolved or superseded one cannot anymore (a new
+    /// failure still needs the revision the caller saw). Answers are not checked here: they hold for the
+    /// same question (event ID) at any revision (`attemptInboxAnswer`, TC#133). Archiving a superseded
+    /// question failed on its closing revision (AF25DF, 25.10.2026) and left it on the observer's list.
     static func inboxRevisionHolds(_ request: InboxActionRequest, on event: InboxEvent) -> Bool {
         event.revision == request
             .eventRevision || (request.action == .archive && [.resolved, .superseded].contains(event.status))
@@ -192,11 +201,19 @@ extension CockpitRootView {
 }
 
 extension CockpitQuestion {
+    /// The replies a typed answer (`cockpit_inbox_action`) takes as one of this question's choices, in
+    /// display order: a terminal selection by its label (`TerminalChoicePage.matchingChoice`), a native,
+    /// text-listed, suggested or standard choice by its answer, a bare key with its option ("1) Behalten",
+    /// 22.11.2026). Empty where only free text answers: a multi-select page (a tick leaves it open), an API
+    /// console page (answered by number, which says nothing as a button) and labels a number would be
+    /// mistaken for. A declared dialog offers only its own options: the text row it shows typed into is
+    /// none (a cut answer stood as a fourth option, 1C31F1B7).
     var answerOptions: [String] {
         // Several questions in one: a single click would stand as the answer to all of them.
         guard route == .openOnly else {
             return asksSeveralInProse ? [] : textChoices.map(\.labeledAnswer)
         }
+        // Unless their hook waits: each question's options, one pick per question, one answer (TC#267).
         let named = questionOptions.map(\.text)
         guard named.isEmpty else { return named }
         guard !asksSeveralOpenSteps, !dialogPageUnknown else { return [] }
@@ -234,6 +251,7 @@ extension CockpitQuestion {
 }
 
 extension CockpitRootView {
+    /// A tile question's answer; a lead's prose question takes its journal here too, never typing (TC#147).
     func attemptTileAnswer(_ request: InboxActionRequest, to question: CockpitQuestion) async -> InboxAnswerAttempt {
         guard leadBindingTakingNote(question) != nil else {
             return await deliverInboxAnswer(request.text ?? "", to: question)

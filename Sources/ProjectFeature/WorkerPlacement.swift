@@ -1,6 +1,12 @@
 import CoreDomain
 import Foundation
 
+/// Where a lead's delegated worker works (user decision 16.11.2026, TerminalCockpit #104): a follow-up
+/// takes over its predecessor's worktree and branch, a small task with provably separate files works in
+/// the main checkout (on the default branch, level with origin) with path-limited commits while no other
+/// writer of the project runs (#176: in its own worktree or in the main checkout, the lead not counted),
+/// everything else gets a new worktree. Pure: the caller
+/// gathers the facts; every decision carries the reason the brief and the log show.
 public enum WorkerPlacement {
     public enum Place: Equatable, Sendable {
         case predecessorWorktree(directory: String, branch: String, predecessor: String)
@@ -136,6 +142,7 @@ public enum WorkerPlacement {
         guard let taskClass, taskClass != .demanding else {
             return .failure(.init(text: "Aufgabenklasse \(taskClass?.rawValue ?? "unbekannt") ist nicht klein"))
         }
+        // Two workers in one checkout share its index and HEAD (#176/#194); a count, never their names.
         guard parallelWriters <= 0 else {
             return .failure(.init(text: "\(parallelWriters) weitere Worker laufen parallel im Projekt"))
         }
@@ -145,6 +152,7 @@ public enum WorkerPlacement {
         guard let mainCheckout, let branch = mainCheckout.branch else {
             return .failure(.init(text: "Haupt-Checkout nicht lesbar oder ohne Branch"))
         }
+        // A checkout on another or stale branch would hand the worker old code and a foreign branch (lead, #104).
         guard branch == mainCheckout.defaultBranch else {
             return .failure(.init(text: "Haupt-Checkout steht nicht auf dem Standardzweig"))
         }

@@ -17,16 +17,23 @@ enum CockpitBoardIntakeResult: Equatable {
     case failed
 }
 
+/// Capture of a task for the GitHub board (plan §5.1), shared by the Mac sheet and the iPhone command
+/// `captureTask`: both end in `BoardIntakeService`. It reads `board.json` like `CockpitBoardComposition`
+/// (optional key `intakeRepository`, default `vossmedien/eingang`; a changed valid file takes effect with
+/// the next `prepare`, TC#168) and builds its own adapter. Successful writes shorten the composition's
+/// listing interval. Also the wake for new intake issues (plan §5.2):
+/// the composition's 60 s slot hands every listing to `noteListing`.
 @MainActor
 @Observable
 final class CockpitBoardIntake {
     static let shared = CockpitBoardIntake()
-    nonisolated static let defaultIntakeRepository = "exampleorg/eingang"
+    nonisolated static let defaultIntakeRepository = "vossmedien/eingang"
 
     /// Project repositories the sheet offers (the intake repository is the "automatisch" choice).
     private(set) var projectRepositories: [String] = []
     /// Issues that arrived in „Eingang“ and wait for the intake agent; change-only.
     private(set) var waitingIntake: [BoardIssueReference] = []
+    /// When the last automatic intake pass was submitted (#32); the web feed shows it.
     private(set) var lastIntakeRunAt: Date?
     @ObservationIgnored private var intakeRepository = CockpitBoardIntake.defaultIntakeRepository
     @ObservationIgnored private var service: BoardIntakeService?
@@ -137,6 +144,9 @@ final class CockpitBoardIntake {
         }
     }
 
+    /// The 60 s board slot hands over each changed listing. New issues in „Eingang“ since the last one
+    /// wake the inbox pass; the first listing after launch wakes nothing. The intake pass itself starts
+    /// from the slot (`runPass`, #32).
     func noteListing(_ items: [BoardItem]) {
         defer { lastListing = items }
         let waiting = items.filter { $0.column == .eingang }.map(\.reference)
@@ -150,6 +160,10 @@ final class CockpitBoardIntake {
         CockpitInboxWake.shared.signal()
     }
 
+    /// One automatic intake pass (#32) for what waits in „Eingang“: one delegation per batch, each issue
+    /// once (again only after `CockpitBoardIntakeRun.retryAfter`), never one from outside the allowlist.
+    /// The caller checks global STOP and the launch hold; the delegation path checks them again.
+    /// `wake` queues a reported lead decision for its project's lead (TC#175); false keeps it for the next slot.
     func runPass(
         items: [BoardItem], folders: [String], now: Date = Date(),
         isFolderStopped: (String) -> Bool = { _ in false },

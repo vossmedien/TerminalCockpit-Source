@@ -3,6 +3,11 @@ import CompanionAPI
 import CoreDomain
 import Foundation
 
+/// Which open question an iPhone answer belongs to, and one mirrored card per terminal dialog.
+/// On 13.10.2026 answers were refused as "geändert" or "nicht mehr offen" although the dialog had only
+/// been read again: a long question is cut to its last twelve lines, so a tile of another width gave
+/// the same page another key, and a selection's question ID carries that cut prompt. Every question of
+/// a session also took the screen's options, so the phone showed the same dialog on several cards.
 extension TerminalChoicePage {
     /// Whether the page key the phone sent names the page now on screen (`currentPrompt`, `options`).
     /// The options must be the very same, numbers and labels; the question must be the same declared
@@ -103,6 +108,9 @@ extension CockpitRootView {
         }.map(\.element)
     }
 
+    /// What the phone and WebCockpit see: only valid, open questions of active non-stopped sessions
+    /// (not already answered, delivering or superseded in the inbox), one card per dialog and only a
+    /// session's newest question at the end of a turn (TC#320).
     func companionQuestions(now: Date, shortIDs: [String: String]? = nil) -> [CompanionQuestion] {
         let sessions = Dictionary(workspaceSessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let restoring = questionCenter.closures.restoring(at: now)

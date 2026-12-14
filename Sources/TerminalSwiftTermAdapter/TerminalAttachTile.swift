@@ -1,6 +1,11 @@
 import AppKit
 import TerminalHostProtocol
 
+/// The tile's side of reattaching off the main actor (TC#84). The stream exists (and buffers
+/// input) at once; the attach queue connects it. Its replay reaches the headless emulator on
+/// the parse queue, never the renderer: a hidden tile builds its renderer when it is shown
+/// (`beginRendererReplay(hydrating:)`), a shown one is filled from the headless state as soon
+/// as the parse queue has consumed the replay.
 extension CockpitTerminalView {
     func attachHostStreamInBackground(
         _ attachment: HostStream.Attachment, queue: TerminalAttachQueue,
@@ -105,6 +110,8 @@ extension CockpitTerminalView {
         disableMetalRenderer()
     }
 
+    /// The parse queue consumed the replay: the renderer copies the headless state (TC#83) or,
+    /// where it cannot, replays the recorded output in slices.
     private func showHeldRenderer(generation: Int) {
         guard isRendererActive, isRendererReplayInProgress, rendererReplayGeneration == generation else { return }
         rendererReveal = TerminalRendererReveal(startedAt: .now)

@@ -1,5 +1,8 @@
 import Foundation
 
+/// Repeats of the same kind from one session stand as one row with a count (W9, 26.11.2026): three
+/// approvals a worker asks in a row are one thing to look at, not three rows that push the others out.
+/// The row opens the first; answering it brings the next one up. Nothing is answered for the others.
 struct CockpitQuestionGroup: Identifiable, Equatable {
     let first: CockpitQuestion
     let count: Int

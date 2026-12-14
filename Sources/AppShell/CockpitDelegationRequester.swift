@@ -3,6 +3,11 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// Which session a `cockpit_delegate` request without a session binding came from. Codex runs its tools
+/// in the account's shared app-server, so only the folder can tell sessions of one account apart; a
+/// request whose folder no running session has is no session's. Guessing "any active session of the
+/// account" sent the refusal of d329c5f9 (vsmBooking, 06.10.) into a BetterIPTV session, and its
+/// requester waited six days for a worker that never started.
 enum CockpitDelegationRequester {
     struct Candidate: Equatable {
         let id: SessionID
@@ -106,6 +111,8 @@ extension CockpitRootView {
                 let settled = inbox.settleSessionReceipt(
                     id: id, state: state, reason: reason, workerSessionID: workerID,
                 )
+                // #348: a start that lost against its withdrawal or a `continues` successor opened a tile that
+                // must not work: its receipt stays ended.
                 let ended = inbox.sessionReceipt(id: id).map { $0.withdrawnAt != nil || $0.isSuperseded } == true
                 return (settled && state == .declined && unstarted == true, !settled && state == .started && ended)
             }.value

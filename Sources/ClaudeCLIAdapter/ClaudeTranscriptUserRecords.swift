@@ -119,6 +119,10 @@ public extension ClaudeTranscript {
         )
     }
 
+    /// A prompt submitted while a turn runs never becomes a user record: Claude writes a
+    /// `queue-operation` `enqueue` at once and, when the turn takes it in, an attachment of type
+    /// `queued_command` (PTY probe with Claude Code 2.1.304, 20.10.2026). The enqueue carries no record
+    /// ID, so it proves that the text arrived but names no record.
     private static func queuedRecord(_ line: Data) -> UserRecord? {
         guard queueMarkers.contains(where: { line.range(of: $0) != nil }),
               let record = try? JSONSerialization.jsonObject(with: line) as? [String: Any]
@@ -142,6 +146,9 @@ public extension ClaudeTranscript {
         )
     }
 
+    /// A message over the session's own socket (ADR 0027) stores its envelope as the content and the
+    /// sent words as `origin.body`: a brief sent that way is found by its words like a typed one
+    /// (TC#211), so the brief recovery never sends it a second time.
     private static func peerBody(_ origin: Any?) -> String? {
         guard let origin = origin as? [String: Any], origin["kind"] as? String == "peer" else { return nil }
         return origin["body"] as? String

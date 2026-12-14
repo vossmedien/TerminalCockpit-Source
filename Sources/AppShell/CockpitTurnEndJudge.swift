@@ -3,6 +3,10 @@ import CoreDomain
 import Foundation
 import ReleaseChannelFeature
 
+/// Whether a finished Claude turn needs the user. Only the reply convention's "❓ Entscheidung:" asks
+/// (`ClaudeTranscript.closingQuestion`, TC#142, ADR 0067), and no model overrules it (ADR 0037): so Jev is
+/// no longer asked at a turn end. It never makes a question of prose; it took one in seven status reports
+/// for a question (TC#138, 21.11.2026). `question` stays the rule should a question reach it again.
 @MainActor
 enum CockpitTurnEndJudge {
     private static let evidence = CockpitJevEffectEvidence()
@@ -66,11 +70,16 @@ enum CockpitTurnEndJudge {
         project: String,
         jev: CockpitJev = .shared,
     ) {
+        // A reply marked "❓ Entscheidung:" asks by the reply convention (ADR 0037); no model overrules it.
+        // Nothing to take back: a turn without a marked question costs no verdict, and a marked one is
+        // never overruled (TC#142).
         guard let text = attention.turnEnd, attention.question != nil, attention.flag?.marker != .decision
         else { return }
         let fallback = attention.question
         let key = key(sessionID: sessionID, text: text)
         let mode = jev.mode(.turnEnd, project: project)
+        // What the question needs travels in the same call: it shapes the answers read from a prose
+        // question (TC#147). Never a call of its own while the turn's end is not judged.
         let kindMode = jev.mode(.questionKind, project: project)
         let sites: [DecisionSite] = mode == .off || kindMode == .off ? [.turnEnd] : [.turnEnd, .questionKind]
         let records = jev.verdicts(key: key, sites: sites, project: project) {
@@ -100,6 +109,8 @@ enum CockpitTurnEndJudge {
         }
     }
 
+    /// Live and confident, Jev may take the marked question back; while its verdict is due the question
+    /// waits; otherwise the marker stands. Prose never becomes a question (TC#142, ADR 0067).
     nonisolated static func question(
         text _: String, fallback: String?, mode: DecisionMode, record: DecisionRecord?, threshold: Double,
         awaiting: Bool,
@@ -132,6 +143,8 @@ enum CockpitTurnEndJudge {
         return [["Ja", "Nein"], ["Yes", "No"]].contains(options) ? .yesNo : .choice
     }
 
+    /// The Inbox keys a question by its occurrence: one Jev found had none, so no entry, only a tile
+    /// dialog that could neither be answered nor archived, beside the word list's entry (TC#138).
     nonisolated static func apply(_ question: String?, to attention: inout ClaudeAttention) {
         attention.question = question
         if question != nil, attention.questionOccurrenceID == nil {

@@ -2,6 +2,10 @@
     import Foundation
     import LeitstandFeature
 
+    /// Read-only probe of the VPS rollout log for the hourly report (TC#420). One fixed command, no arguments from
+    /// outside: the tail of the rotated and the current `/var/log/vps-rollouts.jsonl` (owner, exit code, times only).
+    /// The `ssh` process runs on a utility queue, never on the main actor (`Scripts/check-ui-thread-io.sh`).
+    /// macOS only: the iPhone app links this adapter too, and `Process` does not exist on iOS.
     public enum LeitstandDeployProbe {
         /// Hetzner VPS (hosting-access); the user's own SSH configuration supplies the key and multiplexing.
         static let destination = "root@46.225.219.193"

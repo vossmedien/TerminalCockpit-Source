@@ -25,6 +25,14 @@ protocol TerminalOutputSource: AnyObject, Sendable {
     @MainActor func rebalanceReading(totalPending: Int)
 }
 
+/// The one place where host-stream output reaches the main thread (ADR 0038, Stufe 5; TC#82).
+/// Each pass runs on the main queue behind the work that waited there, with a fixed time budget:
+/// the focused tile first, then the tile that waited the most passes, then the largest backlog,
+/// then in turn; one chunk per tile per round. A tile passed over moves ahead, so with n tiles
+/// waiting each one advances within n passes however small the budget.
+/// A small output shortly after a key in the focused tile skips the queue (`deliverImmediately`).
+/// A total limit over all tiles makes each stream stop reading its socket, so the host keeps
+/// its back-pressure instead of the app buffering 30 tiles' bursts.
 final class TerminalOutputScheduler: @unchecked Sendable {
     struct Limits: Sendable {
         /// Main-thread time one pass may spend delivering; at least one unit always goes.

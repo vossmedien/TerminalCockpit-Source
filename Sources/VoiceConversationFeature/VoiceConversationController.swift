@@ -43,6 +43,9 @@ public final class VoiceConversationController {
         }
     }
 
+    /// A target that stopped or closed is no target: every turn to it was refused (29.09.2026,
+    /// turn after turn to a merged worker's closed tile). The conversation goes back to the
+    /// orchestrator, which answers or starts a new session.
     public func dropTarget(unlessIn available: Set<UUID>) {
         // Never mid-conversation or while a turn to the target is still on its way.
         guard !isActive, pendingCount == 0, let id = targetSessionID, !available.contains(id) else { return }

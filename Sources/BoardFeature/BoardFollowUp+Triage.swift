@@ -1,12 +1,19 @@
 import CoreDomain
 import Foundation
 
+/// TC#414: whether a follow-up step is new work at all, before its ticket is created. A step that is a lead
+/// decision, board status upkeep or a step waiting on an open ticket goes to the lead as a note; a step an open
+/// ticket of the same repository already covers (ticket reference, files or folders, tests, command) becomes a
+/// comment on that ticket. Only the rest becomes a new issue – otherwise every report spawns a ticket whose
+/// briefing spawns the next one. Pure: the caller reads the board and the issue texts.
 public enum BoardFollowUpTriage {
     public enum Reason: Equatable, Sendable {
         case leadDecision
         case statusUpkeep
         /// A conditional step (`wenn: #N`) on a ticket that is still open.
         case waitsOnOpenTicket(BoardIssueReference)
+        /// The step's subject is the ticket it waits on (`#387 umsetzen | wenn: nach Abnahme #387`): that ticket's
+        /// own work, already delivered or done, never a new ticket (TC#412).
         case ownTicket(BoardIssueReference)
     }
 
@@ -109,6 +116,8 @@ public enum BoardFollowUpTriage {
 
     // MARK: - Rules
 
+    /// A column move (`auf Bereit setzen`), or a status, label or close step on a named ticket (`#12`). Whole
+    /// words, so „Board-Status-Anzeige korrigieren“, „Ticket-Dialog schließen“ or „Lücke schließen“ stay work.
     static func isStatusUpkeep(_ title: String) -> Bool {
         let moves = matches(movePattern, title)
         if moves, matches(columnPattern, title) {
@@ -118,6 +127,7 @@ public enum BoardFollowUpTriage {
         if moves, matches(#"\b(status|label)\b"#, title) {
             return true
         }
+        // The ticket is the object („#12 schließen“, „schließe Issue #12“), never context („Lücke aus #12 schließen“).
         return matches(#"^((ticket|issue) )?#\d+\b.*\bschlie(ß|ss)en\b"#, title)
             || matches(#"\bschlie(ß|ss)(en|e) ((das )?(ticket|issue) )?#\d+"#, title)
     }

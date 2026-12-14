@@ -45,6 +45,8 @@ extension CockpitRootView {
         }
     }
 
+    /// A message read right after the app started finds the projects still loading; it waits for
+    /// them, within a command's lifetime, instead of failing at once (31.10.2026, 17:29).
     func untilProjectLeadInventoryIsReady(sourceIsCurrent: @MainActor @Sendable () -> Bool) async {
         for _ in 0 ..< 120 {
             guard !automaticProjectLeadInventoryIsReady, sourceIsCurrent(), !Task.isCancelled else { return }

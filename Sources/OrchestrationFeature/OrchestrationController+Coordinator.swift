@@ -8,6 +8,9 @@ extension OrchestrationController {
     /// (cheaply, from the cache). Its summed per-call context may grow to this before a new session starts.
     static let claudeSessionContextTokens = 300_000
 
+    /// The call's model; a derived routine model first reads the Claude login's catalog. Under
+    /// automatic choice on Claude an escalated turn's configured model gives way to the register's
+    /// (TC#42); routine turns keep their own model.
     func coordinatorModel(escalated: Bool) async -> OrchestrationModelSelection? {
         let settings = state.settings
         if settings.derivesRoutineModel, !escalated {
@@ -123,6 +126,8 @@ extension OrchestrationController {
         state.settings.orchestratorThreadID = threadID
     }
 
+    /// A Claude or OpenCode coordinator keeps no Codex history, and its bookkeeping account may have
+    /// no Codex profile at all (24.10.2026: the OpenCode account paused it every 8 minutes).
     private func bindNativeCoordinatorHistory(
         accountID: AccountID, authorize: @escaping @Sendable () async throws -> Void,
     ) async throws {
@@ -197,6 +202,10 @@ extension OrchestrationController {
         }
     }
 
+    /// The target an agent message binds to. Only a Codex coordinator answers in a native thread that
+    /// must be loaded first. A Claude or OpenCode coordinator answers every request in a fresh local
+    /// run: its thread ID only keys usage, is empty until the first call and changes with every app
+    /// run, so a message binds to the provider instead (24.10.2026: ORCHESTRATOR_THREAD_NOT_LOADED).
     public var coordinatorMessageThread: String? {
         switch state.settings.modelStrategy.selection?.effectiveProvider {
         case .claudeCode: "claude-code-coordinator"

@@ -41,6 +41,11 @@ enum CockpitParallelWork {
         Dictionary(grouping: sessions.filter { running($0.id) }, by: \.projectID).values.filter { $0.count > 1 }
     }
 
+    /// Pairs whose own changes meet. What a session committed since its branch point and what it has
+    /// not committed yet are its own work; a probe that changed nothing has nothing to report and never
+    /// pairs (#109: such probes were named the distance of their worktree to main).
+    /// A lead and the worker it placed in its own checkout share it by the placement's decision, told in the brief
+    /// with path-limited commits (#104); that is no parallel work (#194: both heard „im selben Arbeitsbaum“).
     static func pairs(
         _ checkouts: [Checkout], parent: (SessionID) -> SessionID? = { _ in nil },
     ) -> [(first: Checkout, second: Checkout, overlap: ParallelWorkOverlap)] {
@@ -77,6 +82,8 @@ enum CockpitParallelWork {
         ]
     }
 
+    /// A queued notice is only worth typing while its session still takes one: a worker that reports
+    /// or a tile that finishes before the queue reached it must not get a new turn for it (27.10.2026).
     static let noticeMarker = "[Cockpit] Parallelarbeit: "
 
     static func isNotice(_ text: String) -> Bool {
@@ -92,6 +99,9 @@ enum CockpitParallelWork {
         return session.isClaudeSession ? "claude" : "codex"
     }
 
+    /// Every checkout's changes, read `gitReaders` at a time. In build 1916 (TC#92) the reads ran
+    /// one session after another; a cache miss each returned to a starved main actor, and ~40 sessions
+    /// held the housekeeping slot for minutes. A cached checkout still answers without any Git.
     static let gitReaders = 4
 
     static func changes(
@@ -114,6 +124,10 @@ enum CockpitParallelWork {
         [first, second].map(\.rawValue.uuidString).sorted().joined(separator: "|")
     }
 
+    /// A resting finished session hears nothing: a reported worker or a done tile has no further edits
+    /// to coordinate, and the notice started a new turn there that read as input after its report and
+    /// held the tile open for good (27.10.2026: most of 34 done worker tiles had such a later turn). A
+    /// reopened worker that works again keeps hearing about overlaps.
     static func takesNotice(reported: Bool, status: SessionStatus?) -> Bool {
         status?.isBusy == true || (!reported && status != .done)
     }
@@ -170,6 +184,9 @@ extension CockpitRootView {
         return "- \(first.project) · \(first.session) und \(second.session): \(what)"
     }
 
+    /// Notices still waiting in the queue leave it when their session no longer takes one: the queue
+    /// types when a tile is ready, not while it still works, so a worker that reported in between
+    /// would get a new turn for a notice that no longer concerns it (27.10.2026).
     private func dropFinishedNotices() {
         let links = CockpitWorkerLinks.shared
         for (session, entries) in links.queuedInputs {
@@ -193,6 +210,9 @@ extension CockpitRootView {
         guard CockpitParallelWork.ledger.admits(overlap, key: key) else { return }
         CockpitParallelWork.ledger.record(overlap, key: key)
         CockpitOrchestrationLog.logger.notice("parallel work overlap in \(first.project, privacy: .public)")
+        // Over the ordinary queue: it hands a text to a tile only when the tile is ready for it
+        // (`takesQueuedInput`) and takes a Claude tile's own channel first. Sent straight, the notice
+        // typed regardless of a waiting input and pressed Return into an OpenCode form (#109, F-B).
         let links = CockpitWorkerLinks.shared
         let notices = CockpitParallelWork.notices(for: overlap, first: first, second: second).filter { notice in
             CockpitParallelWork.takesNotice(

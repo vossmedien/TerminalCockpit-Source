@@ -1,6 +1,9 @@
 import CockpitInboxFeature
 import Foundation
 
+/// Why the last answer to a question did not go in, in the user's words, for the iPhone: a
+/// failure the phone only saw as "Auf dem Mac fehlgeschlagen" left the user guessing (30.09.2026).
+/// Keyed by the delivery's action ID, so a note of one attempt never labels another.
 @MainActor
 enum CockpitQuestionDelivery {
     enum Kind {

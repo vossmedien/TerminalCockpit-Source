@@ -23,6 +23,9 @@ public enum GitWorktreeError: Error, LocalizedError, Equatable {
 /// A separate checkout for parallel work in one repository, created next to it as a sibling
 /// folder `<Repository>-<name>` on a new branch `cockpit/<name>` from the current HEAD.
 public enum GitWorktrees {
+    /// Adding or removing a worktree writes or deletes a full checkout. vsmBooking's 6,927 files
+    /// (576 MB) took 46 s on a loaded Mac, so a 30 s kill aborted three worker starts mid-checkout.
+    /// The adapter's ceiling keeps such a start bounded without failing it.
     static let checkoutTimeout: TimeInterval = 300
 
     /// Immutable location only: the existing native launch journal persists its path/branch.
@@ -142,6 +145,8 @@ public enum GitWorktrees {
                 in: repository, arguments: ["worktree", "remove", directory.path], timeout: checkoutTimeout,
                 executor: executor, authorizeLaunch: nil, authorizeAsyncLaunch: nil,
             )
+            // Native `branch -d` judges against the upstream, else the main checkout's HEAD; one lagging
+            // behind origin kept the branch of a worker that pushed there itself (TC#352). Never `-D`.
             let prior = await trackOriginDefault(branch, repository: repository, executor: executor)
             do {
                 try await run(
@@ -149,6 +154,7 @@ public enum GitWorktrees {
                     authorizeLaunch: nil, authorizeAsyncLaunch: nil,
                 )
             } catch {
+                // The branch stays, so its tracking does too (TC#382).
                 if let prior {
                     await restoreUpstream(prior, of: branch, repository: repository, executor: executor)
                 }
@@ -165,6 +171,7 @@ public enum GitWorktrees {
     private static func useReason(
         directory: URL, branch: String, repository: URL, _ executor: any GitCommandExecuting,
     ) async throws -> String? {
+        // `symbolic-ref -q` exits 1 without output on a detached HEAD: a use to name, not a failure (TC#383).
         let head = try await output(
             in: directory,
             ["symbolic-ref", "-q", "HEAD"],

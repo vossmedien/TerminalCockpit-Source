@@ -105,6 +105,7 @@ enum ProjectUpdateToolDefinitions {
                 "type": "string", "minLength": 1, "maxLength": 4096, "pattern": "^/",
                 "description": "Neuer, bereits vorhandener Ordner des Projekts; nur externe Steuerung",
             ]
+            // TC#309: lead only, explained in the tool description; length checked at admission (catalog budget).
             properties["board_start_paused"] = ["type": "boolean"]
             properties["board_start_rules"] = ["type": "string"]
         }

@@ -46,9 +46,11 @@ final class CockpitTerminalView: LocalProcessTerminalView {
     /// Single-emulator mode: output a live renderer parsed and the headless one has not yet.
     var headlessPendingOutput = BoundedTerminalTrace(capacity: CockpitTerminalView.headlessPendingCapacity)
     var headlessNeedsFullReplay = false
+    /// Renderer pool and warm set (TC#83); tests give a tile its own parking.
     var rendererParking = TerminalRendererParking.shared
     var rendererPark = TerminalRendererParkState()
     var rendererReplayOverlay: NSView?
+    /// `OSC 7501` program status for the signal port (TC#80); nil until a handler is set.
     var programStatusTap: TerminalOsc7501Tap?
     weak static var diagnosticKeyboardView: CockpitTerminalView?
     /// Ephemeral view identity only: not a session, account, thread, path or keyboard value.
@@ -141,6 +143,9 @@ final class CockpitTerminalView: LocalProcessTerminalView {
             noteDiagnosticPacket(data, source: .renderer, suppressed: true)
             return
         }
+        // A report belongs to the tile the user is working in. From a background tile the same
+        // bytes reach a session that never asked for them: the leading Escape aborts its running
+        // turn and the rest lands in its input line (wheel over a tile, 29.10.2026).
         if Self.isMouseReport(data) || Self.isFocusReport(data), !acceptsTerminalReports {
             noteDiagnosticPacket(data, source: .renderer, suppressed: true)
             return
@@ -272,6 +277,7 @@ extension CockpitTerminalView {
 
 /// Diagnostic output marker; in this file for its private state.
 extension CockpitTerminalView {
+    /// Output that bypassed `dataReceived` (a reattach replay, TC#84) still counts as a change.
     func noteOutputActivity() {
         diagnosticOutputSequence += 1
         outputActivityHandler?(diagnosticOutputSequence)

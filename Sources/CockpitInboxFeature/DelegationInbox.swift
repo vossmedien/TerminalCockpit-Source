@@ -50,6 +50,8 @@ public struct DelegationRequest: Codable, Equatable, Sendable, Identifiable {
     public var dependsOn: [String]?
     /// An earlier delegation of the same lead whose work this one carries on (its line, `DelegationLine`).
     public var continues: String?
+    /// TC#169: the board issue (number in the project's repository) a lead's worker binds on start, or
+    /// the stated reason for work without one (`ticket: "kein Ticket: <Grund>"`); nil in older requests.
     public var boardIssue: Int?
     /// Multi-ticket wave (3-6 related tickets bundled into one work package); nil in single-ticket requests.
     public var boardIssues: [Int]?

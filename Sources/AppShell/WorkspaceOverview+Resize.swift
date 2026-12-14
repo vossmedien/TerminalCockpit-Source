@@ -88,7 +88,7 @@ extension WorkspaceOverview {
         )
     }
 
-    /// Arrow keys and VoiceOver change the width by a customer-beenth of the row and the height by 64 pt.
+    /// Arrow keys and VoiceOver change the width by a sixteenth of the row and the height by 64 pt.
     private func stepPlan(_ id: SessionID, _ step: SessionTileResizeHandler.Step) -> SessionTileResizePlan? {
         guard gridWidth > 0, let index = gridSessions.firstIndex(where: { $0.id == id }) else { return nil }
         let geometry = gridGeometry

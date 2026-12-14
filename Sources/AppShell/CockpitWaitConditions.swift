@@ -38,6 +38,7 @@ extension CockpitRootView {
             switch delivery {
             case .queued:
                 settled.append(.init(id: condition.id, outcome: outcome, state: state))
+                // A goal parked on this wait is set again beside the wake-up (TC#305).
                 if wake != nil {
                     Task { await noteParkedGoalEvent(condition.waiterSessionID) }
                 }
@@ -82,6 +83,8 @@ extension CockpitRootView {
         return .queued
     }
 
+    /// A note that reached the model settles the target's note waits on its sender: it was the wake-up. A goal
+    /// parked there resumes with it (TC#305).
     func settleNoteWaits(sender: String, target: String) async {
         Task { await noteParkedGoalEvent(target) }
         await Task.detached(priority: .utility) {

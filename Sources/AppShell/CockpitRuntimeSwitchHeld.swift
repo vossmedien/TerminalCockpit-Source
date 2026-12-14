@@ -4,6 +4,10 @@ import Foundation
 import PersistenceAPI
 import SessionFeature
 
+/// A held runtime switch keeps its tile out of every restore (`permitsRestore`) and every binding change
+/// (`requireReleased`). Before 12.11.2026 nothing but an app start ever released it, and that start returned
+/// early for a deleted session or failed forever for a tile rebound since (TC#71): a reopen ended in a silent
+/// `RESTORE_INCOMPLETE` after it had already released the tile's STOP latch.
 extension CockpitRuntimeSwitchTransactions {
     static func requireReleased(_ id: SessionID) throws {
         guard executing != id, held.contains(id) else { return }

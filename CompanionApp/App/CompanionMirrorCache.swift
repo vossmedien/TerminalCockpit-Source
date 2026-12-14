@@ -34,6 +34,10 @@ struct CompanionMirror: Sendable {
     }
 }
 
+/// The mirror on disk (TC#59): a base snapshot plus a journal of the changes since. A refresh appends
+/// only what changed; the base is written anew when the journal outgrows `compactionBytes`. The journal
+/// belongs to its base's generation, so a crash between the two never replays old changes over a newer
+/// base. Reading, decoding and writing run on this actor, never on the main thread.
 actor CompanionMirrorCache {
     struct Loaded: Sendable {
         let envelopes: [String: CompanionEnvelope]

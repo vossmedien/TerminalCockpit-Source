@@ -3,6 +3,11 @@ import Foundation
 import GitWorkspaceAdapter
 import SessionInsightFeature
 
+/// #348: `cockpit_delegate_cancel` lets the owner of a delegation take it back while it has not started
+/// (`received` or `approved`). Like `cockpit_delegate` and `cockpit_report`, the helper writes the receipt itself,
+/// under the report writer lock (`DelegationInbox.withdraw`): the end is durable and answered at once, and no
+/// start path takes a `declined` receipt. File claims and the ticket binding are the app's; it frees them from
+/// the receipt's `withdrawnAt` (`Sources/AppShell/CockpitDelegationWithdrawal.swift`).
 extension DelegationMCPServer {
     func delegateCancelResult(_ arguments: [String: Any]) throws -> [String: Any] {
         guard let id = nonEmpty(arguments["delegation_id"])?.lowercased(), ExternalDelegationReceipt.isValidID(id)
@@ -33,6 +38,9 @@ extension DelegationMCPServer {
     }
 }
 
+/// TC#400 case B: `superseded_commit` (an ancestor of the integration target, checked here with Git read
+/// commands) or `superseded_ticket` (a GitHub link) ends an open or reported delegation whose content is done
+/// on the default branch another way.
 extension DelegationMCPServer {
     /// The checked proof, nil without either argument; a given but unproven one refuses.
     func supersededProof(_ arguments: [String: Any], delegation id: String) throws -> String? {

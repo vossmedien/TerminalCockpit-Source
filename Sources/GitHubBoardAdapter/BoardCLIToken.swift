@@ -27,6 +27,8 @@ public enum BoardCLIToken {
         process.standardInput = FileHandle.nullDevice
         let exited = DispatchSemaphore(value: 0)
         process.terminationHandler = { _ in exited.signal() }
+        // The pipe closes with the command, not with the last reference: the caller's autorelease pool
+        // can keep that until its thread idles (TC#120). A failed start leaves both ends open.
         do { try process.run() } catch {
             try? output.fileHandleForReading.close()
             try? output.fileHandleForWriting.close()

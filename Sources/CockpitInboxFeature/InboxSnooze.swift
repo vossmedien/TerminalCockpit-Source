@@ -1,5 +1,7 @@
 import Foundation
 
+/// How long the user puts an open question off: "Zurückstellen" for one hour, four hours or until
+/// tomorrow morning (user, 26.11.2026). Putting off answers nothing and approves nothing.
 public enum InboxSnoozeOption: String, CaseIterable, Codable, Sendable {
     case oneHour
     case fourHours

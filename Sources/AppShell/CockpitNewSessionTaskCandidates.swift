@@ -6,6 +6,14 @@ import ModelFeature
 import OrchestrationFeature
 
 extension CockpitRootView {
+    /// Every account that could start a worker now, checked like a worker launch: status, sign-in,
+    /// work reserve and exhausted windows, constrained by this project's account intent when supplied.
+    /// Missing usage is reported as unconfirmed, not as zero or full. Every
+    /// provider's models and efforts come from the account's own catalog, never a fixed list.
+    /// Accounts billed per use only where named (`accountID`) or listed in `perUseMembers` (the switch paths,
+    /// `limitSwitchCandidates`). A provider that only runs when named (DeepSeek API, TC#73) appears only for
+    /// its named account or provider; the switch paths (`switching`) keep their own rule that DeepSeek only
+    /// takes over DeepSeek work (`CockpitLimitSwitch.target`, group failover), so it never takes other work.
     func newSessionTaskCandidates(
         projectID: ProjectID? = nil, provider requested: String? = nil, accountID: AccountID? = nil,
         parent: WorkspaceSession? = nil, perUseMembers apiMembers: Set<AccountID> = [], switching: Bool = false,
@@ -65,6 +73,9 @@ extension CockpitRootView {
         }
     }
 
+    /// The one candidate list of every automatic switch path (limit cycle and its offers, group failover, a
+    /// sleeping session's switch): the members of enabled switch groups that bill per use included. The sleeping
+    /// switch built its own list without them and so never reached such a member (review 27.10.2026).
     func limitSwitchCandidates(
         groups: [CockpitAccountFallbackGroup] = CockpitAccountFallbackGroups.load(),
     ) async -> [NewSessionTaskRequest.Candidate] {

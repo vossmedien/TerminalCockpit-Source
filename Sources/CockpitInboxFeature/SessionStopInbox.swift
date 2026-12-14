@@ -187,6 +187,8 @@ public struct SessionStopInbox: Sendable {
 
     public func receipts() throws -> [SessionStopReceipt] {
         guard FileManager.default.fileExists(atPath: inbox.directory.path) else { return [] }
+        // One listing per revision of the shared inbox serves every kind (TC#90); a new or rewritten
+        // receipt changes that revision, so the stop gate sees it on its next pass as before.
         return try InboxListingCache.shared.receipts(in: inbox.directory, kind: Self.prefix) {
             try InboxListingCache.shared.names(in: inbox.directory).compactMap { name in
                 guard name.hasPrefix(Self.prefix), name.hasSuffix(".json") else { return nil }

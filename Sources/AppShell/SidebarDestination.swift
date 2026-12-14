@@ -11,6 +11,9 @@ enum SidebarDestination: Hashable {
     /// The general history: tasks, decisions, completions, releases and messages (⌘Y).
     case history
 
+    /// Stable, written-out key for per-view storage such as `arrangedColumnsByView` (TC#78). It is
+    /// the exact text the runtime reflection printed before, so stored arrangements stay readable,
+    /// but it is built without reflection: bodies read it on every evaluation.
     var storageKey: String {
         switch self {
         case .allProjects: "allProjects"

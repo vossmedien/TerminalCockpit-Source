@@ -2,6 +2,10 @@ import AppKit
 import DesignSystem
 import SwiftUI
 
+/// One TextKit document. Session transcripts read like a terminal: monospaced text in a single column, a
+/// role line per message and no decoration behind the glyphs. Messages marked
+/// `OrchestrationChatDocument.readable` (the orchestrator's chat, TC#134) keep their proportional font in
+/// a narrower column, the user's own on the right on a raised bubble.
 @MainActor
 final class OrchestrationChatBubbleTextView: NSTextView {
     private var retainedStorage: NSTextStorage?

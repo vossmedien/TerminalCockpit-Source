@@ -52,6 +52,8 @@ extension CockpitSessionReopenControl {
               let handoff = receipt("worker-handoff:" + delegationID) else {
             throw NativeControlError("SOURCE_UNAUTHORIZED: delegation receipt unavailable.")
         }
+        // The authority below needs a confirmed launch too; an unacknowledged brief gets its own reason
+        // instead of SOURCE_UNAVAILABLE (TC#99). The receipt stays the only source of that confirmation.
         guard [.accepted, .resultSubmitted, .verified].contains(handoff.phase),
               handoff.nativeTurnID?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else {
             throw NativeControlError(

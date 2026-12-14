@@ -3,6 +3,9 @@ import CoreDomain
 import Foundation
 
 extension CockpitInboxProjection {
+    /// A positive account/thread change retires the old occurrence without claiming an answer, as does a
+    /// session no open tile binds any more (closed or deleted): its questions waited on and came back to
+    /// the iPhone with every start (13.10.2026). Runs when the bindings change, at start and on close.
     func supersedeReboundQuestions(
         _ bindings: [SessionID: CockpitInboxSessionBinding]?, isCurrent: @MainActor () -> Bool,
     ) async throws {

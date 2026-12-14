@@ -1,5 +1,9 @@
 import Foundation
 
+/// The short number `Q<n>` of an open inbox entry (TC#226): global over all projects, counted up and never given
+/// again. Every number below `next` was given once, so a number the open set no longer lists is closed, never free
+/// for another entry; an answer to it is refused, never redirected. The ledger keeps an entry's number while it is
+/// listed and for `retention` after, so an entry that comes back (snoozed, rewritten) keeps it.
 public struct InboxShortNumbers: Codable, Equatable, Sendable {
     public struct Assignment: Codable, Equatable, Sendable {
         public let number: Int

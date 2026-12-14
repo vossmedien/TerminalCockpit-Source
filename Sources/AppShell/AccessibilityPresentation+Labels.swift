@@ -1,5 +1,7 @@
 import Foundation
 
+/// Pure texts for the accessibility tree of the main window (TC#362, findings A4-A7 of MT-02). What the
+/// tree says is decided here, so a label can be tested without a window.
 extension AccessibilityPresentation {
     /// A quota line as one label: account, remaining share and reset, never only the account name.
     static func usageLine(summary: String, note: String?) -> String {

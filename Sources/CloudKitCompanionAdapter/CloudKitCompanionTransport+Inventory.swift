@@ -3,6 +3,10 @@ import CompanionAPI
 import Foundation
 
 public extension CloudKitCompanionTransport {
+    /// Validates orphan metadata without reading peer-sealed payloads at all (empty in the result);
+    /// malformed records remain untouched. A whole-zone read from no token walks the zone's entire
+    /// history, deletions included: for 490 live records it took 1,300 requests and 22 minutes, one
+    /// request every half second (1895/1898, 12.11.2026). Hence the sweep keeps the token (`inventory`).
     func storedItems(in zone: CompanionZone) async throws -> [CompanionEnvelope] {
         try await inventory(in: zone, since: nil).items
     }

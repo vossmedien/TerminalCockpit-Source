@@ -2,7 +2,17 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#70: a turn the provider refused for lack of credit (DeepSeek's HTTP 402 "Insufficient Balance", an
+/// API key's `insufficient_quota`, Claude's "Credit balance is too low") ends the turn like any other, so
+/// the tile rested as ready, was asked for its report and refused that too. The refusal blocks the tile
+/// (`SessionStatus.outOfCredit`) and is kept per account (`CockpitAccountCreditRefusals`), which every
+/// selection reads through `accountOutOfCredit` (ADR 0055 point 21).
 extension CockpitRootView {
+    /// The session itself was refused for lack of credit on an account with a balance: a Codex tile that
+    /// shows the refusal now, or whose refusal episode still holds its account's proof after the screen moved
+    /// on (`outOfCreditSessions`, published by the question loop); a Claude tile whose own transcript shows
+    /// the refusal while the process-filtered proof of its current account holds. Other sessions of the
+    /// account are not blocked by it: they may work or have finished (review TC#70).
     func sessionCreditRefused(_ session: WorkspaceSession) -> Bool {
         guard !session.isOpenCodeSession, accountHasCreditBalance(session.accountID) else { return false }
         if CodexScreenActivity.shared.outOfCreditSessions.contains(session.id) {
@@ -27,6 +37,13 @@ extension CockpitRootView {
         observeCodexCreditRefusals()
     }
 
+    /// Codex-hosted tiles (DeepSeek, OpenAI API keys) mark their account like Claude's transcripts do: the
+    /// first sight of a refusal episode is the refusal's date. Only the refused tile clears it, with a turn
+    /// that ended there since (another "Worked for" text than at the refusal, nothing running, no refusal
+    /// below it): a running turn proves nothing, and a redraw at another width keeps the same text. Without
+    /// a refused tile (restart, closed) any tile of the account clears it the same way (`baselines`). Writes
+    /// only on change; reads the newest output the question loop took, also one still classified (`newestOutput`,
+    /// TC#80).
     func observeCodexCreditRefusals(now: Date = Date()) {
         var since: [SessionID: Date] = [:], episodes = CockpitCreditBlockedWorker.episodes
         var baselines = CockpitCreditBlockedWorker.baselines
@@ -81,12 +98,16 @@ extension CockpitRootView {
     }
 }
 
+/// TC#70: a worker whose provider refuses every turn for lack of credit cannot report. It is never asked;
+/// its requester hears once why, with the account, and the note goes once a turn works there again.
 @MainActor
 enum CockpitCreditBlockedWorker {
     /// Since when each Codex tile has shown its current credit refusal; one episode keeps its first date.
     static var refusedSince: [SessionID: Date] = [:]
     /// Codex tiles in a refusal episode, with the end-of-turn text they showed then (nil: none on screen).
     static var episodes: [SessionID: String?] = [:]
+    /// Tiles on a marked account without a refused tile (after a restart), with the end-of-turn text they
+    /// showed when first seen: a later one is the turn that proves the account works again (review TC#70).
     static var baselines: [SessionID: String?] = [:]
 
     /// "Worked for 3s • 18:40" without the rule Codex pads to the terminal width around it.

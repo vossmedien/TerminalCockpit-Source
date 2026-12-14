@@ -1,6 +1,9 @@
 import Foundation
 import Synchronization
 
+/// Wall time each question-loop slot spent per run, summed per slot (TC#81). `CockpitPerformanceLog` appends
+/// the window's most expensive slots to its `perf-rates` line, which orders the slots by measured cost and
+/// shows the effect of leases and the adaptive pause. Content-free: slot names only.
 enum CockpitSlotTimings {
     /// How many slots the `perf-rates` field names, most expensive first.
     static let reported = 8

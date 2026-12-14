@@ -29,16 +29,10 @@ struct TerminalBurstBenchmark {
         session.resizeSurface(to: CGSize(width: 900, height: 600))
 
         do {
-            let launchConfiguration = configuration()
-            let prepared = try await PreparedTerminalLaunchConfiguration.prepare(launchConfiguration)
-            try session.start(preparedConfiguration: prepared)
-            guard let processIdentifier = session.processIdentifier else {
-                throw BenchmarkBurstError.launchFailed
-            }
+            let processIdentifier = try await launch(session)
             do {
                 processTree = try await BenchmarkProcessTree.captureKernelBoundRootsEventually(
-                    [processIdentifier],
-                    expectedExecutablePath: "/bin/zsh",
+                    [processIdentifier], expectedExecutablePath: "/bin/zsh",
                 )
             } catch {
                 processTreeFailure = BenchmarkLifecycleFailureCode(error)
@@ -48,9 +42,7 @@ struct TerminalBurstBenchmark {
             try await Task.sleep(for: .milliseconds(200))
             monitor.start()
             let started = clock.now
-            session.setDiagnosticOutputMarker(Self.completionMarker)
-            try session.send(Data(command.utf8))
-            markerVisible = try await waitForMarker(session: session, clock: clock)
+            markerVisible = try await runBurst(in: session, clock: clock)
             elapsed = milliseconds(clock.now - started)
             try await Task.sleep(for: .milliseconds(50))
         } catch BenchmarkBurstError.markerTimedOut {
@@ -63,15 +55,8 @@ struct TerminalBurstBenchmark {
         let lifecycle = await lifecycleReaper.reap(
             [session], processTree: processTree, captureFailure: processTreeFailure,
         )
-        if !lifecycle.passed {
-            issues.append(BenchmarkIssue(.lifecycleCleanupFailed))
-        }
         return evidence(
-            elapsed: elapsed,
-            markerVisible: markerVisible,
-            monitor: monitor,
-            lifecycle: lifecycle,
-            issues: issues,
+            elapsed: elapsed, markerVisible: markerVisible, monitor: monitor, lifecycle: lifecycle, issues: issues,
         )
     }
 }
@@ -79,6 +64,15 @@ struct TerminalBurstBenchmark {
 private extension TerminalBurstBenchmark {
     var command: String {
         Self.command(lineCount: lineCount)
+    }
+
+    func launch(_ session: SwiftTermSession) async throws -> Int32 {
+        let prepared = try await PreparedTerminalLaunchConfiguration.prepare(configuration())
+        try session.start(preparedConfiguration: prepared)
+        guard let processIdentifier = session.processIdentifier else {
+            throw BenchmarkBurstError.launchFailed
+        }
+        return processIdentifier
     }
 
     func configuration() -> TerminalLaunchConfiguration {
@@ -104,8 +98,14 @@ private extension TerminalBurstBenchmark {
             mainThreadDelaysOver100Milliseconds: monitor.delaysOver100Milliseconds,
             markerVisible: markerVisible,
             lifecycle: lifecycle,
-            errors: issues,
+            errors: lifecycle.passed ? issues : issues + [BenchmarkIssue(.lifecycleCleanupFailed)],
         )
+    }
+
+    func runBurst(in session: SwiftTermSession, clock: ContinuousClock) async throws -> Bool {
+        session.setDiagnosticOutputMarker(Self.completionMarker)
+        try session.send(Data(command.utf8))
+        return try await waitForMarker(session: session, clock: clock)
     }
 
     func waitForMarker(session: SwiftTermSession, clock: ContinuousClock) async throws -> Bool {

@@ -2,6 +2,9 @@ import CoreDomain
 import Foundation
 import OpenCodeAdapter
 
+/// The running device logins of the OpenCode accounts, one per account. Each attempt owns its own
+/// CLI task: a challenge reaches only its own attempt, the approval page opens once, and cancel or
+/// the deadline end exactly that task's process (ADR 0039, Nachtrag 3.11.2026).
 @MainActor
 final class OpenCodeLoginAttempts {
     typealias Login = @Sendable (

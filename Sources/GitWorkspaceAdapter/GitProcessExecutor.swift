@@ -184,6 +184,9 @@ private final class GitProcessOperation: @unchecked Sendable {
 }
 
 extension Pipe {
+    /// For a command that never started. Its pipes are still whole, and a failed start leaves them in
+    /// the autorelease pool of the calling thread, four descriptors per attempt until that thread
+    /// idles (TC#120). Safe on a pipe that came back without handles.
     func closeBothEnds() {
         try? fileHandleForReading.close()
         try? fileHandleForWriting.close()

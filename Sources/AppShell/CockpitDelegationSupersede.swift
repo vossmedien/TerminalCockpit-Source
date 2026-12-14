@@ -3,6 +3,11 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#243 (224-A): before a lead's worker is placed, the delegation it replaces ends. BetterIPTV, 03.12.2026: the
+/// lead replaced `f39e23ee` by `e6e6815e`; `f39e23ee` stayed open and, after the account switch of 04.12., ran
+/// on at the living-room TV. Replaced means only `continues <alt>`, or the same board ticket of the same lead,
+/// and never inside a shared plan: parallel packages stay untouched, and work without ticket and `continues` is
+/// never guessed. The lock hangs on the delegation (its receipt), not on an account or a session ID.
 enum CockpitDelegationSupersede {
     struct Predecessor: Equatable {
         let id: String
@@ -59,6 +64,10 @@ enum CockpitDelegationSupersede {
         return found
     }
 
+    /// Whether `successor` may replace `receipt`: it has no original report, shares no plan with it and, where
+    /// both name one, has the same requesting lead. `unstartedOnly` (#348, at the successor's acceptance) takes
+    /// only the same lead's own `received` or `approved` order, never one without a known lead. #363: the
+    /// acceptance path asks this again under the report writer lock (`DelegationInbox.supersedeUnstarted`).
     static func replaces(
         _ receipt: ExternalDelegationReceipt, successor: ExternalDelegationReceipt?, unstartedOnly: Bool,
     ) -> Bool {
@@ -72,6 +81,9 @@ enum CockpitDelegationSupersede {
         return !finished && !otherLead && unstarted && (plan == nil || receipt.planID != plan)
     }
 
+    /// Ends `predecessor` for `delegation` in its receipt, off the main actor. At acceptance (`unstartedOnly`)
+    /// the decision is read and written under one lock (#363); at placement `supersede` checks the receipt's
+    /// end under the lock itself and a started predecessor is replaced.
     static func end(
         _ predecessor: Predecessor, by delegation: String, unstartedOnly: Bool, inbox: DelegationInbox,
     ) -> ExternalDelegationReceipt? {
@@ -134,12 +146,18 @@ extension CockpitRootView {
         return superseded
     }
 
+    /// Whether `request` goes on to planning; one that passes the dependency check first ends the unstarted
+    /// predecessor it `continues` (#348), so a request refused for its plan replaces nothing.
     func plansAfterContinues(_ request: DelegationRequest, inbox: DelegationInbox) async -> Bool {
         guard !refusesUnboundDependencyPlan(request) else { return false }
         await supersedeUnstartedPredecessors(of: request, inbox: inbox)
         return true
     }
 
+    /// #348: a successor that `continues` a delegation which has not started (`received`, `approved`) replaces it
+    /// when the successor is accepted, not only when it is placed: the successor may wait for a long time (files,
+    /// plan), and the predecessor would start as its duplicate meanwhile. Same rules as at placement (same lead,
+    /// no shared plan); a started predecessor stays for the placement, which stops its tile.
     func supersedeUnstartedPredecessors(of request: DelegationRequest, inbox: DelegationInbox = .standard) async {
         guard request.continues != nil, request.sessionID != nil, request.externalAgentID == nil else { return }
         let parent = request.sessionID.flatMap(UUID.init(uuidString:)).map(SessionID.init(rawValue:))

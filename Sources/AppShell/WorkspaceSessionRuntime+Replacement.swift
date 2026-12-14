@@ -142,6 +142,9 @@ extension WorkspaceSessionRuntime {
         }
     }
 
+    /// A begin the host answered without a process, still queued after the bounded requeues or with its
+    /// reservation ended first (TC#97), ends the start provably unstarted: declined and resendable, never
+    /// unknown. Any other failure keeps the start as attempted.
     static func endingUnstarted(
         _ id: SessionID, reachedStartBefore: Bool, unstarted: () -> Void,
         begin: @MainActor () async throws -> Void,

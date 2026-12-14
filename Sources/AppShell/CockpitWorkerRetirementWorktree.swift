@@ -51,6 +51,8 @@ extension CockpitRootView {
         }
     }
 
+    /// Every session, the retiring one included, whose visible tile, live process or reopen is in the worktree,
+    /// and a follow-up that took it over and has no tile yet (#104).
     func worktreeOwners(_ worktree: String?) -> Int {
         guard let worktree else { return 0 }
         let successor = CockpitWorkerPlacements.reservation(of: worktree) == nil ? 0 : 1

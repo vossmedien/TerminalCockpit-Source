@@ -28,9 +28,13 @@ enum ClaudeSessionSupport {
     static func isClaude(_ accountID: AccountID) -> Bool {
         accountID == Self.accountID || ClaudeAccountsController.shared.isAPI(accountID)
             || ClaudeAccountsController.shared.account(accountID) != nil
+            // A removed account keeps its provider, so its tiles can still be switched away (TC#102).
             || ClaudeRetiredAccounts.contains(accountID)
     }
 
+    /// The provider a session row names. A Claude model only runs in the Claude CLI, so it names
+    /// its provider even when the account no longer resolves — a removed account whose folder is
+    /// gone or not yet read showed a lead as "Codex/claude-opus-5-5" (TC#68).
     static func insightProvider(
         model: String, isOpenCode: Bool, isAntigravity: Bool = false, isClaude: Bool, isDeepSeek: Bool,
     ) -> String {
@@ -61,6 +65,8 @@ enum ClaudeSessionSupport {
         }
     }
 
+    /// The status reason `cockpit_sessions` shows: a tile at a removed Claude account names that
+    /// reason and its way out, not only "failed" (TC#68). The key itself stays stable for filters.
     @MainActor
     static func insightStatusReason(_ session: WorkspaceSession, status: SessionStatus) -> String? {
         ClaudeRetiredAccounts.failureReason(accountID: session.accountID, failed: status == .failed)
@@ -104,6 +110,7 @@ enum ClaudeSessionSupport {
                 accountID.map { ClaudeRetiredAccounts.contains($0) } ?? false,
             )
         }
+        // A removed account runs nothing anymore: its tile moves to an available account first (TC#102).
         guard !retired else { throw ClaudeSessionError.accountRemoved }
         // A new conversation needs an account the user added; a resume keeps its existing binding.
         guard resume || listed else { throw ClaudeSessionError.accountMissing }
@@ -167,6 +174,8 @@ enum ClaudeSessionSupport {
 }
 
 extension ClaudeSessionSupport {
+    /// The local launch, placed on another Mac where the worker policy says so. A new worker's goal and a
+    /// resumed process's open goal go in as its first prompt, never typed (TC#211, #284, `ClaudeStartGoal`).
     private static func placedConfiguration(
         _ request: ClaudeSessionLaunchRequest, executable: URL, environment: [String: String], tileID: SessionID?,
         worker: Bool, placesWorker: Bool, fresh: Bool,
@@ -244,7 +253,9 @@ extension ClaudeSessionSupport {
         return request
     }
 
+    /// Lead-only read rules outside the working directory (iPhone pictures, denials, worker worktrees; TC#209).
     private static func leadReadRules(project: URL) -> [String] {
+        // Plus workers' automatic denials and own workers' worktree reports (TC#209).
         [CompanionImageInbox.standard.claudeReadRule, ClaudePermissionRequest.journalReadRule()]
             + ClaudeLeadPermissions.workerWorktreeReadRules(project: project)
     }
@@ -279,6 +290,7 @@ enum ClaudeSessionError: LocalizedError {
                 bundle: .main,
             )
         case .accountRemoved:
+            // Tile detail and lead status show this text; it names the reason and the existing ways out (TC#68).
             String(localized: "Konto entfernt: Das Claude-Konto dieser Session gibt es nicht mehr.", bundle: .main)
                 + " " + ClaudeRetiredAccounts.removedNextStep
         }

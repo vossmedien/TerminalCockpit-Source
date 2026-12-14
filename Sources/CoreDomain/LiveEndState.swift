@@ -1,5 +1,12 @@
 import Foundation
 
+/// TC#344, gap 3: an acceptance of work that changes a deploy or a host's state checks the observed live end
+/// state, never only the worker's words. Such work is named by its acceptance criteria (deploy, live, domain,
+/// production, an address, a host state); its `accepted` needs an evidence line `Live: …` reporting an executed,
+/// passing read-only check (e.g. `Live: curl -s https://example.org | grep 'href=…' → vorhanden`), judged like a
+/// visible check (`BoardVisibleCheck`): open, pending or failed checks do not count. Work whose criteria only
+/// mention such a state without changing one (a pure code change delivered later through the release channel)
+/// is waived explicitly by a line `Kein Live-Zustand: <Grund>`, never silently.
 public enum LiveEndState {
     public static let prefixes = ["live:", "live-prüfung:", "live-endzustand:"]
     public static let waiverPrefix = "kein live-zustand:"
@@ -41,6 +48,7 @@ public enum LiveEndState {
         "\"": ["\""], "'": ["'"], "`": ["`"], "„": ["“", "”"], "“": ["”"], "‚": ["‘", "’"], "‘": ["’"],
     ]
 
+    /// A live line the Cockpit can execute itself (TC#344 point 3): `Live: https://… enthält <Text>`.
     public struct Assertion: Equatable, Sendable {
         public let url: URL
         public let text: String

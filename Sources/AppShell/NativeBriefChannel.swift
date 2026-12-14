@@ -3,6 +3,11 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A Claude worker's first brief goes over the tile's own channel like a report (ADR 0027, TC#211):
+/// typed, it waited behind drafts in tiles nobody looked at and four briefs never arrived (3.12.2026).
+/// The channel needs the tile's socket and Claude's prompt, shown by a status line drawn for this
+/// conversation since the process started; until then the brief waits, untyped. Past `wait` without
+/// both, or when the inbox refused, it is typed as before, and its requester is told once why.
 enum NativeBriefChannel {
     /// From the process start. A start under load drew its status line within a minute.
     static let wait: TimeInterval = 120
@@ -131,6 +136,11 @@ extension CockpitRootView {
     }
 }
 
+/// A new Claude worker's goal goes in as its start argument `/goal <condition>` (TC#211, #268 A): typed, it
+/// waited for a free composer like the brief. A peer message carries `/goal` only as words (probe 4.12.2026,
+/// Claude Code 2.1.337: no "Goal set"); as the first prompt it runs as the command (ADR 0027). Only a bound
+/// `cockpit_delegate` start as `NativeBriefChannel.rides` takes it: leads have no goal, work packages read
+/// their result from the turn after their typed brief, and a plan-first start plans first.
 enum ClaudeStartGoal {
     /// How `goalFreeFirstMessage` ends a brief with its goal; the plan's digest proves the words.
     static let marker = "\n\nZiel dieser neuen Sitzung:\n"
@@ -213,6 +223,8 @@ extension CockpitClaudeGoals {
 }
 
 extension CockpitRootView {
+    /// A start goal without "Goal set" after the confirmation window: the delegation's owner hears it once;
+    /// nothing is typed (lead decision 4.12.2026).
     func noteUnsetStartGoal(_ situation: ClaudeGoalSituation, session: WorkspaceSession, conversation: UUID) async {
         guard ClaudeStartGoal.carried.contains(conversation),
               CockpitClaudeGoals.step(situation) == .hold("Goal set never shown"),

@@ -123,6 +123,7 @@ struct DeliveryBanner: View {
 struct DeliveryRow: View {
     let delivery: TrackedDelivery
     let state: DeliveryState
+    /// Sent, read by the Mac, handed to the session (TC#59); a failure shows its reason instead.
     var progress: DeliveryProgress?
     @Environment(CompanionCommands.self) private var commands
     @State private var drag: CGFloat = 0

@@ -25,6 +25,8 @@ extension CockpitRootView {
         return !Self.matchesNativeSession(record.receipt, actual: session)
     }
 
+    /// Runs with every queue pass; each stale report is attempted once at a time. A report to the tile's
+    /// current conversation whose process was restarted moves to the new process generation (TC#148).
     func transferHandedOffWorkerReports() {
         for record in NativeInstructionJournal.shared.waitingRecords()
             where record.receipt.authorizationScope == "worker-report" {
@@ -113,6 +115,8 @@ extension CockpitRootView {
             && receipt.nativeTurnID == nil && receipt.dispatchRuntimeRevision != nil
     }
 
+    /// A changed send target rejects the input; an unsent report to the same lead conversation in a new
+    /// process waits for `rebindWorkerReportToCurrentProcess` instead and is never lost (TC#148).
     static func changedTargetReadiness(
         _ receipt: NativeInstructionReceipt, session: WorkspaceSession, actual: NativeInstructionTarget, began: Bool,
     ) -> NativeInstructionReadiness {

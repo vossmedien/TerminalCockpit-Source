@@ -3,6 +3,12 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// A Claude goal the Cockpit paused because its session only said it waits for a restart ("Ich warte
+/// weiter auf den Neustart der Kachel", 5D247C50, 22.11.2026) stayed paused after the restart: only the
+/// user's answer or a schedule resumed a wait. Once a restart of the app or of the tile's process happened
+/// after the wait began, the goal resumes exactly once per wait and app run, with the times as evidence
+/// (TC#148). A wait that names no restart, one that asks or addresses the user (a question, an approval),
+/// a manual pause and a restart before the wait are untouched.
 @MainActor
 enum CockpitRestartGoalWaits {
     /// The wait (its `since`) each session was resumed for in this app run: one attempt per wait, also
@@ -37,6 +43,7 @@ enum CockpitRestartGoalWaits {
 }
 
 extension CockpitRootView {
+    /// A stored wait ends when the goal runs again elsewhere, a wait on a restart with that restart (TC#148).
     func settleStoredGoalWait(_ wait: ClaudeGoalWait, session: WorkspaceSession, transcript: ClaudeTranscript) async {
         if CockpitClaudeGoalLoops.isResumedElsewhere(transcript, wait: wait) {
             CockpitClaudeGoalWaits.set(nil, for: session.id)

@@ -2,6 +2,18 @@ import CoreDomain
 import Foundation
 import SessionFeature
 
+/// Claude Code's usage-limit menu, read at its option rows:
+///
+///     What do you want to do?
+///     ❯ 1. Stop and wait for limit to reset
+///       2. Wait here, then continue automatically at 2am
+///       3. Switch to usage credits
+///
+/// It is no question of the user's project. Option 1 ends the automatic continuation, option 3 costs
+/// money; neither is ever chosen for the user, and no API answers the menu. After the limit reset the
+/// Cockpit chooses option "Wait here, then continue automatically …" by that exact label only.
+/// The menu stays on screen after the reset, when `isUsageLimited` no longer holds, so its rows decide,
+/// not the transcript (C8035840 and D6604AE9 on 21.11.2026 asked the user from 02:00 on).
 enum ClaudeUsageLimitMenu {
     static let stopLabel = "Stop and wait for limit to reset"
     static let waitLabel = "Wait here, then continue automatically"
@@ -122,6 +134,8 @@ enum ClaudeUsageLimitMenu {
 
 /// Delivery and the switch refuse a tile the limit stops; after the reset the menu goes on by itself.
 extension CockpitRootView {
+    /// A Claude tile that shows the limit menu or whose CLI reports a running limit takes no handover
+    /// and no peer message: typed into it they opened the menu and hung there (21.11.2026).
     func refusesLimitedDelivery(_ id: SessionID) -> Bool {
         guard let session = workspaceSessions.first(where: { $0.id == id }), session.isClaudeSession
         else { return false }
@@ -172,11 +186,15 @@ extension CockpitRootView {
         throw NativeControlError(handoverTargetLimited)
     }
 
+    /// Named so the package check can tell it from a final refusal: right after the restart the tile
+    /// still shows the source's limit on screen and in the monitor (TC#292), so the package waits.
     nonisolated static let handoverTargetLimited = """
     Die Kachel zeigt Claudes Limit-Menü oder steht im Nutzungslimit; die Übergabe wird nicht \
     hineingetippt.
     """
 
+    /// After a proven reset a menu still on screen relaunches with `--resume` and continues over the
+    /// tile's native peer channel — never pressing a menu key (option 3 costs money; TC#268 P8).
     func continueClaudeLimitMenusAfterReset(now: Date = Date()) {
         let state = ClaudeUsageLimitMenu.Progress.self
         state.note(resets: ClaudeActivityMonitor.shared.limitResets)

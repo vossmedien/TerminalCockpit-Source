@@ -2,6 +2,10 @@ import CoreDomain
 import CryptoKit
 import Foundation
 
+/// The identity a `cockpit_session_answer` request carries: the exact question instance, its open
+/// page and the tile's session binding. A request naming it never selects the same number in a
+/// successor question (possibly an approval) once the user answered or replaced the dialog. A
+/// request without it answers whatever dialog is open when the app takes it (user decision 20.10.2026).
 @MainActor
 enum CockpitSessionDialogIdentity {
     struct Binding: Equatable {

@@ -35,7 +35,21 @@ extension CodexScaleBenchmark {
     }
 }
 
+struct BenchmarkReadyResult: Sendable {
+    var latencies: [Double] = []
+    var screenRecognizedLatencies: [Double] = []
+    var recognizedIndices: Set<Int> = []
+    var readyIndices: Set<Int> = []
+    var issues: [BenchmarkIssue] = []
+    var unclassifiedTUISignals: [Int: BenchmarkTUISignalEvidence] = [:]
+    var observations: [Int: BenchmarkReadinessObservation] = [:]
+}
+
 extension BenchmarkReadyResult {
+    var screenRecognizedP95: Double? {
+        screenRecognizedLatencies.isEmpty ? nil : percentile(screenRecognizedLatencies, fraction: 0.95)
+    }
+
     var orderedUnclassifiedTUISignals: [BenchmarkTUISignalEvidence] {
         unclassifiedTUISignals.keys.sorted().compactMap { unclassifiedTUISignals[$0] }
     }
@@ -76,6 +90,10 @@ private extension CodexScaleBenchmark {
                 result.unclassifiedTUISignals[index] = signals
             } else {
                 result.unclassifiedTUISignals.removeValue(forKey: index)
+            }
+            if state == .authenticatedReady, let start = started[index],
+               result.recognizedIndices.insert(index).inserted {
+                result.screenRecognizedLatencies.append(milliseconds(clock.now - start))
             }
             guard state == .authenticatedReady,
                   let start = started[index],

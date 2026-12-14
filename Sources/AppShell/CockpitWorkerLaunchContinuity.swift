@@ -3,6 +3,12 @@ import Foundation
 import ProjectFeature
 import SessionInsightFeature
 
+/// A delegation is bound to its worker tile, not to one conversation. The Cockpit may replace a tile's
+/// account, provider and conversation (limit failover, runtime or account switch, provider handoff);
+/// the launch then names a binding the tile showed before, recorded for exactly that tile
+/// (`tileShowed`). 165954ca and four website workers (26.10.2026) lost notes and handbacks after an
+/// automatic Codex-to-Claude switch because every check compared the launch with the current
+/// conversation only. A conversation the tile never showed still never qualifies.
 extension CockpitRootView {
     /// The worker tile runs the delegation `launch` started: in its account and conversation, or after
     /// a recorded switch on this same tile.

@@ -7,6 +7,8 @@ import PersistenceAPI
 import ProjectFeature
 
 extension CockpitBoardStart {
+    /// Inputs for one board start, grouped so the start path stays within the lint parameter ceiling. Project
+    /// stop, board-start pause and writer file lock are the one guard's (`CockpitBoardStartGuard`, TC#303).
     @MainActor
     struct Environment {
         var guardrails: CockpitBoardStartGuard
@@ -70,6 +72,7 @@ extension CockpitRootView {
         return outcome
     }
 
+    /// Records the external worker link with its owned files and read-only status (TC#125, TC#303).
     func linkExternalWorker(
         _ worker: SessionID, action: OrchestratorAction, request: DelegationRequest,
         delegation: String, project: ProjectID,

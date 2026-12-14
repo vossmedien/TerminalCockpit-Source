@@ -6,6 +6,7 @@ enum WorkerProvider: String {
     case deepseek, codex, claude
     /// Free OpenCode Zen models, for workers of any class outside customer projects (ADR 0039).
     case opencode
+    /// Google AI · Antigravity CLI (`agy`) accounts and Gemini/hosted models (ADR 0072, TC#297).
     case antigravity
 
     /// No provider (nil, empty, "auto") is the Codex default; xAI accounts are Codex CLI profiles, so

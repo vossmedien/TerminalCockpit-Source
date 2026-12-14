@@ -4,6 +4,11 @@ import Foundation
 import OrchestrationFeature
 import ProjectFeature
 
+/// A delegation whose plan failed only because the coordinator was busy, timed out or not
+/// reachable stays queued instead of being declined: it is planned again in the first delegation
+/// cycle with a free coordinator, under its own ID and with its planning file kept for a restart.
+/// After a restart one such plan waited 600 s and was then declined for good (e1788d5b, 13.10.).
+/// Pending prerequisites keep the same request without an age-based cancellation.
 @MainActor
 enum CockpitDelegationDeferrals {
     static var waiting: [String: DelegationRequest] = [:]
@@ -27,6 +32,8 @@ enum CockpitDelegationDeferrals {
     static let coordinatorAway = "Der Orchestrator ist gerade nicht erreichbar; der Auftrag wird automatisch "
         + "erneut geplant. Nicht neu senden."
 
+    /// What holds a request back; only a new reason reaches its receipt and the log, once. A note the
+    /// report writer lock kept busy is not remembered, so a later pass notes it instead of never (#363).
     static func noteWaiting(_ id: String, reason: String, in inbox: DelegationInbox = .standard) {
         guard waitingReasons[id] != reason, inbox.noteWaiting(id: id, reason: reason) else { return }
         waitingReasons[id] = reason
@@ -69,6 +76,7 @@ enum CockpitDelegationDeferrals {
         if let dependency = error as? DelegationDependencyError, dependency.isWaiting {
             return true
         }
+        // Not yet read OpenCode login state: the next pass knows it (review 3.11.2026).
         if error is CockpitWorkerCapacityFailure || error is CockpitWorkerCapacityBound
             || error is OpenCodeWorkTargets.NotLoaded || error is ProjectLeadSwitchPending {
             return true
@@ -93,6 +101,9 @@ enum CockpitDelegationDeferrals {
         let id = OrchestratorAction.normalizedHandoffID(intentID) ?? ""
         let receipt = inbox.externalReceipt(id: id)
         let readable = receipt != nil || inbox.isExternalReceiptMissing(id: id)
+        // `ended` only says the session was gone: a worker that came back still gets its brief. A started
+        // receipt's `reason` is only a note, such as the account it started on instead of the exhausted one
+        // asked for; every end changes the state. Read as an end, it rejected nine such briefs (TC#153).
         let running = receipt?.state == .started || receipt?.state == .ended
         guard readable, mayLaunch(receipt) || (permitsStarted && running)
         else { throw NativeControlError("Die Delegation ist nicht mehr zum Start oder Versand freigegeben.") }

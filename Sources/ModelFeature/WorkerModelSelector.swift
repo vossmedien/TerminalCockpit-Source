@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// What a delegation may use. `cheaperBeyondMechanical` is the one data switch of the user's
+/// policy (17.10.2026): until D5 measures cost and acceptance, models below `strong` serve
+/// `mechanical` work only.
 public struct WorkerModelPolicy: Equatable, Sendable {
     public var cheaperBeyondMechanical: Bool
     /// Customer projects never get free models (ADR 0039).
@@ -104,6 +107,10 @@ public enum WorkerModelSelector {
         return .init(choice: ranked.first, log: log(taskClass, required: required, ranked: ranked, notes: notes))
     }
 
+    /// Claude's top family (Fable) runs only where a delegation names it with `model_reason`, never by
+    /// the register (user rule 23.11.2026, TC#155: Opus the default, Fable an explained exception).
+    /// Name-based through the prior, so a learned tier neither lifts Opus out nor lets Fable back in;
+    /// other providers' top models stay eligible.
     public static func namedOnly(_ model: RegistryModel) -> Bool {
         model.provider == "claude"
             && ModelCapabilityPrior.tier(id: model.id, name: model.displayName, isDefault: false, isFree: false) == .top

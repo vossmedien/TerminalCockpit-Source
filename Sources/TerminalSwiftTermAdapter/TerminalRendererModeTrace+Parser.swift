@@ -13,6 +13,10 @@ protocol TerminalTraceParserSink {
     mutating func deviceControl(collect: [UInt8], final: UInt8)
 }
 
+/// SwiftTerm 1.19.0's `EscapeSequenceParser` for the scan (review of TC#83): the transition
+/// table is built by the same rules in the same order (`buildVt500TransitionTable`, where `r` is
+/// half-open) and `feed` follows `parse`, including the OSC/APC run that skips controls, the
+/// error rule for bytes from 0xA0 and the parameter limit. Line numbers refer to that file.
 struct TerminalTraceParser {
     enum State: UInt8, CaseIterable {
         case ground, escape, escapeIntermediate, csiEntry, csiParam, csiIntermediate, csiIgnore

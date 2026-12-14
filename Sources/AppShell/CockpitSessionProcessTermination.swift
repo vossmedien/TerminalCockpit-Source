@@ -59,6 +59,7 @@ extension CockpitRootView {
         // This read-only discovery also covers deferred/minimized tiles, even when the
         // setting changed since launch. It cannot materialize or restart an absent process.
         try await CockpitPersistentTerminals.stopRetainedFrontend(for: session)
+        // A tile this run never attached reads "not connected" from the host's inventory (TC#66).
         CockpitWriterClaimObservation.refreshHostKeys(force: true)
         // A stopped or closed tile takes its own OpenCode service with it (review 8, point 5).
         if session.isOpenCodeSession {
@@ -77,6 +78,8 @@ extension CockpitRootView {
             tile: session.id, model: session.model, directory: URL(fileURLWithPath: session.path),
             environment: OpenCodeTileLookupSeam.environment, home: home, account: account,
         ) else { return }
+        // `opencode api` boots a server when the tile's own one has ended, and every boot restarts the
+        // turns of all tiles on the account's database (F2, 17.11.2026). No service, no turn to end.
         let stopped = await readOpenCodeStore(lookup, priority: .userInitiated) { lookup in
             OpenCodeSessionInterrupt.stop(
                 sessionID: thread, executable: lookup.executable, environment: lookup.environment,

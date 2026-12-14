@@ -2,6 +2,11 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// Which quota notices need the user (user finding 26.10.2026, "diverse Kontingentfehler"): a switch that
+/// applied, an early attempt at the group threshold that left the session in place (the hard limit tries
+/// again) and a failure with a next candidate settle themselves and stay in the log; no account left at the
+/// limit, an early failure that may have stopped the session, a goal that did not carry on and a failed manual
+/// switch remain banners.
 enum CockpitQuotaNotices {
     /// `inPlace`: the session provably still runs on its account, or the target refused without effect. A
     /// stopped session never reaches the hard limit that would retry it, so its work would lie idle unseen.
@@ -14,6 +19,11 @@ extension CockpitLimitSwitch {
     /// The account each session's failed automatic switch was reported on, with its quota then.
     static var failureNotices: [SessionID: (account: AccountID, departure: Departure)] = [:]
 
+    /// A failed automatic switch is reported once per limit stretch on its account. The stretch outlives
+    /// `handled`: a Claude lead's status leaves `limited` whenever its workers, a goal resume or a
+    /// recovery restart run (27.10.2026: bmos and ~40 tiles were told every few minutes). It ends when
+    /// the account's quota reads higher (`settleFailureNotices` each pass), an applied switch moves the
+    /// session (`carry`) or the session closes.
     static func notifiesFailure(
         _ session: SessionID, account: AccountID, remaining: Double?, now: Date = Date(),
     ) -> Bool {

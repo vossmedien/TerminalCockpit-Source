@@ -32,6 +32,8 @@ final class CockpitYoloAnswerLedger {
     private var inFlightDialogs: [String: String] = [:]
     private var retryAt: [String: Date] = [:]
     private var attempts: [String: Int] = [:]
+    /// Dialog instances (`dialogKey`) the chain left to the user as critical, with the reason: theirs for
+    /// good, whatever a later read of the screen says (#160).
     private var critical: [String: String] = [:]
     /// Dialog instances (`dialogKey`) the chain gave up on: the user's again, with their banner.
     private var givenUp = Set<String>()
@@ -160,6 +162,12 @@ final class CockpitYoloAnswerLedger {
         echoes[question.sessionID] = covered.map { (selectionSince: $0, answeredAt: now) }
     }
 
+    /// The dialog the chain just answered stays on the terminal's screen a moment after the key, and
+    /// the session's question gives way to the selection read from that screen: a question without an
+    /// occurrence, new to the chain and judged again. It rang 0.6 s after the answer, iPhone alert
+    /// included (#160, build 2014). The very selection the answered question covered is that dialog, not
+    /// a question; a new selection on the screen, a declared dialog or a minute without the screen moving
+    /// on asks again.
     func echoesAnswer(_ question: CockpitQuestion, selectionSince: Date?, now: Date) -> Bool {
         guard question.occurrenceID == nil, question.origin == .screenSelection || question.origin == .hiddenList,
               let echo = echoes[question.sessionID], let since = selectionSince

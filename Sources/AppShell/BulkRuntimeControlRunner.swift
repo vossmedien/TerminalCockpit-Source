@@ -3,6 +3,10 @@ import Foundation
 import OrchestrationFeature
 import SessionFeature
 
+/// Runs one batch: up to `maxConcurrent` tiles at once, the coordinator always alone. All transfer,
+/// history and permission checks stay in `apply`. One tile's failure or cancellation never ends the
+/// batch (16.11.2026, 092: one CancellationError left 43 leads "gestoppt"); only a cancelled batch
+/// task, a revoked gate or a STOP does.
 @MainActor
 enum BulkRuntimeControlExecutor {
     typealias Subject = BulkRuntimeControlSubject

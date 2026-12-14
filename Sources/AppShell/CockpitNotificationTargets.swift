@@ -2,6 +2,10 @@ import Foundation
 import Observation
 import UserNotifications
 
+/// Where the Cockpit's notifications may go (TC#127): the Mac's Notification Center and the iPhone
+/// companion, switched apart. The one place that reads the switch: every macOS notification is added
+/// through `add(_:completion:)`, every iPhone alert asks `reachesPhone`. The inbox, the question popups
+/// in the window and the API stay as they are, so a question remains answerable with both off.
 @MainActor
 @Observable
 final class CockpitNotificationTargets {

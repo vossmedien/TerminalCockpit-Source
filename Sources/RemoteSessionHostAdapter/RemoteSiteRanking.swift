@@ -6,6 +6,12 @@ public enum PlacementTarget: Equatable, Sendable {
     case site(String)
 }
 
+/// The order in which a new worker tries the Macs (delegation 8a026ada, user 22.11.2026: spread by load
+/// and task, no Mac at 100 % while another has room). This Mac counts like any site. Hosts under the
+/// target come first, least busy first; this Mac gets a small bonus because a remote start costs a
+/// sync. Then sites without a reading (their own probe decides), then hosts at or over the target,
+/// least busy first. The list ends at `.local`, which always starts. `RemotePlacementPolicy` stays
+/// the hard admission right before a remote start.
 public enum RemoteSiteRanking {
     public static let target = 0.8
     public static let localBonus = 0.1
@@ -55,7 +61,7 @@ public enum RemoteSiteRanking {
         return Array(all[...end])
     }
 
-    /// One log line: every reading and the choice, e.g. `Dev-Mac 98 %, BuildHost 12 % → BuildHost`.
+    /// One log line: every reading and the choice, e.g. `Dev-Mac 98 %, Inhouse 12 % → Inhouse`.
     public static func describe(local: Double?, sites: [Load], chosen: String) -> String {
         func percent(_ value: Double?) -> String {
             value.map { "\(Int(($0 * 100).rounded())) %" } ?? "?"
@@ -100,7 +106,7 @@ public enum RemoteSignIn {
     }
 }
 
-/// When a missing sign-in goes to the inbox (delegation sample): once per site and account, again a
+/// When a missing sign-in goes to the inbox (delegation 8a026ada): once per site and account, again a
 /// day later if the site still refuses (the inbox archives the first entry after a day, and a worker
 /// must never fall back silently), and anew after the site answered signed in once. `markers` maps a
 /// site and account to the time of its last entry.

@@ -2,6 +2,15 @@ import CompanionAPI
 import Foundation
 
 extension CompanionBridge {
+    /// Keep record kinds in separate CloudKit writes. Custom zones can reject an entire write
+    /// when one record fails; a bad inbox event must not take down the heartbeat or sessions.
+    /// A later failed batch must not resend earlier saved content or ring its questions again.
+    /// A refused write is not retried whole: on 26.10.2026 the same 100 session records failed every
+    /// tick (CKError 6, underlying 2009), the throw left 320 changed records unsaved and retried them
+    /// all every few seconds; the iPhone's history stalled. The kind's batch size shrinks; a record
+    /// refused alone goes last from then on and holds nothing else. CloudKit saying it is busy
+    /// (`isBusy`) ends the pass after that: halves tried at once sent more than before, ever smaller
+    /// writes every few seconds (31.10.2026, 500 writes in ten minutes), and every refusal met the next.
     func saveUploads(
         _ items: [CompanionEnvelope], woken: Set<String> = [],
         materials: [String: CompanionMirrorMaterial] = [:], now: Date = Date(), deferrable: Set<String> = [],
@@ -131,6 +140,8 @@ extension CompanionBridge {
         pacing.noteBusy(retryAfter: Self.retryAfter(of: error), now: now)
     }
 
+    /// One CloudKit write stays well below its request size: 100 session records with their messages
+    /// failed as one write on every tick (25.10.2026, CKError 6). A single larger record goes alone.
     static let batchBytes = 1_000_000
     static let batchCount = 100
 
@@ -174,6 +185,8 @@ extension CompanionBridge {
     ) -> (items: [CompanionEnvelope], woken: Set<String>, deferrable: Set<String>) {
         var due: [CompanionMirrorPacing.Track: [CompanionEnvelope]] = [:]
         let isLeased = { (item: CompanionEnvelope) in publication.materials[item.recordName]?.isLeased == true }
+        // Every record that may age counts, whether it moved this tick or not: a count that changes from
+        // tick to tick moves every record's refresh with it and brings bursts (TC#33).
         let displays = publication.items.count { [.session, .orchestrator].contains($0.kind) && !isLeased($0) }
         for item in publication.items {
             let material = publication.materials[item.recordName]
@@ -196,6 +209,7 @@ extension CompanionBridge {
             let room = min(CompanionMirrorPacing.agedRecordsPerPass, limit - backlog.count) - leases.count
             let display = aged.filter { !isLeased($0) }
             backlog += display.prefix(max(0, room))
+            // No room left, or more leases due than one pass takes: the rest goes with the next tick (TC#33).
             if leases.count == dueLeases.count, room > 0 || display.isEmpty {
                 pacing.noteAgedPass(now: now)
             }
@@ -269,6 +283,12 @@ extension CompanionBridge {
         wakingQuestions.subtract(woken.union(removed))
     }
 
+    /// A refusal of an answer, a choice or a delegation decision lies in the state zone, which wakes
+    /// no iPhone: its silent push is retired, as its saves spent the background pushes iOS grants
+    /// the app. The question, still open, is saved again on the next tick, after the refusal; the
+    /// silent push of that update has the phone read the refusal and report it, also in the
+    /// background. A question gone meanwhile is removed as usual instead. A final receipt while the
+    /// phone is not in front also rings, as a milestone (`queueReceiptNotice`, TC#59).
     func wakePhone(after result: CompanionCommandResult, now: Date = Date()) {
         queueReceiptNotice(for: result, now: now)
         guard result.outcome != .executed, let questionID = ledger.questionID(of: result.commandID) else { return }

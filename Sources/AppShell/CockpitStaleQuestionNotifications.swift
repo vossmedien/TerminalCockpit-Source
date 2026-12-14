@@ -25,6 +25,14 @@ enum CockpitStaleQuestionNotifications {
         return lastSweep.map { now.timeIntervalSince($0) >= wait } ?? true
     }
 
+    /// Question banners whose question is not open; other notices (goals, milestones) stay. A session's
+    /// banner (`CockpitQuestionNotifications.identifier`) stays while any question of the session is
+    /// open. A banner of the earlier kind, one per question, goes once its session has one of its own.
+    /// `closedSince` holds when the question of each banner was first found closed: a banner goes
+    /// once its question stayed closed for `ClosedQuestionTracker.closedAfter`, as on the closure
+    /// path. The sweep took banners 4 and 10 s after their question left a read (30.09.2026), and a
+    /// read that missed an open question would have taken its banner for good, as the question
+    /// counts as announced.
     static func stale(
         _ banners: [Banner], open: Set<String>, now: Date, closedSince: inout [String: Date],
     ) -> [String] {

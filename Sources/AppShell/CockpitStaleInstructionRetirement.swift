@@ -2,6 +2,9 @@ import ClaudeCLIAdapter
 import CoreDomain
 import Foundation
 
+/// The rule for old receipts: what stayed unproven for 72 hours is closed, and nothing is sent. October
+/// left 869 of them, probed forever, some holding tiles awake (1.11.2026); a worker's report addressed
+/// to a tile that moved on could never settle and repeated its journal conflict all day.
 @MainActor
 enum CockpitStaleInstructionRetirement {
     static let interval: TimeInterval = 6 * 60 * 60

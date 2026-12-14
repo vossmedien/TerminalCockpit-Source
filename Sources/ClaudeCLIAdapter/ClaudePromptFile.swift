@@ -1,6 +1,14 @@
 import Darwin
 import Foundation
 
+/// The appended system prompt of a Claude tile, handed over as a file (TC#126). On the command line it
+/// was part of every tile's argv, so a `pkill -f "inhouse-run"` aimed at a build script matched the role
+/// text and ended 44 tiles at once (18.11.2026). Claude Code 2.1.327 reads `--append-system-prompt-file`
+/// once at start, unchanged as UTF-8, and appends it like `--append-system-prompt` (hidden option, probed
+/// 18.11.2026); the recorded prompt element stays equal, so `ClaudePromptSnapshot` compares the same text.
+///
+/// One file per tile (`system-prompt-<tile>.md`, 0600) in the bridge directory; a launch rewrites it, and
+/// `ClaudeBridgeRetention` removes it with the tile's other files when the tile is closed.
 public enum ClaudePromptFile {
     public static let flag = "--append-system-prompt-file"
     static let filePrefix = "system-prompt-"

@@ -3,9 +3,18 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A Claude goal whose Stop hook can no longer find it met, whatever the session does (TC#52). On 18.11.2026
+/// worker bb0f14be lost its Cockpit tools and ran 307 goal rounds; E2B22F, 3BE7E3 and 1A72B1 kept a goal
+/// after their delegation was reported, so every round asked for a report `cockpit_report` refuses. Their
+/// replies varied in wording and called tools, so the transcript loop rules (`ClaudeGoalLoop`) missed them.
+/// These two causes need no wording: a few rounds after the report or the loss pause the goal like a loop
+/// (`pauseLoopingClaudeGoals`), and exactly one question goes to the worker's lead, else to the user.
 enum CockpitUnfulfillableGoals {
     /// Rounds after the report: the first may still be the reporting turn's own check.
     static let reportedRounds = 2
+    /// Rounds after a message that came after the report, none of them working (at most `idleTools` tool calls):
+    /// the message was no new work. adpilot 34530F7E took each lead note, nudge and broadcast as one and ran 63
+    /// rounds of "Unverändert: Ich warte auf den Lead" (TC#190, 01.12.2026); n = 3 as the user asked (TC#52).
     static let reportedRoundsAfterInput = 3
     static let idleTools = 2
     /// Rounds after the loss: one may still finish local work, a third finds the same wall.
@@ -52,6 +61,7 @@ enum CockpitUnfulfillableGoals {
         if let reported, reportHolds(rounds, reported: reported, newerInput: [transcript.goalInputAt, input]) {
             return .reported(delegationID: reported.id)
         }
+        // The latest round may still be open: a fast Stop-hook loop starts it right after the reply (TC#52).
         let closed = rounds.last?.reply.isEmpty == true ? rounds.dropLast() : rounds[...]
         if let lost = transcript.cockpitToolsDisconnectedAt,
            case let since = closed.filter({ $0.start >= lost }).suffix(disconnectedRounds),
@@ -139,6 +149,9 @@ enum CockpitUnfulfillableGoals {
     }
 }
 
+/// A new goal for a tile whose delegation is already reported can never be met: its Stop hook asks for a
+/// report `cockpit_report` refuses as a second one, round after round (E2B22F, 18.11.2026 12:15). It is
+/// refused with the way that works instead; ending a goal stays possible.
 enum SessionGoalReportedRefusal {
     static let reason = "delegation_reported"
 
@@ -203,6 +216,9 @@ extension CockpitRootView {
         )
     }
 
+    /// The Cockpit's own wait for a goal that cannot be met any more, else the loop check's. Its own goes
+    /// first: it names the cause and asks the worker's lead, while a loop of "Unverändert: Ich warte auf den
+    /// Lead" would go to the coordinator in the session's words (TC#190).
     func loopingOrUnfulfillableGoalWait(_ session: WorkspaceSession, transcript: ClaudeTranscript) async
         -> ClaudeGoalWait? {
         if let wait = await unfulfillableGoalWait(session, transcript: transcript) {

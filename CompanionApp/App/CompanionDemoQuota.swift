@@ -3,6 +3,7 @@
     import Foundation
 
     extension CompanionDemoTransport {
+        /// Neutral accounts for the quota row and sheet (TC#131): free, tight, at the limit and billed by use.
         static func quotaFixture(now: Date) -> CompanionQuotaDigest {
             func window(_ label: String, _ remaining: Double, hours: Double?) -> CompanionQuotaDigest.Window {
                 .init(label: label, remaining: remaining, resetsAt: hours.map { now.addingTimeInterval($0 * 3600) })

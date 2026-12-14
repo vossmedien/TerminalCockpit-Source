@@ -3,6 +3,8 @@ import Foundation
 import PersistenceAPI
 import ProjectFeature
 
+/// Narrows and pages `cockpit_sessions`: `scope=all` returned ~80 KB for 131 tiles, beyond the MCP
+/// output limit (17.10.2026). Without arguments the answer keeps its format but is bounded.
 public struct SessionInsightFilter: Equatable, Sendable {
     public enum Role: String, Sendable {
         case lead, worker, chat, other

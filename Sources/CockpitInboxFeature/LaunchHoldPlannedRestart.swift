@@ -23,6 +23,11 @@ public struct LaunchHoldLaunchRecord: Codable, Equatable, Sendable {
     }
 }
 
+/// Planned restart or not (ADR 0059): only a regular end of a released run, followed by this launch
+/// within the window, restores the released state. After an unplanned end (crash, kill, power loss: the
+/// launch marker cannot tell them apart) the launch restores by itself when the ended run was released
+/// and began at least `crashLoopWindow` before it (user decision 20.11.2026, ADR 0059 addendum).
+/// Everything else keeps the hold for a decision.
 public enum LaunchHoldPlannedRestart {
     /// End and start belong together; a build swap takes well under a minute.
     public static let window: TimeInterval = 10 * 60

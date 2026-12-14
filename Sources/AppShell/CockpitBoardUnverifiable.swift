@@ -8,6 +8,7 @@ import MacIntegration
 import Observation
 import OrchestrationFeature
 
+/// One progress entry per ticket and source revision, plus live direct-answer states (TC#259, TC#289).
 @MainActor @Observable
 final class CockpitBoardUnverifiable {
     static let shared = CockpitBoardUnverifiable()
@@ -50,6 +51,7 @@ final class CockpitBoardUnverifiable {
         }
     }
 
+    /// Submits a Mac Inbox-card click through `InboxDecisionDesk`, the same queue iPhone and MCP use (TC#289).
     func submitUserAnswer(
         for item: InboxItem, option: String, desk: InboxDecisionDesk = InboxDecisionDesk(inbox: .standard),
     ) {

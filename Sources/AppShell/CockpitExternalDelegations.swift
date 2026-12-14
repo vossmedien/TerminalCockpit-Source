@@ -39,6 +39,7 @@ extension CockpitRootView {
         let target: (agent: String, project: PersistedProject, action: OrchestratorAction)
         do {
             target = try await externalDelegationTarget(request)
+            // TC#169: only a named ticket binds here; without one an external request stays as it was.
             try await admitBoardTicket(request, projectID: target.project.id, lead: nil)
         } catch {
             return decline(error.localizedDescription)
@@ -69,6 +70,7 @@ extension CockpitRootView {
     private func externalDelegationTarget(
         _ request: DelegationRequest,
     ) async throws -> (agent: String, project: PersistedProject, action: OrchestratorAction) {
+        // `board-start` is the user's own click alone; a file that only claims it starts nothing (TC#36).
         guard let agent = request.externalAgentID, ExternalDelegationReceipt.isValidAgentID(agent),
               !CockpitBoardStart.isUnclicked(request, planning: true) else {
             throw ExternalDelegationRefusal(String(localized: "Die external_agent_id ist ungültig.", bundle: .main))
@@ -90,6 +92,8 @@ extension CockpitRootView {
         return (agent, project, action)
     }
 
+    /// A named target_project wins over the caller's cwd and takes the same check; it is never
+    /// dropped in favour of the cwd's project (9a5cbf82 started in projectx instead, 20.10.2026).
     static func externalDelegationProject(
         for request: DelegationRequest, in projects: [PersistedProject],
     ) throws -> PersistedProject {
@@ -124,6 +128,9 @@ extension CockpitRootView {
         }
     }
 
+    /// TC#196, part 3: with `keep_acceptance` the requester accepts and integrates, yet the project's lead hears of
+    /// the result once (on the first record of the report), as information only. Nothing sets `leadAskedAt`, so
+    /// the lead gets no acceptance duty and `acceptedWithoutIntegration` stays as it is.
     func informLeadOfKeptAcceptance(_ report: DelegationReport, receipt: ExternalDelegationReceipt) {
         guard let project = externalReportProject(receipt), let binding = orchestration?.projectLead(for: project),
               let lead = projectLeadSession(binding),
@@ -215,6 +222,7 @@ extension CockpitRootView {
     }
 }
 
+/// Delegations whose kept-acceptance result the lead heard of in this run (TC#196).
 @MainActor
 enum CockpitKeptAcceptanceNotes {
     static var sent = Set<String>()

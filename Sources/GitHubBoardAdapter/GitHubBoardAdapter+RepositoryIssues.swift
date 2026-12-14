@@ -24,6 +24,10 @@ public struct GitHubRepositoryIssues: Equatable, Sendable {
     public var unchanged: Bool
 }
 
+/// TC#196: open issues created outside the Cockpit (`gh issue create`, a journey worker) join the board. Reads
+/// go through REST `GET /repos/{repo}/issues` with `If-None-Match` on the first page while all open issues fit
+/// it: an unchanged page then means no new and no closed issue. Adding uses the same
+/// mutation as `createIssue`, and sets `Status` only on an item that has none: never overwrites a column.
 public extension GitHubBoardAdapter {
     /// Ceiling: five pages of 100 open issues per repository; a larger backlog is cut off here.
     internal static let issuePages = 5

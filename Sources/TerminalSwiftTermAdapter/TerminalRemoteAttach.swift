@@ -38,6 +38,10 @@ struct TerminalRemoteLaunch: Sendable {
     }
 }
 
+/// One background attach of a remote tile, run by the attach queue (TC#84): connection, control reply
+/// and replay transfer never touch the main actor. The tile is this attach's generation: it acts on an
+/// outcome only while it still holds this object. A stop meanwhile ends the process in the other Mac's
+/// host and no stand-in ever starts.
 final class TerminalRemoteAttach: @unchecked Sendable {
     struct Opened: Sendable {
         let result: TerminalHostClient.OpenResult

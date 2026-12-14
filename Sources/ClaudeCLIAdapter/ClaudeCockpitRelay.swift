@@ -66,6 +66,7 @@ public enum ClaudeCockpitRelay {
         public let at: Date
         /// The conversations whose transcript may show it: the tile's and the one its process records.
         public let conversations: [UUID]
+        /// Where a body over the channel's limit went; the message names this path (TC#268 P5).
         public var file: URL?
     }
 
@@ -144,6 +145,11 @@ public enum ClaudeCockpitRelay {
     /// How far back the delivery check reads at most to find the moment a message went out.
     static let deliveryWindowLimit = 8_000_000
 
+    /// TC#302: what the transcript shows of the message, read back to the moment it went out (a compaction
+    /// wrote 967 KB behind a report within the 20 s check, 06.12.2026). A window that shows nothing grows
+    /// fourfold until its first dated record is older than the send, it holds the whole file, or it reaches
+    /// `deliveryWindowLimit`; `reachedBack` false then, as a miss there proves nothing. `window` is where the
+    /// next poll starts. nil without a transcript.
     static func deliveryRead(
         _ sent: Sent, in conversation: UUID, of tile: ClaudePeerTile, senderPID: Int32, window: Int,
     ) -> (delivery: ClaudePeerDelivery, reachedBack: Bool, window: Int)? {

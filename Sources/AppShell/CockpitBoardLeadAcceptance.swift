@@ -3,6 +3,9 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#355: an acceptance, journey or integration order (`execution_mode: acceptance`) binds tickets in
+/// "Umgesetzt" and the tickets of accepted implementation orders; their column stays and they hold no WIP slot.
+/// An implementation order keeps `BoardStartRule.lead`, where "Umgesetzt" stays closed.
 extension CockpitBoardLeadStart {
     static func isAcceptance(_ request: DelegationRequest, earlier: [BoardLeadReservation]) -> Bool {
         (request.executionMode ?? request.contract?.executionMode) == .acceptance

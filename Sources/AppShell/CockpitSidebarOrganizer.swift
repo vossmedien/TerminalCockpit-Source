@@ -126,6 +126,9 @@ enum SidebarProjectActivity: Int, Comparable {
         statuses.contains(.done) && statuses.allSatisfy { $0 == .done || $0 == .stopped }
     }
 
+    /// "1 fertig · 1 bereit" for a project whose most urgent session is done while others still rest
+    /// open: such a project stays under "Offen" (`isFinished`), so its row must not claim plain
+    /// "Fertig" (27.10.2026). Nil when every open session is done or stopped, or nothing is done.
     static func restingMixTitle(_ statuses: [SessionStatus]) -> String? {
         let done = statuses.count { $0 == .done }
         guard done > 0, !isFinished(statuses),

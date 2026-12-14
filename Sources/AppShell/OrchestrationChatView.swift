@@ -20,6 +20,8 @@ struct OrchestrationChatView: View {
     var hide: (() -> Void)?
     var voiceTargets: [VoiceConversationTarget] = []
     var executeVoice: (@MainActor (VoiceBackendRequest) async -> VoiceBackendReply)?
+    /// Set by the Agents page (TC#134): its header owns the menu, so the chat shows neither its own head
+    /// nor the channel switch. The quick chat leaves it nil and keeps both.
     var chrome: OrchestrationChatChrome?
     /// While the page answers a session's question, the composer writes to that session instead.
     var redirect: OrchestrationChatRedirect?

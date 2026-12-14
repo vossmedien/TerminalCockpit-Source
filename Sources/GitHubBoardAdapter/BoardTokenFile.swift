@@ -2,9 +2,15 @@ import Foundation
 import LocalAuthentication
 import Security
 
+/// The user's token file, adopted into the data protection keychain (the same path the Jev key takes):
+/// the keychain cannot be written from a shell, so the user leaves the token in a private file and the
+/// app moves it into its own keychain the first time it finds none. An existing item is replaced only
+/// when GitHub rejected it and the file is newer than the item and holds another token (TC#95), so a new
+/// token reaches the app once and a rejected file token is never adopted again. The file is checked like
+/// the Jev key file (own regular file, no symlink, owner-only, at most 1 KiB).
 public extension KeychainBoardTokenSource {
     static let defaultTokenFile = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".config/exampleorg/github-board/token")
+        .appendingPathComponent(".config/vossmedien/github-board/token")
 
     /// True when a token is in the keychain afterwards. Never shows a dialog; call it off the main thread.
     @discardableResult

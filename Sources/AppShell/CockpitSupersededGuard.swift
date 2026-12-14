@@ -2,6 +2,12 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#244 (224-B): one predicate for every automatic and manual relaunch. A delegation its lead replaced
+/// (`supersededBy`, TC#243) is never continued again: not by the limit pass, a limited goal's resume, an account
+/// or provider switch, a goal resume, `reopen` or a bulk resume. BetterIPTV, 04.12.2026: `f39e23ee`, replaced by
+/// `e6e6815e` the day before, ran on after an account switch next to its successor. The lock hangs on the
+/// delegation, never on an account or a session ID alone (lead's decision 4): a tile's link names its
+/// delegation first, else the receipt that names the tile; a tile its link binds to another delegation is free.
 @MainActor
 final class CockpitSupersededGuard {
     struct Entry: Equatable, Sendable {
@@ -85,12 +91,14 @@ final class CockpitSupersededGuard {
 }
 
 extension CockpitRootView {
+    /// The limit pass's whole subject list; the superseded lock is read fresh before it decides (TC#244).
     func limitSwitchSubjects() -> (
         subjects: [WorkspaceSession], unsettled: Set<SessionID>, reserveHeld: Set<SessionID>,
     ) {
         limitSwitchSubjects(in: bulkRuntimeSessions)
     }
 
+    /// A relaunch that stopped at a replaced delegation tells the lead once, with the reason (TC#244).
     func supersededRefusal(_ session: WorkspaceSession) -> CockpitSupersededGuard.Entry? {
         guard let entry = CockpitSupersededGuard.shared.entry(for: session.id) else { return nil }
         notifyOwnerOfSupersededRelaunch(session, entry: entry)

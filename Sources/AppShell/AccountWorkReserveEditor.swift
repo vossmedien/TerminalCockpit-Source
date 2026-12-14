@@ -21,6 +21,9 @@ struct AccountWorkReserveDraft: Equatable {
     }
 }
 
+/// Every change is saved on its own: the switch at once, the stepper after a short pause, and whatever is
+/// still pending when the sheet closes. It had its own "Reserve sichern" button, and "Fertig" dropped a
+/// switched-off reserve without a word (30.09.2026).
 struct AccountWorkReserveEditor: View {
     static let stepperPause: Duration = .milliseconds(600)
 

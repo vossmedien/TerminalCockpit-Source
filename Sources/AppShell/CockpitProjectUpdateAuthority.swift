@@ -4,6 +4,10 @@ import Foundation
 import PersistenceAPI
 import ProjectFeature
 
+/// Who may change which project, re-checked in the app before any effect. A managed tile renames
+/// only its own project and never moves a folder; an external agent acts only while the user's
+/// "Externe Agenten dürfen Sessions steuern" setting is on (token checked at admission). The board-start
+/// pause and rules (TC#309) belong to the project's lead: a worker of the project never lifts or clears them.
 enum CockpitProjectUpdateAuthority: Sendable {
     struct Session: Equatable, Sendable {
         let id: String

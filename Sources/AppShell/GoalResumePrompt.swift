@@ -7,6 +7,8 @@ import TerminalAPI
 /// Only the exact state "question visible, option 1 (Resume goal) selected" qualifies, so a
 /// confirming Return can never pick "Leave paused" or reach an ordinary composer.
 enum GoalResumePrompt {
+    /// Measured on codex-cli 0.174.0 (TC#268 P7, 06.12.2026): `codex resume` offers no flag or RPC to
+    /// answer the TUI startup picker "Resume paused goal?"; one Return remains a marked fallback.
     static let fallbackReason = "Codex-TUI-Startdialog bietet keinen Protokoll- oder CLI-Schalter"
 
     static func isAwaitingResumeConfirmation(_ text: String) -> Bool {
@@ -189,6 +191,7 @@ enum SessionGoalDelivery {
     }
 }
 
+/// Result of attempting Codex/DeepSeek session-input delivery over the app-server (TC#268 P7 + P6).
 enum CodexSessionInputResult: Equatable {
     case accepted(turnID: String)
     case fallback(reason: String)

@@ -4,6 +4,9 @@ import Foundation
 import PersistenceAPI
 import ProjectFeature
 
+/// A session's delegation keeps a receipt like an external one, without an agent ID: a lost or
+/// misdelivered Cockpit notice (d329c5f9, 06.10.: declined into another account session) then no
+/// longer leaves its requester and the coordinator with "unknown, not proven" for days.
 public extension DelegationInbox {
     func leadHandback(for report: DelegationReport) throws -> LeadHandbackReceipt? {
         try leadHandback(digest: LeadHandbackReceipt.identity(of: report))
@@ -55,6 +58,7 @@ public extension DelegationInbox {
         id: String, state: ExternalDelegationReceipt.State, reason: String? = nil, workerSessionID: String? = nil,
         now: Date = Date(),
     ) -> Bool {
+        // #348: read and written under the lock `withdraw` takes; a withdrawn receipt stays withdrawn.
         underWithdrawLock {
             guard var receipt = sessionReceipt(id: id), receipt.state != .reported, receipt.withdrawnAt == nil
             else { return false }
@@ -103,7 +107,9 @@ public extension DelegationInbox {
         let ids = names.filter { $0.hasPrefix("delegation-") && $0.hasSuffix(".json") }
             .map { String($0.dropFirst("delegation-".count).dropLast(".json".count)) }
         let receipts = ids.compactMap { cachedExternalReceipt(id: $0) }
-        return Array(receipts.sorted { $0.updatedAt > $1.updatedAt }.prefix(limit))
+        // Sorts positions, not the large receipts: their copies were most of this listing (2111, #356).
+        let dates = receipts.map(\.updatedAt)
+        return dates.indices.sorted { dates[$0] > dates[$1] }.prefix(limit).map { receipts[$0] }
     }
 }
 
@@ -172,6 +178,7 @@ public extension DelegationInbox {
             guard var receipt = try leadHandback(digest: decision.reportDigest), receipt.lead == lead
             else { throw LeadHandbackError.conflict }
             try decision.validate(for: receipt)
+            // TC#400: a correction whose revision is proven integrated may still be accepted.
             if let previous = receipt.decision, !previous.reopensCorrection(decision) {
                 if previous == decision {
                     return receipt

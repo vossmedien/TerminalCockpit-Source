@@ -40,6 +40,11 @@ extension CockpitRootView {
         )
     }
 
+    /// Only present sessions (visible tile, running process, restore or reopen in flight) are
+    /// supervised. Passing every workspace session kept all closed tiles supervised: on 12.11.2026
+    /// 2564 selections (1629 sessions, 2508 of closed tiles, 935 doubled as `unconnected`) were 782 KB
+    /// of each 2.9 MB orchestration save, and every closed tile was offered for assignment each minute.
+    /// Before the workspace bootstrap no tile is restored yet, so every session still counts.
     func assignWorkspaceSessions() async {
         guard isPrimaryWindow, let orchestration else { return }
         let present = didBootstrapWorkspace ? presentSessionIDs() : Set(workspaceSessions.map(\.id))

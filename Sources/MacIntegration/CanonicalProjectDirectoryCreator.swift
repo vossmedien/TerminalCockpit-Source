@@ -3,7 +3,7 @@ import ProjectFeature
 
 /// Filesystem boundary for an explicitly user-directed Cockpit project folder request.
 public actor CanonicalProjectDirectoryCreator: ProjectDirectoryCreating {
-    public static let canonicalRootPath = "/Users/Shared/Projects"
+    public static let canonicalRootPath = "~/Projects"
 
     /// Read-only admission for registering an existing project. Call from outside the UI actor.
     public nonisolated static func isExistingCanonicalProjectPath(

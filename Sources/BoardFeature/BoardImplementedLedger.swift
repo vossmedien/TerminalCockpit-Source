@@ -1,6 +1,16 @@
 import CoreDomain
 import Foundation
 
+/// TC#364: the board's memory of "Umgesetzt" per ticket, so a hand reset holds against the automation. Each board
+/// listing is observed: an item seen in "Umgesetzt" (or written there) and later listed back in work with a newer
+/// revision was reset by a person; its candidate is held, so neither `markImplemented` nor the label alignment
+/// (TC#250) takes it back to "Umgesetzt". Only a new candidate with a declared completion may. Pure and Codable; the
+/// app keeps it in a file (`Sources/AppShell/CockpitBoardDeliveredStage.swift`).
+///
+/// Revisions are the adapter's `issueUpdatedAt|projectItemUpdatedAt` ISO stamps; a reset is read from the project
+/// item's part alone (`columnStamp`), which a column move changes and the cockpit's own comments and label writes
+/// do not, so a listing older than the recorded state is never read as a reset. Ceiling: a reset made before this
+/// ledger first saw the ticket in "Umgesetzt" is unknown to it; the next reset is caught. Closed tickets leave it.
 public struct BoardImplementedLedger: Codable, Equatable, Sendable {
     public struct Entry: Codable, Equatable, Sendable {
         /// The item's revision while it is known to stand in "Umgesetzt"; nil otherwise.
@@ -110,6 +120,7 @@ public struct BoardImplementedLedger: Codable, Equatable, Sendable {
         entries[Self.key(reference)] = entry
     }
 
+    /// The alignment should remove the leftover label instead of moving the item (TC#250 after a reset).
     public func dropsLabel(_ item: BoardItem) -> Bool {
         item.isDelivered && Self.resetColumns.contains(item.column) && entry(item.reference)?.dropsLabel == true
     }

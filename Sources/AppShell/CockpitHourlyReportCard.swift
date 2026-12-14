@@ -4,6 +4,8 @@ import LeitstandFeature
 import LeitstandRelayAdapter
 import SwiftUI
 
+/// Hourly report in the Mac app's history view (`⌘Y`): compact numbers (TC#322) and, when the relay sends
+/// one, the hour as prose per project (TC#339).
 struct CockpitHourlyReportCard: View {
     @State private var report: LeitstandHourlyReport?
     @State private var loading = false
@@ -121,6 +123,7 @@ struct CockpitHourlyReportContent: View {
     }
 }
 
+/// TC#339: the hour as prose — one headline, then per project a short text and its item groups, two per row.
 struct CockpitHourlyNarrativeView: View {
     let narrative: LeitstandHourlyReport.Narrative
 

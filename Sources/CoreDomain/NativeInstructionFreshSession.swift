@@ -1,6 +1,10 @@
 import Foundation
 
 public extension NativeInstructionReceipt {
+    /// A worker's first brief still not taken in after its one redelivery may go, once, to a fresh session of
+    /// the same tile: a new Claude process with a new conversation, so nothing the old one held (a paste stuck
+    /// in its composer, a startup that never settled) stands in the way (TC#153). `recoveredFromRuntimeRevision`
+    /// names the process it left; set, the brief has had its fresh session and a further loss is a failed start.
     var canRedeliverInFreshSession: Bool {
         launchPlan != nil && launchState == .bound && phase == .unknown
             && authorizationScope == "worker-handoff" && authorizationID == intentID

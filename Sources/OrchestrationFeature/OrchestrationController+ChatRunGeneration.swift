@@ -9,6 +9,11 @@ public enum OrchestrationProviderEffect: Sendable, Equatable {
     @TaskLocal public static var current: Self = .none
 }
 
+/// The counter a chat turn stays bound to: the task generation for the user's turns, which may act
+/// on the task picture, the control generation (bumped only by pause, stop, failure and settings
+/// changes) for agent information. It applies no findings and forwards at most a marked message to
+/// a lead, so routine session churn must not discard it (31.10.2026: every message of a managed
+/// session ended in NATIVE_REPLY_UNCONFIRMED while the fleet was busy).
 @MainActor
 final class ChatRunGeneration {
     let value: Int
@@ -84,6 +89,8 @@ extension OrchestrationController {
         else { throw CancellationError() }
     }
 
+    /// A local coordinator's chat binds to its provider: the per-run usage thread its first call
+    /// records is no change of target (24.10.2026: every agent message ended in TARGET_CHANGED).
     private func chatTargetThreadIsCurrent(_ target: OrchestratorChatTarget, replyThreadID: String?) -> Bool {
         usesClaudeCoordinator ? coordinatorMessageThread == target.threadID
             : state.settings.orchestratorThreadID == (replyThreadID ?? target.threadID)

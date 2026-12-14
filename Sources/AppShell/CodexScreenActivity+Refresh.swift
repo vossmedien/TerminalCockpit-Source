@@ -3,6 +3,9 @@ import Foundation
 import SessionFeature
 
 extension CockpitRootView {
+    /// Every running tile counts, also a closed one that keeps working: a prompt there is just as
+    /// much the user's, and nobody else would see it. A tile's live agent signal comes first; its
+    /// screen is read only under signal silence or for a blocked tile's dialog (TC#80).
     func refreshCodexScreenActivity(readsNewOutput: Bool = true) {
         ScreenStateRuleStore.shared.refreshIfNeeded()
         let activity = CodexScreenActivity.shared, signals = AgentSignalBoard.shared
@@ -72,6 +75,8 @@ struct CodexScreenPass {
         }
     }
 
+    /// A reconnect error seen on a screen stands until the CLI reports after that read that it works
+    /// or is ready: a relaunched Codex that reached its backend must not be replaced again (TC#80).
     static func failureStands(readAt: Date?, signal: AgentSignal?) -> Bool {
         guard let signal, !signal.isBlocked else { return true }
         return readAt.map { signal.reportedAt <= $0 } ?? false
@@ -97,6 +102,7 @@ struct CodexScreenPass {
         let match = screen.classification.fallbackMatch ?? .unknown
         switch activity.fallback(for: screen, session: session.id, match: match) {
         case let .waiting(prompt):
+            // The screen's words wait for the user only under a live block report (TC#142, ADR 0067).
             if CodexScreenActivity.screenWaits(
                 signal: signal, openCodeDialog: session.isOpenCodeSession ? match : nil,
             ) {

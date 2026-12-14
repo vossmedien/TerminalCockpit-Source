@@ -7,6 +7,12 @@ import PersistenceAPI
 import ProjectFeature
 import ReleaseChannelFeature
 
+/// When a finished worker's tile and worktree may go. Claude leads have no native handback decision
+/// (the lead-handback ledger reads Codex turn results only), and `GitParallelWork.isMerged` needs a
+/// branch with its own reflog progression in the canonical checkout's HEAD: a worker without changes,
+/// or one integrated through another worktree and pushed, was never accepted, so ~80 finished tiles
+/// and their worktrees stayed (17.10.2026). Acceptance by integration closes that gap; everything
+/// else keeps the existing closure guards.
 enum CockpitWorkerRetirement {
     enum Verdict: Equatable {
         case accept
@@ -36,6 +42,9 @@ enum CockpitWorkerRetirement {
         return .accept
     }
 
+    /// A completed native goal, or no goal at all once the work was accepted by integration. "unknown"
+    /// counts as none for accepted work: it means the transcript tail holds no goal notice at all, which an
+    /// active goal would leave there every turn; later turns had pushed the old marker out (27.10.2026).
     static func goalPermitsClosure(_ state: SessionGoalSnapshot.State?, accepted: Bool) -> Bool {
         state == .complete || (accepted && (state == .absent || state == .unknown))
     }
@@ -201,6 +210,8 @@ extension CockpitRootView {
         }
     }
 
+    /// The same for any finished worker: also an external agent's, which has no link. Returns the content
+    /// reason a kept worktree stays for (TC#352).
     @discardableResult
     func retireWorktree(
         _ session: WorkspaceSession, delegationID: String, repository: String, worktree: String?, branch: String?,
@@ -208,8 +219,8 @@ extension CockpitRootView {
         let pending = await (try? CockpitTaskArtifactCleanup.worker.pending())?
             .contains { $0.manifest.sessionID == session.id.rawValue } ?? true
         // Ownership is read after the suspension above; the retiring tile itself counts once reopened.
-        let tag = "worker \(delegationID) BuildHost-Werkbank"
-        BuildHostWorkbenchCleanup.retireInBackground(
+        let tag = "worker \(delegationID) Inhouse-Werkbank"
+        InhouseWorkbenchCleanup.retireInBackground(
             worktree: worktree, branch: branch, repository: repository, owners: worktreeOwners(worktree),
         ) { CockpitOrchestrationLog.logger.notice("\(tag, privacy: .public): \($0, privacy: .public)") }
         return await retireLocalWorktree(

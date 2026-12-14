@@ -2,6 +2,8 @@ import CoreDomain
 import Foundation
 import OrchestrationFeature
 
+/// TC#268 P4: how a pause or interrupt cut off a session's running turn. Every trigger (GUI,
+/// iPhone, Orchestrator `pauseSession`, Scheduler, Reserve, session reopen) reports this receipt.
 enum SessionInterruptReceipt: Equatable, Sendable {
     /// `turn/interrupt` on the Codex backend the Cockpit holds; false when no turn was running.
     case nativeTurn(interrupted: Bool)
@@ -35,6 +37,12 @@ enum SessionInterruptFallbackReason {
 }
 
 extension CockpitRootView {
+    /// The one way every pause trigger cuts off a running turn (TC#268 P4). Codex and DeepSeek with
+    /// a backend the Cockpit holds: `turn/interrupt` on exactly that backend, no key. Claude, OpenCode
+    /// and a tile without a held backend: the marked Ctrl-C fallback, its reason in the receipt.
+    /// `authorize` runs before each effect; its error ends the interrupt without any fallback.
+    /// A user's own interrupt (`fallsBackOnNativeError`) keeps Ctrl-C when the held backend fails;
+    /// automatic triggers stay closed then.
     func interruptRunningTurn(
         _ session: WorkspaceSession, fallsBackOnNativeError: Bool = false,
         authorize: @escaping @Sendable () async throws -> Void = {},
@@ -70,6 +78,7 @@ extension CockpitRootView {
         return try typedInterruptFallback(session, runtime: runtime, reason: reason)
     }
 
+    /// Marked fallback (TC#268 P4): the only Ctrl-C a pause trigger presses, logged with its reason.
     private func typedInterruptFallback(
         _ session: WorkspaceSession, runtime: WorkspaceSessionRuntime?, reason: String,
     ) throws -> SessionInterruptReceipt {

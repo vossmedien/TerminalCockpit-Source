@@ -3,9 +3,20 @@ import LocalAuthentication
 import os
 import Security
 
+/// The OpenRouter key for Jev in the data protection keychain. It is adopted once from the local key file
+/// the user placed under `~/.config/vossmedien/openrouter/api-key` (0600 in a 0700 folder). The key never
+/// enters the repository, logs or history.
+///
+/// The data protection keychain belongs to the app (team + bundle) across builds and never raises a dialog.
+/// The legacy file keychain binds an item's ACL to the build that wrote it: build 1714 got
+/// errSecInteractionNotAllowed for the key saved by its predecessor and every decision failed with
+/// `missingKey` (26.10.2026). A legacy item is therefore neither read nor deleted; the key is entered once
+/// again or adopted from that file. The older `~/.config/terminal-cockpit/openrouter.key` is no longer read
+/// (it holds a revoked key). The explicit-choice flag has its own `.dataProtection` key, so the flag the legacy
+/// keychain set cannot block the one-time adoption. Same approach as `ProviderBudgetKeychain`.
 public struct JevCredentialStore: Sendable {
     public static let defaultKeyFile = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".config/exampleorg/openrouter/api-key")
+        .appendingPathComponent(".config/vossmedien/openrouter/api-key")
 
     private let service: String
     private let account = "openrouter-api-key"

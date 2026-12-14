@@ -9,6 +9,10 @@ public extension CompanionBridge {
         isPrepared
     }
 
+    /// Reads and starts the iPhone's commands apart from the mirror. In one tick a command waited for
+    /// the snapshot, the encoding and every write, seconds each, and the writes grew under load. It
+    /// prepares the zones itself, so the first command after a start does not wait for the first mirror
+    /// pass either (TC#59). The report feeds the read cadence (`CockpitCompanionReceivePacer`).
     @discardableResult
     func receive(
         level: CompanionAccessLevel, now: Date = Date(), execute: @escaping CompanionCommandExecutor,

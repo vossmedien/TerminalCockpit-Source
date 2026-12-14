@@ -142,6 +142,7 @@ public struct LaunchHoldInbox: Sendable {
 
     public func pending() throws -> [LaunchHoldReceipt] {
         guard FileManager.default.fileExists(atPath: inbox.directory.path) else { return [] }
+        // An unreadable file is skipped, not thrown. Shared listing revision, decode per replaced file (TC#90).
         return try InboxListingCache.shared.names(in: inbox.directory).compactMap { name in
             guard name.hasPrefix(Self.prefix), name.hasSuffix(".json") else { return nil }
             let id = String(name.dropFirst(Self.prefix.count).dropLast(5))

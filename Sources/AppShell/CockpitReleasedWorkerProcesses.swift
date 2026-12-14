@@ -2,6 +2,12 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A worker whose delegation is over (reported and accepted, or reported as cancelled, failed or timed
+/// out) needs no process. Its tile stays as history and closes by the existing rules; only its CLI and
+/// that CLI's MCP children end, and reopening the tile resumes the conversation. Before 16.11.2026 the
+/// process lived as long as the tile, and the tile waited for Git integration or a lead decision that an
+/// aborted worker never gets: 97 cancelled, 16 failed and 3 timed-out links kept their CLI with its MCP
+/// servers, and the development Mac ran at load 300 with 79 Claude CLIs.
 enum CockpitReleasedWorkers {
     /// The lead's time to answer a report, as for the acceptance by integration.
     static let grace: TimeInterval = CockpitWorkerRetirement.acceptanceGrace
@@ -23,10 +29,17 @@ enum CockpitReleasedWorkers {
         return now.timeIntervalSince(max(reportedAt, lastActivity ?? .distantPast)) >= grace
     }
 
+    /// The lead's change request keeps the process only after a successful report: that worker corrects
+    /// its work. A cancelled, failed or timed-out report ends the delegation, and the lead decides each
+    /// of them "changesRequested" (nothing to accept): the decision held all ten cancelled workers' CLIs
+    /// at candidate 1955, unlogged (18.11.2026). Their follow-up is a new delegation or the reopened tile.
     static func changeRequestHold(_ link: WorkerLink, leadDecision: String?) -> String? {
         link.outcome == .success && leadDecision == "changesRequested" ? "Lead verlangt Änderungen" : nil
     }
 
+    /// A Claude turn its account limit interrupted goes on by itself at the reset ("continuing automatically
+    /// at …"): stopping the CLI left worker 6019AF lying after its 11:10 reset (TC#117, 17.11.2026). The
+    /// limit counts only until its reset, so a CLI that does not go on is released after it.
     static func limitHold(claude: Bool, limited: Bool) -> String? {
         claude && limited ? "wartet auf das Kontolimit und setzt am Reset selbst fort" : nil
     }
@@ -50,6 +63,10 @@ enum CockpitReleasedWorkers {
             ? nil : "Freigabefrist bis \(until.ISO8601Format())"
     }
 
+    /// The reason a due worker keeps its process, logged per tile when it changes and again each hour: without
+    /// it a held cancelled worker was indistinguishable from a missed one (17.11.2026). Once per run was not
+    /// enough: the system log keeps a few hours, and two accepted workers of build 2011 held their CLIs for
+    /// ten hours with no reason left to read (TC#113).
     @MainActor static var loggedHolds: [SessionID: String] = [:]
     @MainActor static var loggedHoldAt: [SessionID: Date] = [:]
     static let holdLogRepeat: TimeInterval = 60 * 60
@@ -76,6 +93,8 @@ enum CockpitReleasedWorkers {
 }
 
 extension CockpitRootView {
+    /// Housekeeping step: ends the processes of released workers, keeps their tiles. Unlike the idle
+    /// sleep it ignores the deactivation switch: a finished delegation needs no process (user, 16.11.2026).
     func stopReleasedWorkerProcesses(now: Date = Date()) async {
         guard didBootstrapWorkspace, isPrimaryWindow, !CockpitRunningSessionMemory.isTerminating,
               !CockpitGlobalStopPolicy.shared.isStopped else { return }
@@ -146,6 +165,7 @@ extension CockpitRootView {
             CockpitReleasedWorkers.loggedHolds[session.id] = nil
             return true
         }
+        // TC#113: a due worker that kept its CLI without any logged reason. Every exit names one.
         let reason = !stillDue() ? "nicht mehr fällig (Eingabe oder Folgeauftrag)"
             : releasedWorkerHold(session, link: CockpitWorkerLinks.shared.links[session.id])
             ?? "Prozessstopp nicht ausgeführt"

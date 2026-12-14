@@ -4,17 +4,17 @@ import PerformanceSupport
 import RemoteSessionHostAdapter
 import TerminalAPI
 
-/// lightHost as the second site of the remote session host (ADR 0063, delegation sample): light workers
-/// (mechanical work or a Haiku model) may run on lightHost, BuildHost or this Mac; other workers, routine work
-/// with build included, only on BuildHost or this Mac. Which one comes first is the measured load
-/// (delegation sample, `RemoteSiteRanking`): this Mac counts like a site, hosts under 80 % first.
+/// light-host as the second site of the remote session host (ADR 0063, delegation 3d7927fd): light workers
+/// (mechanical work or a Haiku model) may run on light-host, Inhouse or this Mac; other workers, routine work
+/// with build included, only on Inhouse or this Mac. Which one comes first is the measured load
+/// (delegation 8a026ada, `RemoteSiteRanking`): this Mac counts like a site, hosts under 80 % first.
 /// A site that is busy or unreachable passes the worker on, and with no site left it starts on this Mac
 /// as before. A delegation's `placement: local` skips every site.
 extension CockpitRemoteWorkers {
-    nonisolated static let lightHostEnabledKey = "cockpit.remote.lightHost.workers"
+    nonisolated static let light-hostEnabledKey = "cockpit.remote.light-host.workers"
 
-    static var isLightHostEnabled: Bool {
-        UserDefaults.cockpit.bool(forKey: lightHostEnabledKey)
+    static var isMac99Enabled: Bool {
+        UserDefaults.cockpit.bool(forKey: light-hostEnabledKey)
     }
 
     /// The sites a new worker tries, in order; empty keeps it here.
@@ -24,36 +24,40 @@ extension CockpitRemoteWorkers {
         allSites: [RemoteSessionService] = RemoteSessionService.all,
     ) -> [RemoteSessionService] {
         let effective = mergedRequirements(requirements, workingDirectory: workingDirectory)
-        if light, isLightHostEnabled, !local,
-           let reason = RemoteHostSite.lightHost().refusalReason(for: effective) {
-            logger.notice("lightHost skipped: \(reason, privacy: .public)")
+        if light, isMac99Enabled, !local,
+           let reason = RemoteHostSite.light-host().refusalReason(for: effective) {
+            logger.notice("light-host skipped: \(reason, privacy: .public)")
         }
         return siteNames(
-            light: light, lightHost: isLightHostEnabled, buildHost: isEnabled, local: local,
+            light: light, light-host: isMac99Enabled, inhouse: isEnabled, local: local,
             requirements: effective, sites: allSites.map(\.site),
         ).compactMap { name in
             allSites.first { $0.site.name == name }
         }
     }
 
+    /// `local` (the delegator asked for this Mac) allows no site at all, whatever the switches say.
+    /// Sites that cannot satisfy `requirements` (pushable remote or build tools, TC#205) are excluded.
     nonisolated static func siteNames(
-        light: Bool, lightHost: Bool, buildHost: Bool, local: Bool = false,
+        light: Bool, light-host: Bool, inhouse: Bool, local: Bool = false,
         requirements: RemoteTaskRequirements = .none,
-        sites: [RemoteHostSite] = [.lightHost(), .buildHost()],
+        sites: [RemoteHostSite] = [.light-host(), .inhouse()],
     ) -> [String] {
         guard !local else { return [] }
         var names: [String] = []
-        if light, lightHost {
-            names.append(RemoteHostSite.lightHost().name)
+        if light, light-host {
+            names.append(RemoteHostSite.light-host().name)
         }
-        if buildHost {
-            names.append(RemoteHostSite.buildHost().name)
+        if inhouse {
+            names.append(RemoteHostSite.inhouse().name)
         }
         return names.filter { name in
             sites.first { $0.name == name }?.supports(requirements) ?? false
         }
     }
 
+    /// Builds the placement policy request. `placesWorker` is false on restores and runtime switches so a
+    /// local tile never migrates to a remote site when its provider or model changes (TC#205).
     nonisolated static func placementRequest(
         placesWorker: Bool, resumes: Bool, sites: [RemoteSessionService], worker: Bool,
         projectAllowed: Bool, requiresLocal: Bool, runtime: RemoteRuntime = .claude, requiresLogin: Bool = true,
@@ -72,12 +76,14 @@ extension CockpitRemoteWorkers {
         placesWorker: Bool, resumes: Bool, requiresLocal: Bool,
     ) -> Bool {
         let request = placementRequest(
-            placesWorker: placesWorker, resumes: resumes, sites: [RemoteSessionService.lightHost],
+            placesWorker: placesWorker, resumes: resumes, sites: [RemoteSessionService.light-host],
             worker: true, projectAllowed: true, requiresLocal: requiresLocal,
         )
         return RemotePlacementPolicy().candidate(request) == .remote
     }
 
+    /// Thread-safe mirror of persisted `placement == .local` tile IDs so synchronous OpenCode placement
+    /// reads durable local-placement intent without hopping to the main actor (TC#205).
     final class LocalTileMirror: @unchecked Sendable {
         private let lock = NSLock()
         private var tiles = Set<SessionID>()
@@ -107,6 +113,7 @@ extension CockpitRemoteWorkers {
         localTileMirror.contains(tileID)
     }
 
+    /// Pure durable check across parent links, external worker links and orchestrator records (TC#205).
     static func persistedRequiresLocal(
         _ tileID: SessionID,
         links: [SessionID: WorkerLink],
@@ -119,6 +126,8 @@ extension CockpitRemoteWorkers {
         return orchestratorWorkers.values.contains { $0.tile == tileID.rawValue && $0.placement == .local }
     }
 
+    /// Combines the transient start note with durable worker links so `placement: local` outlives
+    /// `forgetLaunch`, runtime switches and app restarts (TC#205).
     static func resolvedRequiresLocal(_ tileID: SessionID) async -> Bool {
         if launchHint(tileID)?.requiresLocal == true || hasPersistedLocalPlacement(tileID) {
             return true
@@ -133,6 +142,7 @@ extension CockpitRemoteWorkers {
         }
     }
 
+    /// Task requirements from the start note, persisted worker contract and working directory (`#205`, `#266`).
     static func resolvedRequirements(
         _ tileID: SessionID, workingDirectory: URL? = nil,
     ) async -> RemoteTaskRequirements {
@@ -201,6 +211,9 @@ extension CockpitRemoteWorkers {
         return nil
     }
 
+    /// The sites to try before this Mac, by load (`RemoteSiteRanking`), and the log line of the choice.
+    /// When `prefersLocal` is true (`#214`: Mac lead with `placement: auto`), this Mac stays the target
+    /// while its CPU is below `RemoteSiteRanking.target` (80 %).
     static func ranked(
         _ sites: [RemoteSessionService], prefersLocal: Bool = false,
     ) -> (sites: [RemoteSessionService], line: String) {
@@ -227,7 +240,7 @@ extension CockpitRemoteWorkers {
     }
 
     /// Light work needs no Xcode, Computer Use or Chromium: the mechanical class, or a Haiku model the
-    /// requester chose. Routine work may contain a build and stays on this Mac or BuildHost.
+    /// requester chose. Routine work may contain a build and stays on this Mac or Inhouse.
     nonisolated static func isLight(taskClass: DelegationTaskClass?, model: String?) -> Bool {
         if taskClass == .mechanical {
             return true

@@ -1,5 +1,8 @@
 import Foundation
 
+/// Repository identity across renames (#31): the allowlist names repositories, GitHub's `databaseId`
+/// keeps them. Learned from the listing while a name still matches, and resolved once per connection
+/// through GitHub's rename redirect for a configured name that no longer appears in the listing.
 public extension GitHubBoardAdapter {
     /// Every name the repository had, current first, so a folder whose `origin` still names the old
     /// repository is found after a rename. Just the given name for a repository the board never saw.

@@ -160,6 +160,11 @@ final class CockpitPresentationFactsMemo {
     }
 }
 
+/// What the sidebar derives from the whole session inventory, memoised together: the completion
+/// projections re-ran in every body evaluation as well (sample of build 1612: `finishedProjectIDs`
+/// and `completedWorkspaceTasks` ~8 % of the main thread). Per-session values are no part of it:
+/// tiles and rows read their own `CockpitSessionRowModel` (TC#79), so a status change of one session
+/// does not re-render the regions.
 struct CockpitRootFacts: Equatable {
     let completed: [SessionID: OrchestrationTask]
     let finished: Set<ProjectID>
@@ -231,6 +236,10 @@ extension CockpitRootView {
         )
     }
 
+    /// The rows a region hands its subtree (TC#79). The window that serves the facts store reads the
+    /// shared rows, which follow the store, or with area subscriptions the tiles area's rows (ADR 0062);
+    /// another window looks up freshly computed facts. The view state of the store's key goes along: a
+    /// changed goal revision makes the rows read again.
     func sessionRowLookup() -> CockpitSessionRowLookup {
         guard usesSessionFactsStore else { return .facts(sessionPresentationFacts()) }
         if CockpitProjectionAreas.serves(self) {

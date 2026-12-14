@@ -111,6 +111,8 @@ public enum BoardIntake {
             let other = stems(item.title)
             let shared = words.intersection(other).count
             let shorter = min(words.count, other.count)
+            // Measured on the longer side: a long report that mentions a title's few words in passing
+            // is no duplicate of it (review 7.11.2026).
             let longer = max(words.count, other.count)
             guard shorter >= 2, shared >= min(3, shorter), Double(shared) / Double(longer) >= 0.75 else { return nil }
             return (item, shared)

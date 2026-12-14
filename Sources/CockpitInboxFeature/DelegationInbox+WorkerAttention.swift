@@ -13,6 +13,8 @@ public extension DelegationInbox {
         try? save(receipt)
     }
 
+    /// Removes an attention line starting with `prefix` once its cause is gone (TC#421: a hung worker moves again);
+    /// any other line stays.
     func clearWorkerAttention(id: String, prefix: String) {
         guard var receipt = externalReceipt(id: id), receipt.attention?.hasPrefix(prefix) == true else { return }
         receipt.attention = nil

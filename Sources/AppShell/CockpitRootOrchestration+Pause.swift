@@ -3,6 +3,10 @@ import Foundation
 import OrchestrationFeature
 
 extension CockpitRootView {
+    /// `cockpit_runtime_switch` with `pause` (TC#156): the same effect as the pause button of the agents
+    /// page, kept across restarts, and as its "Fortsetzen". The control gate has admitted the request
+    /// already (an external agent only while "Externe Agenten dürfen Sessions steuern" is on, with the
+    /// control token); a tile never reaches the coordinator (`CockpitWorkerOwnership`).
     func performCoordinatorPauseRequest(_ request: RuntimeSwitchRequest, pauses: Bool) async -> RuntimeSwitchResult {
         func result(_ applied: Bool, _ line: String) -> RuntimeSwitchResult {
             .init(requestID: request.id, applied: applied ? 1 : 0, total: 1, lines: [line])

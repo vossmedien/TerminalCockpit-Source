@@ -3,7 +3,16 @@ import CoreDomain
 import Foundation
 import OrchestrationFeature
 
+/// TC#296 slice 1 (6.12.2026, build 2060): worker D61AEC90 reported "abbruch" for delegation fb4beef6 on 18.11.,
+/// but that report stayed in quarantine, so its worker link never read as reported. Its later input (the
+/// orchestrator's hand switches) then counted as owed work, and the limit pass woke the closed delegation on
+/// another account. The durable delegation record decides instead: a closed delegation is never moved or
+/// resumed by the limit pass, the group pass or the limited-goal resume, whatever input followed it.
 extension CockpitRootView {
+    /// The delegation this tile works for, when its durable record says it is closed. Nil for an open one, for a
+    /// tile without a delegation and before the first read of the receipts (then the TC#46 rule decides alone).
+    /// Any open delegation bound to the tile keeps it open, also beside its link: a lead's correction under its
+    /// own delegation ID still moves the worker off an exhausted account.
     func limitSwitchClosedDelegation(_ session: WorkspaceSession) -> String? {
         guard let observation = CockpitLeadHandbackObservation.snapshot, !isProjectLeadTile(session.id)
         else { return nil }

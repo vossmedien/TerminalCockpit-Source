@@ -149,6 +149,10 @@ public enum SessionControlAuthority: Equatable, Sendable {
 
 /// Who may see and answer an entry of the Mac inbox (`cockpit_inbox_decisions`, `cockpit_inbox_action`).
 public extension SessionControlAuthority {
+    /// An external agent and a tile for its own entries; and, as the registered lead of its project, a worker's
+    /// answerable question there by text too (TC#76, user line 26.11.2026: what is not critical, lead or YOLO answer).
+    /// The app decides again before the effect with its lead binding, the tile's open tool approval and
+    /// `OrchestrationProtectedGround`; this check only lets the lead see and ask.
     func inboxAllows(_ entry: InboxDecisionEntry, sessions: @autoclosure () -> [SessionInsightEntry]) -> Bool {
         let target = (entry.sessionID ?? "").lowercased()
         if allows(target: target) {

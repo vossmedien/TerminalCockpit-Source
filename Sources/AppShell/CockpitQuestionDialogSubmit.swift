@@ -4,6 +4,8 @@ import Foundation
 import SessionFeature
 
 extension CockpitRootView {
+    /// TC#188: words still in the focused text row after Return get exactly one controlled second Return,
+    /// instead of asking the user to press it; nil once the dialog took them.
     static func confirmReturn(
         _ text: String, choice: TerminalChoice, lifecycle: TerminalLifecycleController, bound: @MainActor () -> Bool,
     ) async -> String? {

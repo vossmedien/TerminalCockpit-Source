@@ -235,6 +235,8 @@ extension CockpitRootView {
 }
 
 extension SidebarSessionActivity {
+    /// Claude's screen without a hook may show work, never a wait: a dialog waits for the user only once
+    /// a hook reports it (`ClaudeActivityMonitor.blocked`, TC#142, ADR 0067).
     static func claudeScreen(_ state: ScreenAgentState) -> Self? {
         switch state {
         case .working: .working

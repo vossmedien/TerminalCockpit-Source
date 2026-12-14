@@ -135,6 +135,7 @@ extension CockpitRootView {
         defer { CockpitSessionInputs.endGoal(session.id) }
         let command = CockpitClaudeGoals.command(for: trimmed),
             transcript = try? await readClaudeGoalTranscript(session)
+        // Clear stored goal during relaunch so #284 does not append `previous` and recovery never applies `trimmed`.
         CockpitClaudeGoals.set(nil, for: session.id)
         let fallbackReason: String
         switch await relaunchClaudeWithGoalCommand(

@@ -4,6 +4,11 @@ import Foundation
 import ProjectFeature
 import ReleaseChannelFeature
 
+/// A turn that ended without a goal is finished work: the tile shows „fertig" instead of „bereit"
+/// until the session works, asks or receives input again, and closes after the configured delay
+/// from the finish, or from its first focus when that came later (user decision 26.10.2026, as for
+/// workers: before 27.10. it waited for a focus and unseen tiles stayed). Kept in memory only: after a
+/// restart the tile shows „bereit" again and stays open, which loses no work.
 @MainActor
 enum CockpitGoallessFinish {
     struct Entry: Equatable {

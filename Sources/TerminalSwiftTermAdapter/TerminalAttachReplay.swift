@@ -2,6 +2,9 @@ import Darwin
 import Foundation
 import TerminalHostProtocol
 
+/// The replay of a reattached session, still on the connection that answered `open`/`reopen`
+/// (TC#84). The control reply proves the process; its up to 2 MiB of recorded output is read
+/// later by the background attach, so the main actor never waits for the host to send it.
 final class HostPendingReplay: @unchecked Sendable {
     let length: Int
     private let lock = NSLock()

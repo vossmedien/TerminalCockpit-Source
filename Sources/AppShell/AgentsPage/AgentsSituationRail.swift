@@ -2,6 +2,8 @@ import CoreDomain
 import DesignSystem
 import SwiftUI
 
+/// The rail of the Agents page (TC#134): what waits for the user, what runs and what finished today,
+/// each with its real count; "Blockiert" stands on top only while something is stuck.
 struct AgentsSituationRail: View {
     let situation: AgentsSituation
     let waiting: [AgentsWaitingItem]
@@ -176,6 +178,8 @@ struct AgentsCountBadge: View {
     }
 }
 
+/// The rail's last line: a model window that holds routing, and Jev's verdicts of today as the way into
+/// its history (TC#134: Jev is a counter here, not a column).
 private struct AgentsRailFooter: View {
     @Environment(\.agentsPageHost) private var host
     private let bridge = CockpitUsageBridge.shared

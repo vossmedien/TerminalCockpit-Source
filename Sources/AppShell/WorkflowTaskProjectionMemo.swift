@@ -21,6 +21,10 @@ enum WorkflowTaskProjectionMemo {
         return rows
     }
 
+    /// Slot contract (TC#81): a periodic slot projects a changed state off the main actor, so the next
+    /// `make` finds it ready. The rows are kept under the tasks and packages they were projected from, so
+    /// `make` still projects again on the main actor when the state moved meanwhile: every reader, the
+    /// acting workflow controls among them, gets exactly the current state's rows.
     static func prepare(state: OrchestrationState) async {
         guard tasks != state.tasks || packages != state.workPackages else { return }
         let stale = (tasks, packages)

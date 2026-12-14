@@ -141,6 +141,8 @@ final class CockpitJevTriage: OrchestrationSessionTriaging {
         return limitPhrases.contains { text.contains($0) }
     }
 
+    /// Claude's usage-limit menu waits for the reset, not for the user: Jev never judges it, so it
+    /// cannot ring "braucht dich" (C8035840 at 01:05:30 on 21.11.2026); the Cockpit goes on after the reset.
     static func isLimitMenu(_ screen: String) -> Bool {
         ClaudeUsageLimitMenu.isShown(on: screen)
     }

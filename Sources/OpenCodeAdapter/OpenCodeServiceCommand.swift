@@ -1,5 +1,9 @@
 import Foundation
 
+/// The managed service of one tile home. `opencode service stop` ends exactly the service recorded in
+/// that home's own registry; it starts none when no service runs (probed 2.11.2026). The Cockpit uses
+/// it to bind a tile's service lifetime to the tile itself (review 8, point 5), never a broad process
+/// pattern.
 public enum OpenCodeServiceCommand {
     public static let timeout: TimeInterval = 15
 
@@ -51,6 +55,11 @@ public enum OpenCodeServiceCommand {
             .status == 0
     }
 
+    /// A one-shot read in a home that no tile shares (the lab): the CLI's managed service outlives a
+    /// `session list`/`export`/`models` and is then used by nothing (3.11.2026). A service that already
+    /// ran is reused and kept; a service this read started is stopped again through the same home's
+    /// registry, never by a process pattern; an unreadable status reads nothing. Cockpit reads of a
+    /// tile's store use `readThroughService`.
     public static func withOwnService<T>(
         executable: URL, environment: [String: String], directory: URL,
         _ body: () -> T?,
@@ -60,6 +69,14 @@ public enum OpenCodeServiceCommand {
         )
     }
 
+    /// A read of a session store that live tiles may be using right now (F2, 17.11.2026). Every new
+    /// OpenCode server runs `SessionRestart` over the account's shared database when it boots and
+    /// interrupts the running turns, open question forms and shell calls of every tile on it. The read
+    /// therefore only goes through the service this environment's registry already names (a live
+    /// tile's own) and starts none unless the caller proved that no tile uses the database
+    /// (`mayStartService`); such a service is stopped again right after the read. A status that could
+    /// not be read reads nothing and touches nothing: the caller reads again on its next pass.
+    /// Ceiling: a tile whose service ends between the status and the read starts it again.
     public static func readThroughService<T>(
         executable: URL, environment: [String: String], directory: URL, mayStartService: Bool,
         _ body: () -> T?,

@@ -2,6 +2,9 @@ import Foundation
 import os
 import Synchronization
 
+/// A Cockpit role and its editable Markdown file (user decision 18.10.2026, analogous to OpenClaw's
+/// `SOUL.md`): the global file in the organisation folder, then an optional `.cockpit/<ROLE>.md` of the
+/// project. A changed file takes effect at the next start or resume, without a build.
 public enum CockpitRole: String, CaseIterable, Sendable {
     case lead = "LEAD"
     case orchestrator = "ORCHESTRATOR"
@@ -15,9 +18,12 @@ public enum CockpitRole: String, CaseIterable, Sendable {
 /// Reads role files with synchronous file I/O: call it off the main actor (`load` detaches).
 public struct CockpitRoleFiles: Sendable {
     public static let standardDirectory = URL(
-        fileURLWithPath: "/Users/Shared/Projects/_Organisation/Codex/roles",
+        fileURLWithPath: "~/Projects/_Organisation/Codex/roles",
         isDirectory: true,
     )
+    /// Global role text (file or code fallback); a longer text is cut, marked and the cut logged and
+    /// reported. It holds the lead's own file: 8192 cut its 9997-byte text in the middle of a sentence
+    /// for three days (TC#100).
     public static let maximumBytes = 12288
     /// The project's `.cockpit/<ROLE>.md` has its own budget, so a long global file cannot
     /// silently push it out; a longer addition is cut and marked the same way.
@@ -51,6 +57,9 @@ public struct CockpitRoleFiles: Sendable {
             self.isFallback = isFallback
         }
 
+        /// What the log, the marker in the text and the banner call the cut part: the role's own file
+        /// (or its code fallback) or the project's addition. Naming the part keeps a big addition from
+        /// blaming a file that is not that size (TC#100).
         public var label: String {
             switch part {
             case .global: "Rollentext \(role.rawValue)"

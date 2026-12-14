@@ -13,7 +13,9 @@ public struct ProjectUpdateRequest: Codable, Equatable, Sendable {
     /// Exactly one of both must be present; an empty name is refused, never stored.
     public let name: String?
     public let canonicalPath: String?
+    /// TC#309: pause (true) or release (false) the project's board start; nil leaves it.
     public let boardStartPaused: Bool?
+    /// TC#309: the project's mandatory board-start rules, verbatim; empty clears them, nil leaves them.
     public let boardStartRules: String?
 
     public static let maxBoardStartRulesBytes = 4000

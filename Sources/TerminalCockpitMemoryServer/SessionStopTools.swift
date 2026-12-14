@@ -8,6 +8,8 @@ extension DelegationMCPServer {
         if arguments["external_agent_id"] != nil {
             return try externalSessionStop(arguments, statusOnly: false)
         }
+        // A stop names its target, even the caller's own: a call without one stopped the caller
+        // (TC#110, 18.11.2026). Nothing is resolved or stored before the target is known.
         guard let target = arguments["session_id"] as? String, !target.isEmpty else {
             throw SessionStopTargetRequired()
         }
@@ -89,6 +91,9 @@ extension DelegationMCPServer {
         )
     }
 
+    /// The target's native thread from the snapshot when `thread_id` was omitted (TC#334): nil for
+    /// threadless providers like Antigravity, or the stored binding on a retry once the tile left the
+    /// snapshot. Missing or ambiguous targets still fail naming `thread_id`.
     static func stopTargetThread(
         _ target: String, stored: SessionStopRequest?, in sessions: [SessionInsightEntry],
     ) throws -> String? {

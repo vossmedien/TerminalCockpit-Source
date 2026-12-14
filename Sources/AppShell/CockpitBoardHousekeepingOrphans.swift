@@ -24,6 +24,9 @@ extension CockpitBoardHousekeeping {
     }
 }
 
+/// TC#393: since when the board slot sees a bound worker's tile resting under its own stop, by session. Kept in
+/// memory and counted from the slot's own sight: after a restart or a lifted project stop the `idleGrace` begins
+/// anew, so no worker loses its ticket for a stop that was no decision about it.
 @MainActor
 enum CockpitBoardStoppedWorkers {
     static var since: [SessionID: Date] = [:]
@@ -58,6 +61,8 @@ extension CockpitRootView {
         let pendingLaunches = Set(NativeInstructionJournal.shared.records.values.compactMap { record in
             record.receipt.phase == .waiting ? FirstBriefHolds.delegationID(record) : nil
         })
+        // Two tickets can carry the same delegation in their board field (projectx #923/#927, 10.12.):
+        // read each receipt once, as `CockpitBoardSlotHolders.facts` does, instead of trapping on the key.
         let boundIDs = Set(bound.compactMap { $0.binding?.delegationID })
         let receipts = await Task.detached(priority: .utility) {
             Dictionary(uniqueKeysWithValues: boundIDs.map { id in
@@ -84,6 +89,7 @@ extension CockpitRootView {
         open: Set<String>, pendingLaunches: Set<String>, workflow: BoardWorkflow, now: Date,
     ) async -> Bool {
         guard let binding = item.binding, let fact = facts[binding.delegationID] else { return false }
+        // TC#282: after a successful report the lead's decision frees the ticket once the tile is closed.
         let tileOpen = open.contains(binding.sessionID.lowercased())
         var verdict: BoardLeadVerdict?
         if case .reported(.success, _) = fact, !tileOpen {
@@ -94,6 +100,7 @@ extension CockpitRootView {
         let orphaned = CockpitBoardHousekeeping.isOrphanedBinding(
             item, fact: fact, receipt: receipt, tileOpen: tileOpen, hasPendingLaunch: pending, now: now,
         )
+        // TC#393/TC#421: nobody works on the ticket for `idleGrace` (accepted and left, or the worker stopped).
         let idle = BoardWorkerLoss.IdleWorker(
             fact: fact, verdict: verdict, tileOpen: tileOpen, stoppedSince: boardWorkerStoppedSince(binding, now: now),
             receiptUpdatedAt: receipt?.updatedAt, hasPendingLaunch: pending,
@@ -118,6 +125,10 @@ extension CockpitRootView {
         return true
     }
 
+    /// TC#393: since when the bound worker's tile is seen resting under its own confirmed stop without a process
+    /// (`restsStopped`: the user's STOP, a lead's or an inactivity stop of that session). Nil while it runs or may
+    /// run, under a project or global stop (they pause a whole scope and release no ticket) and when the worker
+    /// moved to another tile.
     func boardWorkerStoppedSince(_ binding: BoardWorkBinding, now: Date) -> Date? {
         guard let session = workspaceSessions.first(where: {
             $0.id.rawValue.uuidString.caseInsensitiveCompare(binding.sessionID) == .orderedSame
@@ -158,6 +169,8 @@ extension CockpitRootView {
     }
 }
 
+/// TC#421: when the board released a ticket from "In Arbeit" nobody worked on, for the hourly report's count. Kept
+/// in memory for one day; a restart starts the count anew (the report then counts from the restart).
 @MainActor
 enum CockpitBoardIdleReleases {
     private static var times: [Date] = []

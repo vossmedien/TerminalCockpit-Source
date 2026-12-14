@@ -2,7 +2,12 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A project without a lead has nobody the acceptance notice could reach: the report only waited in the
+/// inbox and the worker believed a lead would take it (31.10.2026). The coordinator holds it in its durable
+/// chat as agent information, the worker's tile says so, and the receipt names who has it.
 extension ExternalReportLeadNotice {
+    /// What the receipt and the worker's tile say once the coordinator holds the report. Only a lead that
+    /// exists can be out: a project without one got "gerade nicht erreichbar" as a stall (TC#61).
     struct CoordinatorNotice: Equatable {
         let reason: String
         let kind: CockpitSessionNotices.Kind
@@ -18,6 +23,7 @@ extension ExternalReportLeadNotice {
         )
     }
 
+    /// The reason builds before TC#61 wrote for every project, with or without a lead.
     static func isLegacyAlarm(_ reason: String?) -> Bool {
         reason == "Projekt-Lead gerade nicht erreichbar; das Ergebnis liegt beim Orchestrator."
             || reason == String(

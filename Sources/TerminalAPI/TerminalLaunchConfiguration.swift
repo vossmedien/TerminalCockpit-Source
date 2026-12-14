@@ -114,7 +114,7 @@ public struct TerminalPersistence: Equatable, Sendable {
 /// The launch configuration of such a process is already written for that Mac; this Mac only
 /// shows it through a local stand-in that carries the same command line and folder.
 public struct TerminalRemoteHost: Equatable, Sendable {
-    /// Short name for logs and the tile, e.g. "BuildHost".
+    /// Short name for logs and the tile, e.g. "Inhouse".
     public let name: String
     /// Local folder holding the forwarded `host.sock`.
     public let socketDirectory: String

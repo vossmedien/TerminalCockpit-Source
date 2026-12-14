@@ -2,6 +2,9 @@ import CoreDomain
 import Foundation
 
 extension CockpitRootView {
+    /// A switch that did not apply is not a success. Until 3.11.2026 the limit switch could report the
+    /// episode as handled while the tile stayed on its model and nothing was restarted — a silent
+    /// no-op (same provider, same account, another model). The tile now says what happened.
     func recordUnappliedLimitSwitch(
         _ session: WorkspaceSession, choice: CockpitLimitSwitch.Choice,
         outcome: BulkRuntimeControlReceipt.Outcome?,
@@ -18,6 +21,9 @@ extension CockpitRootView {
         await persistSessionsAndTiles()
     }
 
+    /// False while an automatic switch of this session waits after earlier failures on its account.
+    /// A switch that did not apply: told, recorded and, when automatic, held off for this target (TC#35).
+    /// `true` while the episode stays handled; an emptied target hands on to the next group member.
     func settleUnappliedLimitSwitch(
         _ session: WorkspaceSession, choice: CockpitLimitSwitch.Choice,
         outcome: BulkRuntimeControlReceipt.Outcome?, log: String, early: Bool, manual: Bool,

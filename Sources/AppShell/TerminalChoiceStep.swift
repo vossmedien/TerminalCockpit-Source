@@ -40,6 +40,11 @@ enum TerminalChoiceStep {
         return prompt.isEmpty ? nil : prompt.joined(separator: " ")
     }
 
+    /// Codex's "Resume paused goal?" picker, known by its two native option rows with their
+    /// descriptions: its goal text wraps over many rows, and while a turn streams behind the open
+    /// picker those rows mix words of several frames (CaeliCrawler, 13.10.2026: "koordinierten
+    /// der", "• Wo"). The card names the picker, so one picker stays one card and a press is not
+    /// refused because its prompt changed. Another dialog that merely offers these labels is none.
     static func codexGoalResumePrompt(in screen: String) -> String? {
         let labels = TerminalChoiceParser.choices(in: screen).map(\.plainLabel)
         let rows = screen.split(separator: "\n").map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
@@ -64,6 +69,11 @@ enum TerminalChoiceStep {
         line.contains("Submit") && (line.contains("←") || line.contains("→"))
     }
 
+    /// The screen prompt for reading, checked against the question's own text. A redraw that does not
+    /// clear a row leaves the tail of an earlier message behind its new words, so the joined rows
+    /// interleave two texts (vsmBooking, 17.10.2026: "kommt aber  . Ihren einen Hinweis … nicht an").
+    /// Only words that continue the question's text in order are kept; without such evidence the
+    /// prompt stays as shown. Page keys keep using the raw prompt, which matches the screen.
     static func readablePrompt(_ prompt: String?, question: String) -> String? {
         guard let prompt else { return nil }
         // Whole words only: " kommt aber " must not match inside another word.

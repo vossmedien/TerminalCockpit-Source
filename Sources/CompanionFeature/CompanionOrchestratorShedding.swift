@@ -2,6 +2,10 @@ import CompanionAPI
 import Foundation
 import os
 
+/// What goes when dropping history does not make the record fit, least needed first; routes stay.
+/// On 31.10.2026 the record outgrew its limit with all history gone and was left out whole: every
+/// project's assignment ran out on the iPhone, so no project chat could send for hours. The Mac only
+/// said so in its settings. A partial record says so in its `observation`.
 extension CompanionOrchestratorSnapshot {
     private static let finishedPhases: Set<String> = ["integrated", "verified", "failed", "cancelled", "adopted"]
 

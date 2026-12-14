@@ -2,6 +2,9 @@ import Foundation
 import OrchestrationFeature
 import OSLog
 
+/// A run that ended without an answer from the model (exit code set, no assessment). The reason is
+/// named by kind, never by the answer text (TC#65: five runs logged only "exit 1 subtype success"
+/// and hid "Not logged in", because the app had been started with a foreign HOME).
 struct ClaudeCoordinatorRunFailure: LocalizedError, Equatable {
     enum Kind: String, Sendable {
         case notLoggedIn = "not_logged_in"

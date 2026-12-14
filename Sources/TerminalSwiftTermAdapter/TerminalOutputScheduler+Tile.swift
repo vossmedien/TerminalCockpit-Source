@@ -1,6 +1,10 @@
 import AppKit
 import Foundation
 
+/// Bytes a tile handed its background parser and the parser has not consumed yet (TC#82).
+/// Without a bound a hidden tile's main-thread share (record, queue for the renderer) is far
+/// cheaper than its parse, so the parse queue would grow without limit and every screen read,
+/// which waits for that queue, would wait for all of it.
 final class TerminalParseBacklog: @unchecked Sendable {
     static let defaultLimit = 256 * 1024
 

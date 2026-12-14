@@ -2,7 +2,14 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// One pass per issue (TC#247): an issue in an open pass goes into no second one, and a crash between receipt
+/// and ledger reuses its open attempt instead of writing a second request.
 extension CockpitBoardIntakeRun {
+    /// TC#247: issues of a pass still open go into no second one, whatever `retryAfter`, another composition (a new
+    /// attempt ID) or a listing that briefly lacked them (`recording` drops their `dispatched`) says. Open is a
+    /// pass whose receipt is not closed (`isOpen`), within the ledger's `retention`, after which the lead events
+    /// drop the pass anyway; without `receipt` every recorded pass within it counts as open. An issue the open pass
+    /// transferred to another repository is held under its old reference only.
     static func held(
         by ledger: Ledger, now: Date, receipt: ((String) -> ExternalDelegationReceipt?)?,
     ) -> Set<String> {

@@ -72,6 +72,8 @@ extension CockpitRootView {
         await closeFinishedExternalWorkers(now: now)
         await retireClosedWorkerWorktrees(now: now)
         for session in workspaceSessions {
+            // A worker without worktree has its own rule; this contract could only fail on the missing folder.
+            // Every reported worker passed by names the rule that decides instead (TC#183).
             guard let link = CockpitWorkerLinks.shared.links[session.id],
                   CockpitWorkerRetention.judges(finishedWorkerSkip(session, link: link), link.delegationID)
             else { continue }

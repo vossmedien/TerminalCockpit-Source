@@ -4,6 +4,17 @@ import Foundation
 import Observation
 import OrchestrationFeature
 
+/// The iPhone's project coordination, built again only on a change (TC#81 E5d). Every 5-s companion
+/// tick rebuilt all listed projects (1909: 104 of the companion slot's 221 main-thread samples) though
+/// the coordination rarely moves. A built value serves while
+/// 1. no observable input the build read changed (`withObservationTracking`; `onChange` only marks it):
+///    orchestration state, journal, worker links, bridge, stops, reserves and projects,
+/// 2. its `Key` is equal: the inputs read before the build, each exact for this tick (published
+///    bindings with their lease windows, native snapshots of the last 90 s, open tiles, lead replies,
+///    the lead inventory and the work permit),
+/// 3. every lead tile the build looked up resolves to the same tile again, and
+/// 4. it is younger than `maximumAge`, for the time windows inside the build the key does not name.
+/// The coordination is presentation only: every effect it offers re-reads its originals (ADR 0043 P1c).
 @MainActor
 final class CockpitCompanionProjectMemo {
     struct Key: Equatable {

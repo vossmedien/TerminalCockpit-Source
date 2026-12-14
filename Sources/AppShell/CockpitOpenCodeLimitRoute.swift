@@ -2,6 +2,10 @@ import CoreDomain
 import Foundation
 import OpenCodeAdapter
 
+/// The runtime-429 fallback inside OpenCode (user rule 1.11.2026, ADR 0057 point 8): the free model
+/// hit its limit, so the account goes on with the Go model of the same provider family. That route is
+/// the account's next startable one and it is decided by the same startability rule as every other
+/// limit switch — never by a second rule, never by another provider.
 extension CockpitRootView {
     /// The tile's own account continued on the Go model, or nil when the free model is not limited or
     /// the catalog does not offer that route. The caller still runs `limitSwitchCanStart` on it.

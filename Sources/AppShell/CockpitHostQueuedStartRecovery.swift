@@ -4,6 +4,10 @@ import Foundation
 import ProjectFeature
 import TerminalSwiftTermAdapter
 
+/// Up to 1615 a full terminal host's queued answer ("start waiting for host resources") ended a
+/// planned worker launch as `unknown`, although the host spawned nothing for it (af6624ba, 20.10.).
+/// Once per app run each such receipt is settled on its own evidence: declined, so it may be sent
+/// again, only when nothing of its worker exists; otherwise it stays unknown.
 enum CockpitHostQueuedStartRecovery {
     @MainActor static var checked = false
     /// The host's no-spawn answer as those versions stored it in the receipt's reason.

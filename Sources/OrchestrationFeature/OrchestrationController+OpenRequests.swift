@@ -33,6 +33,10 @@ public extension OrchestrationController {
         )
     }
 
+    /// Closes a chat request the Cockpit lost on a restart with the reply it never got, so the person
+    /// reads what became of it (16:19 and 16:20 on 31.10.2026 stayed open without a word). No model
+    /// turn: a queue that just failed must not be what the status depends on. True once nothing is
+    /// left to do, also when a real answer came first; false while the history is not readable yet.
     func noteInterruptedChatRequest(_ requestID: UUID, text: String) async -> Bool {
         guard !chatMessages.isEmpty else { return false }
         guard chatMessages.contains(where: { $0.id == requestID && $0.role == .user }),

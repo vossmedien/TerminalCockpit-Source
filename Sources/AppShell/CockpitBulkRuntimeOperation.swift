@@ -3,6 +3,9 @@ import CoreDomain
 import Foundation
 import Observation
 
+/// Every batch registers here from its start to its end, however it was started (sheet, helper,
+/// `cockpit_runtime_switch`). A cancel skips each tile not yet begun; a tile already switching
+/// finishes on its own path. Before TC#152 only an app restart ended a running batch (317 tiles).
 @MainActor
 @Observable
 final class BulkRuntimeCancellation {
@@ -54,6 +57,9 @@ final class BulkRuntimeCancellation {
 }
 
 extension CockpitRootView {
+    /// `alle` switches the coordinator first, so a cancel or restart during the tiles cannot leave it
+    /// behind (TC#152). The request is registered from its start: a cancel while the coordinator waits
+    /// for another batch or switches also skips every tile; a coordinator switch already begun finishes.
     func coordinatorFirstRuntimeSwitch(
         _ request: RuntimeSwitchRequest, coordinator includesCoordinator: Bool, tiles: Int,
         admitted: @escaping @MainActor @Sendable () throws -> Void,

@@ -16,6 +16,13 @@ enum CockpitCompactionWindows {
     /// This is also the window of a worker whose task class is unknown and of a demanding one.
     static let workerTokens = 400_000
 
+    /// A worker's window is decided up front from its task class, together with model and effort, and then
+    /// stays (user decision 26.10.2026). Mechanical tasks are short (median 1 turn, ~0.45M cache read per
+    /// delegation, docs/evals/DELEGATION_COST_BY_CLASS.md); a smaller window cuts the per-turn re-read.
+    /// Routine work gets room for a bounded implementation, demanding work keeps `workerTokens`.
+    /// Ceiling: fixed values per class; derive from `Scripts/delegation-token-report.py --by class` context
+    /// data. OpenCode has no threshold: its `compaction` block only takes a buffer (`reserved`, deprecated)
+    /// below the model's own window, so no class window is applied there.
     static func workerTokens(for taskClass: DelegationTaskClass?) -> Int {
         switch taskClass {
         case .mechanical: 150_000
@@ -24,6 +31,12 @@ enum CockpitCompactionWindows {
         }
     }
 
+    /// A lead coordinates, reads reports and decides; its context grows with every handback and is
+    /// re-read each turn. Starting value only – aus Messung ableiten: `Scripts/delegation-token-report.py
+    /// --by lead` reports context per lead turn (Claude leads 19.10.2026: P90 109k, max 149k). After
+    /// compaction the Cockpit injects the lead state (`CockpitLeadCompactionState`), so open delegations
+    /// survive a smaller window. Claude only; Codex leads use `codexLeadTokens`.
+    /// Ceiling: one fixed value for every lead; a per-project value would come from that measurement.
     static let leadTokens = 200_000
 
     /// Codex leads: see `CodexCompactionLimit.lead` (derived from the lead measurement).

@@ -22,7 +22,9 @@ struct ClaudeAttention: Equatable {
     var questionOccurrenceID: String?
     /// The finished turn's last message, for Jev to judge; not part of what the user sees.
     var turnEnd: String?
+    /// Native record ID of that message: the occurrence of a question Jev finds in it (TC#138).
     var turnEndOccurrenceID: String?
+    /// Jev's confident reading of what the turn's question needs; shapes its derived answers (TC#147).
     var questionKind: DecisionCatalog.QuestionKind?
     /// The finished turn's reply as the reply convention reads it (`ReplyMarker`), the heuristic's
     /// guess included; `CockpitReplyFlags` decides who hears of it.
@@ -38,6 +40,8 @@ struct ClaudeAttention: Equatable {
 
     /// Completed records remain eligible when a following turn, question or dialog is already open.
     var flags: [Flag] = []
+    /// The "❓ Entscheidung:" the last turn ended on that a goal's Stop hook carried on at once: no question
+    /// for "Wartet auf dich", but one the user still owes an answer (`ClosedQuestionTracker.isOwed`, #163).
     var continuedQuestion: ContinuedQuestion?
 
     struct ContinuedQuestion: Equatable {
@@ -117,6 +121,12 @@ struct ClaudeAttention: Equatable {
         return text.isEmpty ? nil : String(text.suffix(4000))
     }
 
+    /// The session's latest turn end on the decision marker since the user's last own turn, after which
+    /// the goal's Stop hook started a round: the goal went on 2 s later, before any read saw the turn rest
+    /// (#163, E2E 2012). The hook's "Stop hook feedback" record is `isMeta`, so it is no message; its round
+    /// starts (`ClaudeTranscript.goalRounds`, kept since the last message to the session) say the hook went
+    /// on. Later rounds that ended without a question keep it: a read only every few seconds may miss the
+    /// moment the decision was the last turn end (build 2014: 2–6 s).
     private static func continuedQuestion(
         in messages: [ClaudeTranscript.Message], hookRounds: [Date],
     ) -> ContinuedQuestion? {
@@ -152,6 +162,9 @@ struct ClaudeAttention: Equatable {
 }
 
 extension ClaudeActivityMonitor {
+    /// The session's turn ended on a request in its prose (`ClaudeAttention.proseRequest`): it makes no
+    /// question card and does not count as waiting (TC#142, ADR 0067), but every gate that would type
+    /// into the session, resume its goal or close it holds as for an open question.
     func asksInProse(_ sessionID: SessionID) -> Bool {
         attention[sessionID]?.proseRequest != nil
     }
@@ -166,6 +179,8 @@ enum CockpitGoalAchievements {
         didSet { known = nil }
     }
 
+    /// The markers the last call found recorded, per defaults: a tick whose achieved goals are all known
+    /// returns without decoding the stored list (build 1909: 18 main-thread samples, TC#81 E5f).
     private static var known: (defaults: ObjectIdentifier, markers: Set<String>)?
 
     static func announce(
@@ -211,6 +226,8 @@ extension CockpitRootView {
     /// The end of a long turn, from a paragraph start, else a word start, never mid-word.
     nonisolated static func questionExcerpt(_ text: String, limit: Int = 600) -> String {
         guard text.count > limit else { return text }
+        // The decision itself must stay in view: bmos 9130c520 (26.10.2026) asked for a DNS entry in its
+        // "❓ Entscheidung:" line, and the tail kept only the status after it.
         if let decision = ReplyMarker.find(in: text), decision.marker == .decision, !decision.isInferred {
             let line = "❓ Entscheidung: " + decision.text
             let rest = tailExcerpt(text, limit: max(0, limit - line.count))

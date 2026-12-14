@@ -1,5 +1,10 @@
 import Foundation
 
+/// Taps `OSC 7501` (program status) for the tile's signal port (TC#80, ADR 0060). Every live byte is
+/// parsed by exactly one emulator: the headless one, or a live renderer while single-emulator mode
+/// leaves the parsing to it; each reports only while it is that emulator. Output fed again (renderer
+/// replay, a lagging headless emulator catching up, a reattached host's recorded output) reports
+/// nothing: its states were reported when written, or are older than this view.
 final class TerminalOsc7501Tap: @unchecked Sendable {
     static let code = 7501
 

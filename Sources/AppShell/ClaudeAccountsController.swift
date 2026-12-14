@@ -95,6 +95,7 @@ final class ClaudeAccountsController {
         await record(ClaudeAuth.status(configurationDirectory: directory, environment: environment), for: id)
     }
 
+    /// TC#98: an unreadable read replaces the last one (never an old "signed in"), a changed login the last check.
     func record(_ status: ClaudeAuthStatus?, for id: AccountID) {
         statuses[id] = status
         unreadable = status == nil ? unreadable.union([id]) : unreadable.subtracting([id])

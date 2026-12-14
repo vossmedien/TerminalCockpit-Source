@@ -22,6 +22,8 @@ struct SessionConnectionProjection: Equatable {
     init(sessions: [WorkspaceSession], links: [SessionID: WorkerLink]) {
         let known = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for (childID, link) in links {
+            // Each child has one link, so no pair can repeat; a duplicate search per link was quadratic in a
+            // lead's workers on every root body (2111: `append` took 127 of its 209 main-thread samples, #356).
             guard childID != link.parent, let child = known[childID], let parent = known[link.parent] else { continue }
             append(parent, peer: child, relation: .worker, reported: link.reported)
             append(child, peer: parent, relation: .requester, reported: link.reported)
@@ -45,7 +47,6 @@ struct SessionConnectionProjection: Equatable {
             peerID: peer.id, projectID: peer.projectID, project: peer.project, session: peer.session,
             relation: relation, reported: reported,
         )
-        guard bySession[session.id]?.contains(where: { $0.id == connection.id }) != true else { return }
         bySession[session.id, default: []].append(connection)
     }
 }

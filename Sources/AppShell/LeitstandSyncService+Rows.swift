@@ -51,6 +51,7 @@ extension LeitstandSyncService {
         }
     }
 
+    /// "owner/repo#12" as a reference.
     static func reference(_ text: String) -> BoardIssueReference? {
         let parts = text.split(separator: "#", omittingEmptySubsequences: false)
         guard parts.count == 2, !parts[0].isEmpty, let number = Int(parts[1]), number > 0 else { return nil }
@@ -82,6 +83,8 @@ extension LeitstandSyncService {
         return row
     }
 
+    /// The dashboard's column (TC#216). Web and iPhone do not know the new stages yet, so they show in the
+    /// place of their predecessors ("Bitte prüfen", "Erledigt") and an older iPhone never meets a new word.
     static func boardColumn(_ column: BoardColumn) -> LeitstandBoardColumn {
         switch column {
         case .umgesetzt: .bitteBpruefen
@@ -90,6 +93,7 @@ extension LeitstandSyncService {
         }
     }
 
+    /// What tells the new stage and a foreign option apart in the row (TC#216).
     static func stageNote(_ item: BoardItem) -> String? {
         switch item.column {
         case .umgesetzt: "Umgesetzt – wartet auf Journey"

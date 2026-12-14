@@ -123,6 +123,9 @@ public struct LeadHandbackDecision: Codable, Equatable, Sendable {
     public let reason: String
     public let deliveryEvidence: [String: String]?
     public let deliveryNotApplicable: [String: String]?
+    /// TC#400: the Cockpit's own Git proof that `sourceRevision` is an ancestor of the integration target
+    /// ("origin/main@<commit>"); only it lets an `accepted` follow a `changesRequested` on the same revision.
+    /// Nil in every other decision and in receipts written before.
     public let integratedInto: String?
 
     public init(
@@ -139,6 +142,7 @@ public struct LeadHandbackDecision: Codable, Equatable, Sendable {
         self.integratedInto = integratedInto
     }
 
+    /// TC#400: an `accepted` after this `changesRequested` on the same revision, proven integrated.
     func reopensCorrection(_ next: LeadHandbackDecision) -> Bool {
         outcome == .changesRequested && next.outcome == .accepted && next.integratedInto != nil
             && next.sourceRevision == sourceRevision

@@ -88,6 +88,7 @@ extension CockpitRootView {
         let name = reference?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
         let subscriptions = ClaudeAccountsController.shared.accounts.filter { !$0.isAPI }
         if ["", "claude", "claude code"].contains(name) {
+            // The saved choice, not a temporary 429 fallback (TC#94), so the switch never pins the fallback.
             if let chosen = ClaudeCoordinatorAccount.explicitAccount ?? ClaudeCoordinatorAccount.account {
                 return chosen
             }

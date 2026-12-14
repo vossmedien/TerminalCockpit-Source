@@ -17,6 +17,7 @@ extension CockpitRootView {
         await followClaudeConversations()
         confirmClaudeTrustInProjects()
         confirmAntigravityTrustInWorktrees()
+        // A tile that lost the Cockpit's MCP server gets it back, also under the launch hold (TC#52).
         CockpitQuestionLoop.runDetached("claude-tools-reconnect") { await reconnectCockpitTools() }
         // Under the launch hold nothing types into a tile by itself, also not into one the user opened;
         // only the brief of a worker the user's own board "Starten" click started in this run.
@@ -37,9 +38,12 @@ extension CockpitRootView {
         }
     }
 
+    /// The running Claude tiles as bound now; the footer's screen text is read only after new output (TC#80),
+    /// a process start once per PID (TC#81). The pass with the screen keeps the starts of its PIDs only.
     private func claudeActivityTargets(readsScreen: Bool = true) -> [ClaudeActivityMonitor.Target] {
         var pids = Set<Int32>()
         let sessions = workspaceSessions
+        // By index: a pass over every tile copied each one, Claude or not (TC#81 E5f).
         let targets = sessions.indices.compactMap { index -> ClaudeActivityMonitor.Target? in
             guard sessions[index].isClaudeSession,
                   let lifecycle = runtimeStore.runtime(for: sessions[index].id)?.lifecycle, lifecycle.isRunning,

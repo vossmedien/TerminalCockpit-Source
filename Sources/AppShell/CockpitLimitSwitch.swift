@@ -20,6 +20,13 @@ enum CockpitLimitSwitch {
         case unconfirmed
     }
 
+    /// The one rule that decides whether a limit switch may start a session on a target. Target choice
+    /// and the pre-flight before the source stop both call it, so they cannot contradict each other
+    /// (2.11.2026). The source's own account may go on with a model it still offers (Claude's
+    /// per-model week); another account must not be reserve-held and must not be proven exhausted.
+    /// An account billed per use (API key) is never an automatic target, as a switch group member neither:
+    /// on 16.11.2026 nine sessions landed on "Hauptaccount · API-Abrechnung" and stopped there on 402
+    /// (TC#117). Only the user's own "Modell/Anbieter wechseln …" leads there.
     nonisolated static func targetCanStart(
         changesAccount: Bool, accountBlocked: Bool, accountAvailable: Bool, quota: QuotaVerdict,
         offersModel: Bool, scopeAllows: Bool, billedPerUse: Bool = false,
@@ -29,10 +36,19 @@ enum CockpitLimitSwitch {
         return !billedPerUse && accountAvailable && quota != .exhausted
     }
 
+    /// A usage limit moves a session only while it runs or is starting. A stopped or sleeping session
+    /// is not started for it: the switch that started seven sleeping leads (2.11.2026) was work nobody
+    /// asked for, and a sleeping lead without work picks its account at the next real wake instead.
+    /// A session that starts straight into its limit is still a subject — its process exists, so the
+    /// switch interrupts the start instead of leaving it on an exhausted account.
     nonisolated static func movesSession(running: Bool, starting: Bool) -> Bool {
         running || starting
     }
 
+    /// A usage limit moves a session to another account only for work still owed: MBC 089533/17B7DB/
+    /// B478E4/CD0846 and Rosenhof 1FC9D2 (26.10.2026) were reported, merged workers, and the switch woke
+    /// each into an empty CLI on another account. A worker that reported and took no prompt since goes
+    /// to the existing closure; input waiting for it, or a correction it took after its report, is owed.
     static func owesWork(inputWaiting: Bool, reportedAt: Date?, lastPrompt: Date?) -> Bool {
         guard !inputWaiting, let reportedAt else { return true }
         return lastPrompt.map { $0 > reportedAt } ?? false
@@ -140,6 +156,10 @@ enum CockpitLimitSwitch {
         return (entry == nil, holds)
     }
 
+    /// An applied switch carries its episode to the target. A native goal keeps `usageLimited`
+    /// across accounts until it resumes, so the target would otherwise count as a new episode at
+    /// once and the session would move between accounts every pass without a turn (19.10.,
+    /// 4FDFDBC2/8CB17325 Caeli <-> Voss). The source stays out of this session's targets.
     static func carry(
         _ session: SessionID, from source: AccountID, remaining: Double?, to target: AccountID, at now: Date = Date(),
     ) {

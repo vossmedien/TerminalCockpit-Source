@@ -1,5 +1,13 @@
 import Foundation
 
+/// Transcript and rollout timestamps (`2026-10-19T16:07:12.345Z`) parsed without ICU. Every
+/// `ISO8601DateFormatter` parse clones the formatter and takes ICU's process-wide date-symbol
+/// mutex, so concurrent transcript scans serialised on it (19.10.2026, build 1612: 1,456 samples in
+/// `__psynch_mutexwait` under `NSISO8601DateFormatter.dateFromString`, app at 100–315 % CPU).
+/// The fast path accepts exactly `YYYY-MM-DDTHH:MM:SS` with no or three fraction digits and `Z` or
+/// `±HH:MM` from year 1900 (ICU switches to the Julian calendar before 1582), and yields the same
+/// `Date` the formatter does (ICU keeps milliseconds). Any other shape or out-of-range field goes
+/// to the formatter, so results never differ from it.
 public enum RFC3339Timestamp {
     /// `(fractional ? formatter with fractional seconds : nil) ?? (wholeSeconds ? plain formatter : nil)`.
     public static func date(_ text: String, fractional: Bool = true, wholeSeconds: Bool = false) -> Date? {

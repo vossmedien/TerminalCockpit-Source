@@ -9,6 +9,7 @@ extension CodexScreenActivity {
         let accountID: AccountID
         let threadID: String?
         let isLimited: Bool
+        /// The provider refused the last turn for lack of credit (TC#70); never a limit.
         let isCreditRefused: Bool
 
         @MainActor init(
@@ -44,6 +45,7 @@ extension CodexScreenActivity {
         return CodexUsageLimitNotice.isCurrent(in: lifecycle.liveScreenText)
     }
 
+    /// The same for a credit refusal (TC#70): the tile is blocked, not ready, until a turn works again.
     func presentationCreditRefused(for session: WorkspaceSession, lifecycle: TerminalLifecycleController?) -> Bool {
         guard let lifecycle, lifecycle.isRunning else { return false }
         if let observed = publishedUsageLimit(session, lifecycle: lifecycle) {
@@ -105,6 +107,9 @@ extension CodexScreenActivity.Screen {
 }
 
 extension CodexScreenActivity {
+    /// A Codex tile's newest output for the account checks (TC#70). A read still being classified off
+    /// the main thread (TC#80) is newer than the tile's last screen; its plain-text checks answer in the
+    /// same pass, so a refusal, or a turn that worked again, is not published one pass late.
     @MainActor enum NewestOutput {
         case pending(String)
         case screen(Screen)

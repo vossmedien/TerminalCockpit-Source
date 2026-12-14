@@ -16,6 +16,7 @@ enum CockpitGroupSwitchEpisodes {
     static var earlyHandled: Set<SessionID> = []
     /// The source account the coordinator was last tried off, under the same episode rule.
     static var coordinatorHandled: AccountID?
+    /// The ranked target each source's group policy last chose (TC#48), held against near ties.
     static var rankedTargets: [AccountID: AccountID] = [:]
     static var lastSignInCheck = Date.distantPast
     /// `/usage` is read every five minutes; anything older is no evidence for a switch.

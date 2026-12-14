@@ -36,6 +36,8 @@ enum CockpitEndedWorkerBackoff {
 }
 
 extension CockpitRootView {
+    /// The restoration pass runs on a timer: an unchanged "metadata unconfirmed" finding said nothing
+    /// new and produced four identical lines per second (2451 in ten minutes, 28.10.2026).
     @MainActor private static var notedUnconfirmedReports: Set<String> = []
 
     @MainActor static func notesUnconfirmedReportOnce(_ delegation: String) -> Bool {

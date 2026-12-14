@@ -3,6 +3,10 @@ import Foundation
 import SessionFeature
 
 extension CockpitRootView {
+    /// A stopped tile without open work takes the new binding without a start and without a handover
+    /// turn (TC#152: "alle" woke 317 tiles, each with a turn). Before, only a finished tile changing
+    /// provider did (31.10.2026, BFBF29; 1.11.2026, C3D64E). A tile with open work, and a bound lead
+    /// whose conversation would not survive, keeps the live switch; `BulkRuntimeHandoffScope` decides.
     func stoppedTileTakesBindingOnly(_ id: SessionID, changes: BulkRuntimeControlRequest) async -> Bool {
         guard runtimeStore.runtime(for: id)?.lifecycle.isRunning != true, !changes.changesPermissions,
               let source = try? bulkRuntimeSource(id, changes: changes) else { return false }
@@ -71,6 +75,11 @@ extension CockpitRootView {
         ) {
             return try await switchBulkSleepingOriginalAway(source, record: record, apply: apply)
         }
+        // The blocked-account handoff above keeps the record on purpose; every other provider switch
+        // cannot resume the old provider's sleep (its anchor is provider- and thread-bound) and must
+        // not wake the tile just to fail on the target's quota (31.10.2026: the leads hung the app).
+        // Only a record anchored to this tile's current binding may be ended here; a stale one keeps
+        // the existing refusal. A tile without open work never wakes for a handover (TC#152).
         if anchored, Self.endsSleepForProviderSwitch(
             current: current, target: target,
             running: runtimeStore.runtime(for: source.id)?.lifecycle.isRunning == true,
@@ -80,6 +89,8 @@ extension CockpitRootView {
             try resources.endSleep(record)
             return try await apply()
         }
+        // A tile at a removed Claude account cannot wake there (TC#102): a switch to another account
+        // ends its sleep and starts on the target only.
         if anchored, target.accountID != current.accountID, ClaudeRetiredAccounts.contains(source.accountID) {
             try resources.endSleep(record)
             return try await apply()
@@ -98,6 +109,9 @@ extension CockpitRootView {
         !running && (bindingOnly || target.provider != current.provider)
     }
 
+    /// A switch to another account is the way out of the source's work reserve: waking the ended
+    /// original there would only meet that reserve (25.10.2026, build 1673: 0/1). Only the target's
+    /// own checks may refuse; a model or permission change on the blocked account still wakes there.
     nonisolated static func leavesBlockedAccountAsleep(
         _ record: SessionSleepRecord, unreadable: Bool, anchored: Bool, current: SessionRuntimeTarget,
         target: SessionRuntimeTarget, sourceBlocked: Bool, changesPermissions: Bool,

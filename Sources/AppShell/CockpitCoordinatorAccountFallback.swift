@@ -4,6 +4,8 @@ import OrchestrationFeature
 import SessionFeature
 
 extension CockpitRootView {
+    /// Only a Codex coordinator has a native Codex thread a fallback can transfer. A Claude or OpenCode
+    /// coordinator keeps its own session ID there, which a Codex target cannot open (TC#151 review).
     static func coordinatorTransfersCodexThread(_ settings: OrchestrationSettings) -> Bool {
         (settings.modelStrategy.selection?.effectiveProvider ?? .codex) == .codex
     }

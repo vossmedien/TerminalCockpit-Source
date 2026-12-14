@@ -2,6 +2,11 @@ import CoreDomain
 import Foundation
 import SessionInsightFeature
 
+/// A project lead's role is no goal: "Projekt-Lead · wingtsu Dauerhafte Projektkoordination" is never met,
+/// so Claude's goal check started a turn after every turn until the session asked the user to clear it
+/// (wingtsu after a handoff from Codex, Rechnungs-Automation with the monitor request, 13.10.2026). A lead
+/// gets a native goal only for a concrete request it can finish, such as its first request; the role
+/// stands in its instructions (ADR 0037).
 enum ProjectLeadGoal {
     static let prefix = "Projekt-Lead ·"
     /// What opening a lead's chat sends as its first request: availability, never a finishable task.
@@ -58,6 +63,10 @@ enum CockpitLeadRoleGoals {
 }
 
 extension CockpitRootView {
+    /// Ends, by the existing goal-end path (`endSessionGoal`), any open goal of a lead or of the
+    /// orchestrator's session, once per session and objective: role goals (eight Codex leads stood
+    /// paused or blocked on theirs, 13.10.2026, ADR 0037) and, since 18.10.2026, concrete requests too.
+    /// Claude's `/goal` and Codex's thread goal alike.
     func endLeadRoleGoals(now: Date = Date()) async {
         refreshGoalFreeRoles()
         for session in workspaceSessions where CockpitGoalFreeRoles.refuses(session.id) {

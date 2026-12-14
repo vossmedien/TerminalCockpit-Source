@@ -4,6 +4,12 @@ import CoreDomain
 import Foundation
 import GitHubBoardAdapter
 
+/// TC#208: the app's side of `cockpit_board_set`. A session on any host (its helper runs on this Mac, ADR 0063 §5)
+/// leaves one request file beside the inbox; the app checks the session's project from its own state, that the
+/// issue's repository belongs to that project's folder, the board rules (plan §4.2: only the statuses of intake,
+/// lead and reviewer, never over a status the Cockpit holds; „Bereit“ only with a complete briefing, §6.1), and
+/// writes with its own adapter (Keychain token, no `gh`). Every request ends `done` or `refused` with a reason;
+/// none stays queued silently. The helper's copy of the file contract is `BoardStatusReceipt`.
 enum CockpitBoardStatusRequests {
     enum Phase: String, Codable { case queued, done, refused }
 
@@ -31,15 +37,19 @@ enum CockpitBoardStatusRequests {
         let folder: String
     }
 
+    /// Plan §4.2 „Wer setzt“ + TC#216 („Umgesetzt“ nach Lead-Abnahme & Integration auf Default-Branch) + TC#358
+    /// („Abgenommen“ with the acceptance proof, `CockpitBoardStatusRequests+Evidence.swift`).
     static let allowed: [BoardColumn] = [.zugeordnet, .briefing, .bereit, .wartetAufDich, .umgesetzt, .abgenommen]
     /// Statuses the Cockpit holds (a binding, a proof, a delivery); a session's write would undo them.
     static let held: Set<BoardColumn> = [.inArbeit, .abnahme, .umgesetzt, .bittePruefen, .erledigt, .abgenommen]
+    /// Columns from which a lead may advance a ticket to „Umgesetzt“ (TC#216).
     static let implementedSourceColumns: Set<BoardColumn> = [.inArbeit, .abnahme, .bereit, .briefing]
     /// A request its caller no longer waits for is refused instead of written late.
     static let maximumAge: TimeInterval = 15 * 60
     /// A decided receipt stays for the caller's retry with the same request_id; the loop reads every file.
     static let keptFor: TimeInterval = 24 * 60 * 60
 
+    /// The refusal for a status the Cockpit holds; for "In Arbeit" it names the lead's way out (TC#282).
     static func heldText(_ column: BoardColumn) -> String {
         let text = "Das Issue steht in „\(column.rawValue)“; diesen Status führt das Cockpit."
         guard column == .inArbeit else { return text }
@@ -69,6 +79,7 @@ enum CockpitBoardStatusRequests {
         return nil
     }
 
+    /// The board rule for one move; the comments are read only for the two moves a proof opens (TC#358).
     private static func transitionRefusal(
         from current: BoardItem, to target: BoardColumn, comments: () async throws -> [String],
     ) async throws -> String? {
@@ -178,6 +189,7 @@ enum CockpitBoardStatusRequests {
 }
 
 extension CockpitRootView {
+    /// TC#208: starts the loop that answers `cockpit_board_set`; called from the board slot, idempotent.
     func startBoardStatusRequests() {
         CockpitBoardStatusRequests.Desk.shared.start { [self] in await answerBoardStatusRequests() }
     }

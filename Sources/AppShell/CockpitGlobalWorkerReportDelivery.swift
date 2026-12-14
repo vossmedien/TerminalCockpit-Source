@@ -6,6 +6,8 @@ import OrchestrationFeature
 import ProjectFeature
 
 extension CockpitRootView {
+    /// Global/chat workers keep their actual recipient; they do not impersonate a native parent.
+    /// Every pass is a delivery attempt; what it still waits for is named once (TC#65).
     func deliverGlobalWorkerReport(_ pending: PendingDelegationReport, in inbox: DelegationInbox) async {
         var stage = CockpitGlobalReportWait.Stage.chat
         do {
@@ -47,6 +49,8 @@ extension CockpitRootView {
         }
     }
 
+    /// Only the lead's native takeover never came. The chat note is unpinned now, so the exact bytes go
+    /// to `quarantine/` instead of being deleted (TC#137).
     private func keepWithCoordinator(
         _ pending: PendingDelegationReport, id: UUID, digest: String, in inbox: DelegationInbox,
     ) async throws {
@@ -67,6 +71,10 @@ extension CockpitRootView {
         do { return try inbox.leadHandback(for: report) == nil } catch { return false }
     }
 
+    /// A report without any binding left (no worker link, no global worker) has no provable recipient:
+    /// its binding was retired before the report went out (`CockpitWorkerLinks.retain` until 20.11.2026).
+    /// After `orphanGrace` its exact bytes move to `quarantine/`, kept for review, instead of being
+    /// retried and logged as `worker_unknown` by every pass and every launch. A younger one waits.
     static func retireOrphanedReport(
         _ pending: PendingDelegationReport, in inbox: DelegationInbox, now: Date,
     ) throws {
@@ -148,6 +156,9 @@ extension CockpitRootView {
         guard let orchestration else { return }
         let names = orchestration.pendingWorkerReportAcknowledgements.compactMap(\.workerReportFileName)
         guard !names.isEmpty else { return }
+        // Slot contract (TC#81): each check lists the whole inbox folder (thousands of files); the listing runs
+        // off the main actor. Only a name read as absent is checked again, on the main actor, before and inside
+        // the acknowledgement; a report that came back in between keeps its pin.
         let absent = await Self.absentReportNames(names, in: inbox)
         for message in orchestration.pendingWorkerReportAcknowledgements {
             guard let name = message.workerReportFileName, let digest = message.workerReportFileDigest,

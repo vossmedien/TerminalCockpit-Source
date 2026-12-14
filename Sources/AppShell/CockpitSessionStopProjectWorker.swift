@@ -2,6 +2,7 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#304: what lets a project's bound lead close a worker tile another source started, a board start included.
 extension CockpitRootView {
     /// Its link says it reported, or, unlinked (a board or other external start has no parent), its
     /// delegation holds the original report.
@@ -22,6 +23,8 @@ extension CockpitRootView {
         }
     }
 
+    /// TC#304: acknowledging an unlinked worker's report drops its record (`CockpitOrchestratorWorkers.claim`),
+    /// so `projectLeadOfWorker` no longer knows the tile. Its reported receipt still binds it to the project.
     func projectLeadOfReportedWorker(
         _ target: WorkspaceSession, inbox: DelegationInbox = .standard,
     ) async -> SessionID? {
@@ -34,6 +37,8 @@ extension CockpitRootView {
         } ? lead : nil
     }
 
+    /// An unlinked worker (not a chat) whose delegation holds no report: a lead's close keeps its tile
+    /// until the stop's end report exists, as for a linked one (TC#55, TC#304).
     static func lacksUnlinkedEndReport(
         _ worker: SessionID, links: [SessionID: WorkerLink], inbox: DelegationInbox = .standard,
     ) -> Bool {
@@ -48,6 +53,8 @@ extension CockpitRootView {
         threadID.flatMap { $0.isEmpty ? nil : $0 }
     }
 
+    /// TC#304/TC#334: whether `source` may close `target`'s tile (own linked worker or project lead
+    /// closing a stopped/reported project worker, also after its orchestrator entry was claimed).
     func mayCloseSessionStopTarget(
         _ target: WorkspaceSession, source: SessionID, projectLead: SessionID?, reportedReceipt: Bool,
     ) async -> Bool {
@@ -63,6 +70,8 @@ extension CockpitRootView {
         return Self.mayCloseProjectWorker(target.id, source: source, projectLead: projectLead, finished: finished)
     }
 
+    /// TC#334: the project's bound lead for a worker tile of that project, including external/board
+    /// workers known only via `externalLinks` or a `worker-handoff:` journal launch record.
     func projectLeadOfProjectWorker(
         _ target: WorkspaceSession,
         externalLinks: [SessionID: ExternalWorkerLink] = CockpitWorkerLinks.shared.externalLinks,
@@ -87,6 +96,9 @@ extension CockpitRootView {
         return isJournalWorker ? lead : nil
     }
 
+    /// TC#304: the project's bound lead also closes a worker of its project that another source started,
+    /// once that reported or rests stopped. A board start has no parent, so its tile is nobody's linked
+    /// worker: ADPilot's lead stopped board tiles 48E28D18 and E6B9960B (5.12.2026) but got CLOSE_REFUSED.
     static func mayCloseProjectWorker(
         _ target: SessionID, source: SessionID, projectLead: SessionID?, finished: Bool,
     ) -> Bool {

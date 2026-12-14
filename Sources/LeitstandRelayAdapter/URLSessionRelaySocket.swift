@@ -81,6 +81,9 @@ final class URLSessionRelaySocket: NSObject, RelaySocket, URLSessionWebSocketDel
         }
     }
 
+    /// Resumes the ping's continuation once. The pong handler can run twice: for the pong, and again
+    /// with an error when the deadline cancels the task; a second resume trapped the app (build 1984,
+    /// 20.11.2026, `CheckedContinuation.resume(throwing:)`).
     static func pongHandler(
         _ continuation: CheckedContinuation<Void, any Error>,
     ) -> @Sendable ((any Error)?) -> Void {

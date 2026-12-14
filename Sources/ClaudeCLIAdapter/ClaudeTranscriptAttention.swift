@@ -55,6 +55,10 @@ public extension ClaudeTranscript {
         return messages.last { $0.role == .assistant && $0.endsTurn }?.recordID
     }
 
+    /// The turn ended on the reply convention's "❓ Entscheidung:" and nothing carries the session on
+    /// by itself: no running turn, no goal that goes on. `nil` otherwise. Only the structured marker
+    /// waits for the user (TC#142, ADR 0067): a "?" or a phrase in the prose took status reports for
+    /// questions (6 of 12 cards of build 1993, 21.11.2026).
     var closingQuestion: String? {
         guard restsAfterTurn, !isWorking, let last = messages.last, last.role == .assistant, last.endsTurn
         else { return nil }
@@ -63,6 +67,9 @@ public extension ClaudeTranscript {
         return text
     }
 
+    /// The turn ended on a request in its prose ("?", "Sag Bescheid …") and nothing carries the session
+    /// on: no question for "Wartet auf dich" (`closingQuestion`), but a session that may still wait, so
+    /// nothing closes or deactivates it as finished (TC#142).
     var closingRequest: String? {
         restsAfterTurn ? turnEndRequest : nil
     }
@@ -76,6 +83,10 @@ public extension ClaudeTranscript {
         return text.isEmpty ? nil : text
     }
 
+    /// No goal, or Claude's goal check let the turn end: Claude writes `turn_duration` only then, a
+    /// goal that goes on writes "Stop hook feedback" and the next reply instead (four days of
+    /// transcripts, 13.10.2026: none of 1165 such turn ends went on). A project lead's goal stays open
+    /// while it waits, so its questions to the user reached nobody (PS5ModBridge, 13.10.2026).
     private var restsAfterTurn: Bool {
         guard hasActiveGoal else { return true }
         if case .turnDuration = nativeTurnEvents.last {
@@ -107,6 +118,9 @@ public enum ClaudeDecisionRequest {
         if meantime.contains(where: last.hasPrefix) {
             return false
         }
+        // A phrase in a list item is an offer among findings ("- … Sag Bescheid, dann beauftrage ich
+        // sie.", bmos 66ce99db, 26.10.2026), not the request the turn ends with.
+        // A list headed for the reader ("Offen für dich:\n- Gib Bescheid, ob ich deploye.") still asks.
         let lines = last.split(separator: "\n")
         let addressed = lines.first { !isListItem($0) }
             .map { $0.range(of: #"\b(du|dich|dir)\b"#, options: .regularExpression) != nil } ?? false
@@ -125,6 +139,9 @@ public enum ClaudeDecisionRequest {
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix(">") }.joined(separator: "\n")
     }
 
+    /// A question to the user in the last two paragraphs, followed by steps or a remark ("Kämpfst du
+    /// waffenlos?" and then "Danach Black Beard …", PS5ModBridge, 13.10.2026). A question without
+    /// "du"/"you" (a rhetorical one in a report), a quoted one („… öffnen?“) or a URL's "?" is none.
     private static func asksUser(_ tail: String) -> Bool {
         var rest = tail[...]
         while let question = rest.range(of: #"[^.!?:\n]*\?(?=[\s*]|$)"#, options: .regularExpression) {

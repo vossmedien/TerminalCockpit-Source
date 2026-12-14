@@ -1,5 +1,8 @@
 import Foundation
 
+/// The isolated Claude folders on disk (`Accounts/<ID>/ClaudeConfig`), listed or not. Removing an
+/// account from the Cockpit's list keeps its folder with the conversations of its tiles (TC#102).
+/// Synchronous file access: callers on the main actor run it detached.
 public enum ClaudeAccountFolders {
     public static func identities(root: URL = ClaudeAuth.accountsDirectory(accountID: UUID())
         .deletingLastPathComponent().deletingLastPathComponent()) -> Set<UUID> {

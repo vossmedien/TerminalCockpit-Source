@@ -87,6 +87,10 @@ extension CockpitRootView {
     }
 }
 
+/// A planned restart releases its own hold (ADR 0059): the previous run ended regularly while its hold
+/// was released and left a mark, and this launch followed within the window. An unplanned end (crash,
+/// kill) releases it too when that run was released and began at least ten minutes earlier (addendum
+/// of 20.11.2026). Anything else (crash loop, an end under the hold, a late start) keeps the hold.
 @MainActor
 public enum CockpitPlannedRestart {
     /// Judges a launch once, before its first window: the start question must not appear after a

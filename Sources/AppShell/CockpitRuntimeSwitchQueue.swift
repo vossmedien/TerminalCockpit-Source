@@ -2,10 +2,15 @@ import CoreDomain
 import Foundation
 import OrchestrationFeature
 
+/// Who switches which tile right now. Until 16.11.2026 one app-wide flag refused every manual switch
+/// while any batch ran ("Sammelwechsel läuft bereits", 088–090, 094–097), even one on other tiles. A
+/// manual batch now waits only for its own tiles; automatic work still stays out while anything runs.
 @MainActor
 enum CockpitRuntimeSwitchQueue {
     /// Tiles a batch holds from its admission to its end.
     private(set) static var busy = Set<SessionID>()
+    /// Tiles switched at once inside one manual batch. A running tile waits for its handover; the
+    /// others need not wait behind it (16.11.2026: 85 tiles took over an hour one by one).
     static let maxConcurrentTiles = 4
     static let pollInterval: Duration = .milliseconds(500)
     /// External requests run in their own task, never in an abandonable loop slot (087, 092).

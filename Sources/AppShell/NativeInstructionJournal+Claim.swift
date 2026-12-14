@@ -8,6 +8,9 @@ extension NativeInstructionJournal {
     static func conflict(
         at file: String = #fileID, line: Int = #line, intent: String? = nil, logging: Bool = true,
     ) -> Failure {
+        // Reconciliation probes a stuck record every few seconds; an unchanged, permanent mismatch
+        // repeated 13 times a minute said nothing new and buried the real errors (27.10.2026).
+        // A check of one record says so once a day: a line every 5 min named no record at all.
         let site = "\(file):\(line)"
         let key = intent.map { "\(site) \($0)" } ?? site
         if logging, ConflictLog.claimsLogLine(site: key, window: intent == nil ? 300 : 86400) {

@@ -62,6 +62,8 @@ extension CockpitRootView {
         )
     }
 
+    /// Pulls any remote mirror commits for `worktree` before precheck/fact-check runs (`#214`), returning
+    /// the remote site name (if any) and the local repository path when recorded.
     private nonisolated static func prepareMirrorForPrecheck(
         worktree: String, tileID: SessionID? = nil,
     ) async -> (site: String?, localRepository: URL?) {
@@ -82,6 +84,9 @@ extension CockpitRootView {
         }.value
     }
 
+    /// Adjusts `ReportFactCheck` findings for remote mirror workers (`#214`): avoids false "off branch"
+    /// alarms when the commit sits on `refs/cockpit/remote/<site>/...`, and flags commits missing from
+    /// the Lead's repository with `"Commit nicht im Lead-Repo, Host <site>"`.
     nonisolated static func refineRemoteFactCheckFindings(
         _ findings: [String], claims: String, excluding: Set<String>, worktree: URL,
         leadRepository: URL?, remoteSite: String?, executor: any GitCommandExecuting,

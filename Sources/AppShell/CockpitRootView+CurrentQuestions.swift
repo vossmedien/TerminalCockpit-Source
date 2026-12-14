@@ -2,6 +2,12 @@ import CoreDomain
 import Foundation
 import OrchestrationFeature
 
+/// Where a session's questions show. Its own question in its terminal that the user already has (card,
+/// banner, iPhone alert) keeps its place: the coordinator's escalation of it, or the question the
+/// session's reply to a Cockpit message ended on, only took them away and rang again minutes later
+/// (30.09.2026). Such a question yields for good: answered in the tile, the session's question closes,
+/// and the escalation of it is moot. While the user does not have the session's question yet, the
+/// coordinator's question shows instead, as before.
 enum CockpitQuestionPlaces {
     /// One session's own question (terminal, dialog) and the selection on its screen.
     struct Own {
@@ -99,6 +105,10 @@ extension CockpitRootView {
             : waitingQuestion(for: session, supervised: supervised, now: now)
     }
 
+    /// A raised question is old once the exact session confirms a later turn: a reply question anyone's
+    /// that reached the tile, an escalation the user's own, wherever it was typed. The escalation waited
+    /// for the coordinator's next round instead, also while the tile was out of view
+    /// (shopifyplaylistenhancer, 13.10.2026: answered in the session 10:47, card and iPhone alert until 10:55).
     func answeredInSession(_ open: OrchestrationUserQuestion) -> Bool {
         guard let runtime = runtimeStore.runtime(for: open.sessionID) else { return false }
         if ClaudeSessionSupport.isClaude(runtime.accountID) {
@@ -124,6 +134,11 @@ extension CockpitRootView {
         }
     }
 
+    /// A held blocked Goal's resume picker stays in its tile without a card (BlockedGoalHold); so does
+    /// a usage-limit menu, which the limit status and switch handle (rosenhof and dawous leads rang
+    /// "braucht dich" for it five times on 26.10.2026). The prompt above the list does not show the
+    /// menu's options, and the transcript no longer reports a limit after its reset, so a Claude tile's
+    /// screen rows decide as well (C8035840 and D6604AE9 asked the user from 02:00 on 21.11.2026).
     private func ownSelection(_ session: WorkspaceSession, now: Date) -> CockpitQuestion? {
         CodexScreenActivity.shared.settledSelection(session.id, now: now).flatMap {
             holdsBlockedGoalPicker(session)

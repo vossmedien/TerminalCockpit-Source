@@ -40,10 +40,18 @@ extension CockpitRootView {
         }
     }
 
+    /// The coordinator awaits process termination and persistence instead of acknowledging a queued Task.
+    /// A worker's completion is saved first (`reason` names the close in it); a failed save keeps the tile.
+    /// Recording may suspend, so a close checks `stillAllowed` (the caller's own guards; for an automatic
+    /// close by default stop, focus and selection) again afterwards; a close that does not happen takes its
+    /// record back. A stop's close passes its restart lock: a target restarted meanwhile stays (TC#55).
+    /// A tile that is no reported worker saves `sessionRecord` instead, when one is given.
     func closeSessionTile(
         _ session: WorkspaceSession, automatic: Bool = false, reason: String? = nil,
         sessionRecord: WorkerCompletionRecord? = nil, stillAllowed: (@MainActor () -> Bool)? = nil,
     ) async throws {
+        // A tile's own running delivery is not cut off by an explicit close either (SPAR-AC-9, #159).
+        // An automatic close only removes an already reported worker's finished tile.
         if !automatic, let running = runningDeliveryReason(of: session.id, sessionPath: session.path) {
             throw NativeControlError("\(running) Kachel bleibt offen, bis die Auslieferung fertig ist.")
         }
@@ -67,6 +75,7 @@ extension CockpitRootView {
             }
             throw error
         }
+        // TC#352: a reported delegation's allowlist ends with its tile, in any checkout.
         if let reported {
             releaseDelegationAllowlist(
                 reported.delegationID, directory: reported.worktree ?? session.path, atReport: false,
@@ -162,6 +171,7 @@ extension CockpitRootView {
     }
 
     func stopSession(_ session: WorkspaceSession) {
+        // A deliberate stop: the limited-goal resume must not reopen it (TC#117).
         CockpitLimitedClaudeGoalResume.recordUserStop(session.id)
         Task {
             do {

@@ -118,6 +118,7 @@ struct CockpitResourceToolbarLabel: View {
     var body: some View {
         let ceiling = CockpitAgentProcessCeiling.shared
         if ceiling.isExceeded, let running = ceiling.running {
+            // Only above the soft ceiling: the count next to the icon, as the concept (22.11.2026) shows.
             Label {
                 Text(String(localized: "Ressourcen", bundle: .main))
             } icon: {

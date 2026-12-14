@@ -39,17 +39,22 @@ extension CockpitRootView {
         }
     }
 
+    /// The answer words sent through a bound project lead's journal when the user picks a choice button (TC#331).
     nonisolated static func leadChoiceText(_ choice: TerminalChoice) -> String {
         let label = choice.label.trimmingCharacters(in: .whitespacesAndNewlines)
         return label.isEmpty ? "\(choice.number)" : label
     }
 
+    /// Whether a choice button on `question` should go through the bound project lead's input journal
+    /// (`CockpitLeadAnswerJournal`) instead of pressing keys in the terminal (TC#331).
     func routesChoiceToLeadJournal(_ question: CockpitQuestion, _ choice: TerminalChoice) -> Bool {
         !choice.isCheckbox && choice.number != TerminalChoice.advance.number
             && !CockpitUserChannel.agentAnswers(question.sessionID)
             && leadBindingTakingNote(question) != nil
     }
 
+    /// Presses the option's number in the session's terminal, as the user would, or routes a bound
+    /// project lead's choice button through `CockpitLeadAnswerJournal` without terminal keystrokes (TC#331).
     @discardableResult
     func chooseInTerminal(_ question: CockpitQuestion, _ choice: TerminalChoice) -> Bool {
         chooseInTerminalIfOffered(question, choice)

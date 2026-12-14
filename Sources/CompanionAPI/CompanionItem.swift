@@ -19,6 +19,8 @@ public enum CompanionZone: String, CaseIterable, Sendable {
     case alerts = "CompanionAlerts"
     /// iPhone-owned commands and the phone's presence lease; silent push plus polling on the Mac.
     case phone = "CompanionPhone"
+    /// Mac-owned receipts of iPhone commands (`CompanionDeliveryReceipt`), apart from the busy state
+    /// zone so a silent push here stays within the phone's background budget (TC#59, ADR 0022).
     case receipts = "CompanionReceipts"
 }
 
@@ -156,6 +158,11 @@ public protocol CompanionItem: Codable, Equatable, Sendable {
     var itemID: String { get }
 }
 
+/// The iPhone's presence lease, written by the phone into `CompanionPhone` as `phonePresence.current`
+/// when it comes to the front or the user starts typing, at most once a minute (TC#59). It grants
+/// nothing: it only lets the Mac read the command zone every second and tells it that a receipt
+/// needs no notification. The Mac honours at most `maximumLease` from its own read, whatever
+/// `expiresAt` says, so a wrong phone clock cannot keep it fast.
 public struct CompanionPhonePresence: CompanionItem {
     public static let kind = CompanionItemKind.phonePresence
     public static let recordID = "current"
@@ -185,6 +192,10 @@ public struct CompanionPhonePresence: CompanionItem {
     }
 }
 
+/// The Mac's receipt for one iPhone command, `deliveryReceipt.<commandID>` in `CompanionReceipts`
+/// (TC#59). One record per command, rewritten as it moves on; it carries no words of the command.
+/// `macReadAt` and `sessionDeliveredAt` are Mac times for the latency measurement; the full
+/// `CompanionCommandResult` stays in the state zone. Removed with that result after `retention`.
 public struct CompanionDeliveryReceipt: CompanionItem {
     public static let kind = CompanionItemKind.deliveryReceipt
     public static let retention = CompanionCommandResult.retention

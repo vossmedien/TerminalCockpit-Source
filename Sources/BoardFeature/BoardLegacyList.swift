@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// TC#169 legacy: before tickets were bound on a lead's start, work ran past the board. Once per project the
+/// lead gets the open, unbound tickets left of "In Arbeit" whose number an existing delegation's text names
+/// (`#42` or `…/issues/42`). It is a list for the lead to judge; nothing is bound from free text.
 public enum BoardLegacyList {
     public static let openColumns: Set<BoardColumn> = [.eingang, .zugeordnet, .briefing, .bereit]
 
@@ -26,7 +29,7 @@ public enum BoardLegacyList {
     }
 
     /// Issue numbers a text names as `#<n>` (another `owner/repo#<n>` not) or `<repository>/issues/<n>`; the number
-    /// ends at a non-alphanumeric character (`#12abc` and hex colours like `#sample` are no issue).
+    /// ends at a non-alphanumeric character (`#12abc` and hex colours like `#1a2b3c` are no issue).
     public static func numbers(in text: String, repository: String) -> Set<Int> {
         var found = Set<Int>()
         let characters = Array(text.lowercased())
@@ -70,6 +73,7 @@ public enum BoardLegacyList {
         """ + "\n" + lines.joined(separator: "\n")
     }
 
+    /// `#` after `owner/repo` counts only for this repository; `TC#12` or a bare `#12` count.
     private static func ownReference(before index: Int, in characters: [Character], repository: String) -> Bool {
         var start = index
         while start > 0, characters[start - 1].isLetter || characters[start - 1].isNumber

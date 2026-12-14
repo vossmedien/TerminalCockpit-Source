@@ -1,5 +1,9 @@
 import Foundation
 
+/// TC#227: the name the Cockpit gives a delegated worker's tile, `<mark> · <project> · #<ticket> <words>`, e.g.
+/// `+ · ADPilot · #101 Integration`. The words come from the ticket's title, else the delegation's goal, else its
+/// first acceptance criterion; never from the brief's first sentence. Only the words are shortened, at word
+/// boundaries, so the ticket stays readable in the sidebar.
 enum WorkerTileTitle {
     /// The status the tile's title starts with (`WorkerTileStatus`).
     enum Mark: String, CaseIterable, Sendable {

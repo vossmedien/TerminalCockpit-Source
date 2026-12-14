@@ -1,5 +1,7 @@
 import Foundation
 
+/// The machine-made result of the project's quick gates (`gateCommand`) at one exact commit (TC#240).
+/// It proves nothing for any other commit: a moved branch tip or a refreshed entry needs a new run.
 public struct ReleaseGateReceipt: Codable, Equatable, Sendable {
     public enum Result: String, Codable, Sendable {
         case passed
@@ -41,6 +43,7 @@ public struct ReleaseGateReceipt: Codable, Equatable, Sendable {
     }
 }
 
+/// Last non-conclusive gate attempt for one commit (TC#251): running, infrastructure wait (Exit 75), or crash/abort.
 public struct ReleaseGateAttempt: Codable, Equatable, Sendable {
     public enum Outcome: String, Codable, Sendable {
         case running
@@ -123,6 +126,7 @@ public enum ReleaseGateState: String, Codable, Equatable, Sendable {
     }
 }
 
+/// One queued entry a candidate left out, with the reason the answer names (TC#240).
 public struct ReleaseCandidateSkip: Codable, Equatable, Sendable {
     public var entryID: String
     public var branch: String
@@ -146,7 +150,11 @@ public struct ReleaseCandidateSkip: Codable, Equatable, Sendable {
     }
 }
 
+/// The gate rules of the channel (TC#240), applied inside `ReleaseChannelStore.mutate` like `ReleaseChannel`.
 public extension ReleaseChannel {
+    /// Stores the Cockpit's gate result on a queued entry (TC#240). It counts only for exactly the entry's
+    /// commit; an older run than the stored one for the same commit is ignored, so a later red beats an
+    /// earlier green. Returns whether the receipt was stored.
     @discardableResult
     static func recordGate(
         _ state: inout ReleaseChannelState, entryID: String, receipt: ReleaseGateReceipt, now: Date,
@@ -174,6 +182,7 @@ public extension ReleaseChannel {
         return true
     }
 
+    /// Records a running, infrastructure-blocked (Exit 75) or aborted gate attempt so it stays visible (TC#251).
     static func recordGateAttempt(
         _ state: inout ReleaseChannelState, entryID: String, attempt: ReleaseGateAttempt, now: Date,
     ) throws {
@@ -197,6 +206,8 @@ public extension ReleaseChannel {
         }
     }
 
+    /// Reconciles intentional ratchet baseline shrinks from `candidate` against `base` without allowing
+    /// any count increase or newly added file exceptions (TC#251).
     static func reconcileBaseline(base: String, candidate: String) -> String {
         let candidateCounts = parseBaselineCounts(candidate)
         var out: [String] = []

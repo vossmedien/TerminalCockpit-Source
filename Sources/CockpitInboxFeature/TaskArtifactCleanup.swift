@@ -65,7 +65,7 @@ public struct TaskArtifactCleanupManifest: Codable, Equatable, Sendable, Identif
                 branch: branch,
             )
         } else {
-            guard artifact.host == .buildHost, artifact.branch == nil,
+            guard artifact.host == .inhouse, artifact.branch == nil,
                   let origin = artifact.originSHA256, Self.hash(origin, count: 64) else {
                 throw TaskArtifactCleanupError.invalid
             }
@@ -131,7 +131,7 @@ public struct TaskArtifactCleanupDelivery: Codable, Equatable, Sendable {
 }
 
 public struct TaskArtifactCleanupArtifact: Codable, Equatable, Sendable, Identifiable {
-    public enum Host: String, Codable, Sendable { case developmentMac, buildHost }
+    public enum Host: String, Codable, Sendable { case developmentMac, inhouse }
     public enum Kind: String, Codable, Sendable { case worktree, scratch, ssdScratch, simulator }
     public let id: UUID
     public let host: Host
@@ -143,7 +143,7 @@ public struct TaskArtifactCleanupArtifact: Codable, Equatable, Sendable, Identif
     public let simulatorID: String?
     public let simulatorName: String?
     public let simulatorRuntime: String?
-    /// Hash of the private creation-time task binding inside an BuildHost object; never inferred from its name.
+    /// Hash of the private creation-time task binding inside an Inhouse object; never inferred from its name.
     public let originSHA256: String?
     /// Missing original data holds only this object; a verified exact destination is the handback.
     public let handoffs: [TaskArtifactCleanupHandoff]
@@ -220,10 +220,10 @@ public enum TaskArtifactCleanupError: String, Error, LocalizedError, Sendable {
     }
 }
 
-/// A finished worker's buildHost-run workbenches: `~/buildHost/builds/*` whose `.buildHost-source` names exactly its
+/// A finished worker's inhouse-run workbenches: `~/inhouse/builds/*` whose `.inhouse-source` names exactly its
 /// worktree. They are a rebuildable cache, so they go when the delegation ends instead of waiting hours for the
-/// janitor; a running buildHost-run (its lock), a process, an open handle or a keep marker keeps them.
-public enum BuildHostWorkbenchRetirement {
+/// janitor; a running inhouse-run (its lock), a process, an open handle or a keep marker keeps them.
+public enum InhouseWorkbenchRetirement {
     public struct Result: Codable, Equatable, Sendable {
         public let name: String
         public let removed: Bool

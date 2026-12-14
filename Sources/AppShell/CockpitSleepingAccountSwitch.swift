@@ -49,6 +49,9 @@ enum CockpitSleepRebind {
 }
 
 extension CockpitRootView {
+    /// A wake on an account at its limit or threshold would only resume onto a quota that cannot carry
+    /// the next turn, while a switch under the sleep was refused (06c07bf1): the tile hung for good.
+    /// The switch and the record rebind come first, so the wake then runs on the target (19.10.2026).
     func sleepWakeNeedsAccountSwitch(_ session: WorkspaceSession) -> Bool {
         let resources = CockpitResourceComposition.shared
         return CockpitSleepRebind.wakeSwitches(

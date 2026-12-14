@@ -59,7 +59,12 @@ public enum SessionArchiveDecision: Equatable, Sendable {
     case keep(SessionArchiveKeepReason)
 }
 
+/// Which session leaves the Cockpit's hot session list (perf-1981 fix 3). The archive is reversible and
+/// in memory only: the session, its closed tile and its history stay persisted, and reopening brings
+/// it back. Deleting stays with the closed tile retention (7 days, user decision 12.11.2026).
 public enum SessionArchiveRule {
+    /// Archived as soon as the tile is closed and its process ended (decision 20.11.2026): 843 of 1075
+    /// sessions were closed tiles younger than the 7-day retention and ran through every slot.
     public static let delay: TimeInterval = 0
 
     public static func decide(

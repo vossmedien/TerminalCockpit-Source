@@ -1,5 +1,10 @@
 import Foundation
 
+/// One written answer to a whole dialog (Claude's `AskUserQuestion` with several questions): a line per
+/// open question, as the Inbox, a banner's reply or the iPhone sends it. It goes out like the card's
+/// form, every step and the submit at once, instead of one answer per page plus "Submit answers"
+/// (TC#147, 22.11.2026). Nil unless every open step finds its answer; one open step is the page the card
+/// or the terminal answers as before.
 extension QuestionDialogAnswers {
     init?(text: String, dialog: QuestionDialog, start: Int) {
         let open = Array(dialog.steps.indices.dropFirst(start))
@@ -132,6 +137,9 @@ extension CockpitRootView {
     )
 }
 
+/// TC#267: the picks for a dialog of several questions its hook holds, one per question as the inbox offers them
+/// (`CockpitQuestion.questionOptions`), until every question has one and they go out as one hook answer. Keyed
+/// by the hook request: a later call with the same questions starts without them.
 @MainActor
 enum CockpitQuestionHookPicks {
     static var picks: [String: QuestionDialogAnswers] = [:]
@@ -139,6 +147,7 @@ enum CockpitQuestionHookPicks {
 
 enum CollectedHookAnswer: Equatable {
     case complete(QuestionDialogAnswers)
+    /// Kept; another question still lacks its pick. The words name the count and open questions (TC#288).
     case partial(String)
 }
 
@@ -199,6 +208,10 @@ extension QuestionDialogAnswers {
 }
 
 extension CockpitQuestion {
+    /// TC#267: each question's options of a dialog of several questions its PermissionRequest hook waits on,
+    /// named by the question's header ("Farbe: Rot") or number ("Frage 2: Zwei"). A click picks for its
+    /// question; once each has one they go out as one hook answer (`CockpitQuestionHookPicks`). None without a
+    /// waiting hook, with a multi-select question, or where two would read alike.
     var questionOptions: [(text: String, step: Int, label: String)] {
         guard route == .openOnly, let dialog, dialog.steps.count > 1,
               dialog.steps.allSatisfy({ !$0.multiSelect && !$0.options.isEmpty }),

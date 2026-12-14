@@ -56,6 +56,8 @@ struct CockpitPersistenceRegions: Sendable {
         return prefixed.first { key.hasPrefix($0.prefix ?? "\u{0}") }
     }
 
+    /// The cockpit's business keys. Measured on 13.11.2026 (build 1909): 484 keys, 1.52 MB; these
+    /// regions hold all but about 10 KB of it (TC#85).
     static let cockpit = CockpitPersistenceRegions(
         immediate: stopStates + receipts + restartMemory,
         debounced: ledgers + caches,

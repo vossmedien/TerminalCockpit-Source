@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 
+/// The fixed rules behind `MessageAttachments` (#26): secret deny list, names, head bytes, retention.
 extension MessageAttachments {
     /// Secrets never leave their folder, however they are named in the message.
     static func refuseSecret(_ resolved: String, root: String) throws {

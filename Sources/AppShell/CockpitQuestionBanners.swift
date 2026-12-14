@@ -72,6 +72,7 @@ final class SystemQuestionBannerCenter: CockpitQuestionBannerCenter {
         completion: @escaping @MainActor (CockpitQuestionBannerPostResult) -> Void,
     ) {
         let question = banner.question
+        // Nothing to prepare while the Mac is off; the question stays in the inbox (TC#127).
         guard CockpitNotificationTargets.reachesMac() else {
             completion(.skipped)
             return

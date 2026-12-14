@@ -9,6 +9,12 @@ protocol DialogTerminal: AnyObject {
     func paste(_ text: String) throws
 }
 
+/// Answers a declared Claude dialog page by page with the card's collected answers, then submits it.
+/// Uses only keys verified in a real pty (Claude Code 2.1.284 on 29.09., 2.1.296 on 13.10.2026): a
+/// digit picks a single-choice option and moves on, a digit ticks a box, → ends a multi-select page,
+/// the "Type something" digit focuses its text row, pasted words and Return answer with them, and on
+/// the review page "Submit answers" sends all. Every key waits for its page and goes out only while
+/// the screen still shows it and `isCurrent` holds; anything unexpected stops the walk, it never guesses.
 @MainActor
 struct TerminalDialogWalk {
     enum Outcome: Equatable {

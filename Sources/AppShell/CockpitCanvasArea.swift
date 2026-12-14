@@ -9,6 +9,9 @@ struct CockpitCanvasHistoryRow: CockpitAreaRow {
     let entries: [CompanionSessionHistoryEntry]
 }
 
+/// The history feed (replies and reports of every session) as an area of the hub (ADR 0062, TC#88):
+/// projected outside any body, only on a changed input and at most once per `minimumInterval`. The web
+/// dashboard's live stream reads it (`leitstandEventRows`); the native canvas that showed it is gone.
 @MainActor
 final class CockpitCanvasArea {
     static let shared = CockpitCanvasArea()

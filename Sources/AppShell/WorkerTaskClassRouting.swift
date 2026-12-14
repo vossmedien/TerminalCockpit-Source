@@ -29,7 +29,16 @@ enum WorkerTaskClassRouting {
         var note: String?
     }
 
+    /// The fallback table, for when the register offers no candidate (ADR 0040). Mechanical work: Claude
+    /// Haiku / Codex Luna, the cheaper GPT-6 model (docs/ORCHESTRATION_MODEL_AND_SKILL_GUIDANCE.md);
+    /// routine work: Opus with medium effort, demanding work: Opus with high effort; a requester that names
+    /// Codex gets the catalog's default. Other engines: no entry. Routine and demanding work is chosen by
+    /// the register within Claude first (user decision 9.11.2026: a top model such as Fable for demanding
+    /// work while its own week lasts), so this table names no top model.
+    /// The maintained catalog's default (Opus today), standard context first; no version named here.
     static let claudeDefault = [ClaudeModelCatalog.defaultModel, ClaudeModelCatalog.defaultModel + "[1m]"]
+    /// Routine Claude work runs on Sonnet 5.5 medium instead of Opus (user decision 06.12.2026, TC#315);
+    /// `claudeDefault` remains the fallback only if the account catalog omits Sonnet.
     static let claudeRoutine = ["claude-sonnet-5-5", "claude-sonnet-5-5[1m]"] + claudeDefault
 
     static let table: [WorkerProvider: [DelegationTaskClass: Route]] = [
@@ -52,10 +61,18 @@ enum WorkerTaskClassRouting {
         ],
     ]
 
+    /// The fallback rule behind the quota spread (`spreadsByQuota`, user decision 16.11.2026 replaces
+    /// "stays on Claude" of 26.10.2026): only when the spread has no candidate, routine and demanding work
+    /// runs on Claude unless the requester names a provider or account; never through standard or free models.
     static func staysOnOpus(_ taskClass: DelegationTaskClass?) -> Bool {
         taskClass == .routine || taskClass == .demanding
     }
 
+    /// The provider the register may choose from for `taskClass` (nil inside: every provider), or nil
+    /// when the register does not route it; `named` is the request's provider, nil for none. Mechanical
+    /// work: every provider or the named one. Routine and demanding work: Claude's models only (user
+    /// decisions 26.10. and 9.11.2026), so the register ranks Fable against Opus by value and quota; a
+    /// request naming another provider keeps the fixed table (`.none`).
     static func registerProvider(_ taskClass: DelegationTaskClass, named: String?) -> String?? {
         guard staysOnOpus(taskClass) else { return .some(named) }
         let claude = WorkerProvider.claude.rawValue

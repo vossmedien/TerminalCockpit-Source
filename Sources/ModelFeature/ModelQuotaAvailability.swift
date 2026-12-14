@@ -33,6 +33,7 @@ public struct RegistryAccount: Equatable, Sendable {
     public let id: AccountID
     public let provider: String
     public let alias: String
+    /// API billing runs only when the account is named (user decision 17.10.2026).
     public let isAPI: Bool
     /// The share kept back for the user's own work; at or below it the account takes no worker.
     public let reservePercent: Double
@@ -43,6 +44,8 @@ public struct RegistryAccount: Equatable, Sendable {
     /// The model IDs this account's catalog lists; empty: not known yet, nothing is confirmed.
     public let models: Set<String>
     public let windows: [QuotaWindow]
+    /// Remaining share at or below which the account takes no new automatic start: its switch group's
+    /// threshold (19.10.2026), so a worker does not begin where its session would have to move on.
     public let switchThresholdPercent: Double
 
     public init(

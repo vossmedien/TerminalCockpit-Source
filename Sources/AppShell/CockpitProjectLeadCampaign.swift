@@ -136,6 +136,8 @@ extension CockpitRootView {
     static let campaignTextRejectedDetail = "Der Abschnitt wurde abgewiesen, bevor der Projekt-Lead ihn "
         + "annahm oder beantwortete; kein Folgestart. Bei Bedarf neu beauftragen."
 
+    /// A refused campaign text parks the section; without this the delivery would wait forever for a
+    /// receipt no lead can give. A text handed on to a new lead is no refusal (#17 option 1).
     private func campaignTextWasRejected(
         _ instruction: NativeInstructionReceipt, delivery: ProjectLeadCampaign.Delivery,
     ) async -> Bool {

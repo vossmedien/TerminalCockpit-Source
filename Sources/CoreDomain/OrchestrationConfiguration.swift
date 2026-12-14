@@ -54,6 +54,7 @@ public struct OrchestrationPolicy: Codable, Equatable, Sendable {
 public enum OrchestrationCoordinatorProvider: String, Codable, CaseIterable, Equatable, Sendable {
     case codex
     case claudeCode
+    /// The OpenCode CLI, free and Go-plan models alike (ADR 0039 revised 22.10.2026).
     case openCode
 }
 
@@ -135,8 +136,11 @@ public struct OrchestrationSettings: Codable, Equatable, Sendable {
     /// Set once every task was moved to automatic model choice; later user choices stay fixed.
     public var automaticModelChoiceAdopted: Bool?
 
+    /// Set once a Claude strategy fixed on the former default moved to the register (TC#42); later
+    /// fixed choices stay fixed.
     public var registerModelChoiceAdopted: Bool?
 
+    /// Set once the tasks orphaned before this migration were archived reversibly (finding #24).
     public var orphanedTasksMigrated: Bool?
 
     /// The cheaper model for routine assessments; nil derives it from the configured one.

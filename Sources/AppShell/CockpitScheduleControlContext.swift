@@ -80,6 +80,8 @@ extension CockpitRootView {
             throw ScheduleControlError.denied
         }
         let (observed, state) = try await observedScheduleContext(session)
+        // Target and CWD were matched above, so a difference here is the Goal alone; name it at the
+        // run boundaries instead of the generic binding refusal (7C1E2A40, 20.10.2026).
         guard observed == expected else {
             throw executable ? ScheduledGoalBindingChanged() : ScheduleControlError.denied
         }

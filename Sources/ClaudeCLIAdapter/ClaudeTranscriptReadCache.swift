@@ -3,6 +3,10 @@ import Darwin
 import Foundation
 
 public extension ClaudeTranscript {
+    /// Several pollers read the same transcripts every few seconds; an unchanged file (same size and
+    /// modification date) is parsed once instead of on every poll. Bounded by the bytes read, least
+    /// recently used first: each entry holds the parsed text of up to 2 MB (17.10.2026: 256 entries
+    /// held ~300 MB). Eviction scans all entries; fine for the few hundred a budget admits.
     final class ReadCache: @unchecked Sendable {
         struct Key: Hashable {
             let path: String

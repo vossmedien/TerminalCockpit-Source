@@ -104,6 +104,9 @@ extension CockpitRootView {
     }
 }
 
+/// Closed tiles leave the Cockpit after `retention` when their process ended and no open task names
+/// them (user decision 12.11.2026). On 1893, 1575 of 1620 tiles were closed and never removed since
+/// 24.9.; every one ran through the facts, the question loop and the persisted supervision list.
 enum CockpitClosedTileRetention {
     static let retention: TimeInterval = 7 * 24 * 3600
     /// Ceiling per housekeeping pass: a backlog clears over several passes instead of one long run

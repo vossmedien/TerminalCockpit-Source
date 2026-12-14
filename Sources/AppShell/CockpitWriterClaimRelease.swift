@@ -6,15 +6,17 @@ import ProjectFeature
 
 /// Frees file claims of workers that provably stopped writing. A link counted as writing until the
 /// lead acknowledged its report, so a worker that already reported (or one whose process died) held
-/// its files for hours (lease sample). A running or sleeping worker of an unfinished delegation and
+/// its files for hours (lease 9a5bab95). A running or sleeping worker of an unfinished delegation and
 /// a worker in a requested correction always keep their claim. A durable launch record outlives the
-/// delegation receipt that released it (archived or pruned files, sample): its bound start without
+/// delegation receipt that released it (archived or pruned files, 8fcc4270): its bound start without
 /// live process or sleep record, its unstarted `unknown` start without tile or any binding, or its
 /// reported link without process, frees the files too.
 enum WriterClaimRelease {
     /// A process seen absent this long frees the files. Ceiling: the first sighting is in memory, so an
     /// app restart starts the wait again; a persisted exit time would remove that delay.
     static let processGoneGrace: TimeInterval = 15 * 60
+    /// A writer claim without `owned_files` blocks the entire project; without a fresh commit or
+    /// session activity for this long it expires so disjoint delegations can proceed (TC#334).
     static let unboundedClaimTimeout: TimeInterval = 30 * 60
 
     /// `workerPresent`: a tile, live process or sleep record; `workerProcess`: a live process or sleep record.
@@ -28,7 +30,7 @@ enum WriterClaimRelease {
         let delegation = inbox.externalReceipt(id: id)
         // Only an ended, unbound start: planned/queued launches and any observed binding stay protected.
         // A host wait queues only a `launching` start of this app run; once `unknown`, an archived or
-        // pruned receipt leaves nothing that could still start it (sample).
+        // pruned receipt leaves nothing that could still start it (6a8ae434).
         let unstarted = delegation.map {
             $0.state == .unknown && $0.hostWait == nil && $0.sessionID == nil && $0.threadID == nil
         } ?? true
@@ -70,6 +72,8 @@ enum WriterClaimRelease {
         return "Workerprozess seit \(Int(now.timeIntervalSince(since) / 60)) min beendet"
     }
 
+    /// TC#334: releases a writer claim that declares no `owned_files` once `unboundedClaimTimeout`
+    /// (30 min) has elapsed without a fresh commit or session activity. Bounded claims are untouched.
     static func unboundedClaimReason(
         ownedFiles: [String], startedAt: Date, lastActivityAt: Date? = nil, lastCommitAt: Date? = nil,
         now: Date,

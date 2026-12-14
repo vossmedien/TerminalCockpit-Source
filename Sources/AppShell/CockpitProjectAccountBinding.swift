@@ -5,6 +5,10 @@ import OpenCodeAdapter
 import OrchestrationFeature
 import PersistenceAPI
 
+/// Persistent project-wide worker account binding (TC#306): when set, every delegation in that project
+/// runs exclusively on the bound account and its provider — regardless of task class (`mechanical`
+/// included) or `model_reason`. If the bound account cannot take the work, the Cockpit declines visibly
+/// instead of switching to another account or provider.
 enum CockpitProjectAccountBindingStore {
     static let key = "cockpit.projects.account-bindings"
 
@@ -45,6 +49,7 @@ enum CockpitProjectAccountBindingStore {
     }
 }
 
+/// Pure enforcement rules for a project-wide account binding (TC#306).
 enum CockpitProjectAccountBinding {
     struct Resolved: Equatable, Sendable {
         let accountID: AccountID
@@ -102,6 +107,9 @@ enum CockpitProjectAccountBinding {
             + "ein anderes Konto. Nichts gestartet.")
     }
 
+    /// Whether a delegation carries a strict provider or account commitment that saving mode must never
+    /// silently rewrite to a different provider: a project binding, a named account or an explicit
+    /// provider, with or without `model_reason` (TC#314).
     static func hasStrictProviderOrAccount(
         _ request: DelegationRequest, projectBinding: Resolved?,
     ) -> Bool {

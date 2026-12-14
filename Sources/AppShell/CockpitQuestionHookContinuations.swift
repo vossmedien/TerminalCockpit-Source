@@ -1,6 +1,11 @@
 import CoreDomain
 import Foundation
 
+/// A Claude turn that ended on "❓ Entscheidung:" while a goal runs is carried on by the goal's Stop hook
+/// about 2 s later. No read saw the turn rest, so the question never reached the desk and could never
+/// be owed, though the hook's feedback is no answer (#163, E2E 2012: Testkachel A, question O1). Each
+/// such question is handed to the question center once, as its turn end would have been: the next read
+/// no longer shows it, and it stays on the desk as owed (`ClosedQuestionTracker.isOwed`).
 @MainActor
 enum CockpitQuestionHookContinuations {
     /// Occurrences handed over already, by session; one per session is all a transcript can show.

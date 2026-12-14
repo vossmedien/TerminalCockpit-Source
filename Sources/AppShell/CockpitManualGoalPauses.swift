@@ -27,6 +27,8 @@ enum CockpitManualGoalPauses {
 
     static let key = "cockpit.native-goal.manual-pauses"
 
+    /// The last decoded stored value: `holds` runs per tile and pass, the receipts change only on a pause
+    /// (build 1909: JSON decoding in the housekeeping closures, TC#81 E5f). Equal bytes decode equally.
     private static var decoded: (data: Data, receipts: [String: Receipt])?
 
     static func receipts(defaults: UserDefaults = .cockpit) throws -> [String: Receipt] {

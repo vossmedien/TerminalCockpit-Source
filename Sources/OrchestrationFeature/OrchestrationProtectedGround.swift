@@ -1,6 +1,11 @@
 import Foundation
 import os
 
+/// What YOLO never confirms by itself (the user's decision of 28.09.2026): production, deploy and
+/// release, shared infrastructure (Caddy, VPS, server configuration, DNS) and pushing or merging to
+/// main/master, like money and credentials. Since 29.09. also publishing on a platform and its
+/// accounts (`PublishingOutside`). A yes there went out as "laut YOLO-Modus" once: a push to main and
+/// a Caddy exception on the shared VPS. Matching words on purpose errs towards asking.
 public enum OrchestrationProtectedGround {
     private static let words = #"""
     (?ix)\b(

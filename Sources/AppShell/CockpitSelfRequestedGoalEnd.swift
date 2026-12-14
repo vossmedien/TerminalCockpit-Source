@@ -3,6 +3,11 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A Claude session cannot type `/goal clear` itself. When the user chose "Ziel beenden" or the goal
+/// became impossible, sessions asked the user to type it and Claude's goal check kept them answering:
+/// 7D9AB3C9, 0C1EF86D and 218DE87D wrote "Bitte beende das Ziel mit `/goal clear`" for hours on
+/// 25.10.2026, partly every four seconds. The session's own request is the same as its own
+/// `cockpit_session_goal` clear, which it may always send; the Cockpit carries it out once per reply.
 @MainActor
 enum CockpitSelfRequestedGoalEnd {
     static var handled: Set<String> = []
@@ -32,6 +37,10 @@ enum CockpitSelfRequestedGoalEnd {
         transcript.messages.last { $0.role == .user }?.text.hasPrefix("Stop hook feedback") == true
     }
 
+    /// The worker's report is its last word: a goal check that answered it since (327E3832, 31.10.2026:
+    /// report accepted, deploy not in its order, "Goal not yet met" went on) keeps only an idle round going.
+    /// Anything else said to it since is new work, and a goal set after the report is a new goal.
+    /// Only a read reaching back over the report shows all of that; a tail that starts later proves nothing.
     static func hookHoldsReported(_ transcript: ClaudeTranscript, reportedAt: Date) -> Bool {
         guard transcript.hasActiveGoal, !transcript.isGoalPaused, transcript.goalSetAt.map({ $0 < reportedAt }) ?? true,
               let oldest = transcript.messages.lazy.compactMap(\.date).first, oldest <= reportedAt
@@ -59,7 +68,7 @@ enum CockpitSelfRequestedGoalEnd {
         static let command = #"(?<![\w/])/goal\s+clear\b"#
         static let negation = #"\b(nicht|kein\w*|nie|niemals|ohne|statt|anstatt|nur|außer|falls|not|no|never|"#
             + #"without|instead|only|unless|if|\w+n't)\b"#
-        /// A commit subject or fix list item ("sample fix: …") reports a change.
+        /// A commit subject or fix list item ("1206dd21 fix: …") reports a change.
         static let report = #"^\s*([0-9a-f]{7,40}\s+)?(fix|feat|chore|docs|refactor|perf|release|commit|revert)\b"#
         static let asks = [
             // An imperative opening the clause, with the command as its object: "Tippe /goal clear",

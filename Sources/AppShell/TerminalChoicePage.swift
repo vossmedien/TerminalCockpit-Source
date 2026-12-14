@@ -1,5 +1,9 @@
 import Foundation
 
+/// One page of a Claude question dialog as the terminal shows it, and the keys that answer it.
+/// Keys observed on Claude Code 2.1.284 in a real terminal (29.09.2026): a digit picks an option
+/// of a single-select page and moves on, a digit ticks an option of a multi-select page, → ends a
+/// multi-select page keeping its ticks, and on the review page 1 submits.
 enum TerminalChoicePage {
     /// Which page is on screen: its question and its options, without tick marks. A card, the
     /// iPhone and a notification carry it, and a press goes out only while it still holds.
@@ -29,6 +33,10 @@ enum TerminalChoicePage {
         return (all.filter { !$0.isMetaOption }, all.first(where: \.isFreeTextEntry), prompt)
     }
 
+    /// The bytes for an option on the screen as it is. While Claude's text row has the cursor, a
+    /// digit would only be typed into it: Return sends the typed words when that row is chosen,
+    /// ↑ leaves the field before another option's digit (real PTY probe, Claude Code 2.1.296,
+    /// 13.10.2026; CaeliCrawler's lead question could not be answered for hours).
     static func keys(for choice: TerminalChoice, on screen: String) -> Data {
         if let grant = ClaudeComputerUsePrompt.dialog(in: screen) {
             return ClaudeComputerUsePrompt.keys(for: choice, on: grant)

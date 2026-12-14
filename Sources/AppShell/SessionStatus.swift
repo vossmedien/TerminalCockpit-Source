@@ -19,6 +19,8 @@ enum SessionStatus: Equatable, Hashable, Sendable {
     case limited
     /// The native goal stalled on a prerequisite, without an actual question to the user.
     case blocked
+    /// The provider refuses every turn for lack of credit (HTTP 402, insufficient balance or quota). Not a
+    /// limit: nothing resets it, so it neither rests nor waits for a reset (TC#70, ADR 0055 point 21).
     case outOfCredit
     /// The native Goal is paused; a live process alone never makes it working or ready.
     case paused
@@ -55,6 +57,7 @@ enum SessionStatus: Equatable, Hashable, Sendable {
         /// The session's background work is not known yet; it may not count as resting.
         var workUnknown = false
         var contextUnavailable = false
+        /// This app run has not attached the tile, but the PTY host still runs its process (TC#66).
         var processDetached = false
 
         /// Only a read host inventory that lists the tile's process proves it; an unread host proves

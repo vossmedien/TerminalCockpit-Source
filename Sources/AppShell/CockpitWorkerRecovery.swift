@@ -66,6 +66,11 @@ enum CockpitWorkerRecovery {
         return isLost(worker, link: link, sessions: sessions, remembered: remembered, inputs: inputs, planned: planned)
     }
 
+    /// The planned launch of a lost worker. Started again under it, the tile keeps its ID: the
+    /// terminal host hands back the process if it still runs, and a brief still waiting matches its
+    /// target again; one already typed is never sent twice (the journal's phase decides). Without
+    /// it a relaunch got an empty tile, or none for a worker whose thread did not exist yet when
+    /// the app quit (AhoiBrowser a04fe40b and 10859456, 06.10.).
     static func plannedLaunch(
         of worker: SessionID, delegation: String, receipt: NativeInstructionReceipt?,
     ) -> NativeInstructionReceipt? {
@@ -86,8 +91,14 @@ extension CockpitRootView {
         bindOpenGlobalWorkerReceipts()
     }
 
+    /// A Codex tile is saved once its thread exists, and Codex creates the thread with the first
+    /// input. A worker still waiting for its brief was therefore gone after a restart and counted as
+    /// cancelled (b822f861 and 6c8348b4 at "Update now", 29.09.). It starts again in its worktree,
+    /// with its delegation and the inputs still waiting.
     private func relaunchLostWorkers() async {
         guard didBootstrapWorkspace, isPrimaryWindow else { return }
+        // Each start awaits its worker's launch for minutes, which held the housekeeping slot in build
+        // 1916 (TC#92). The pass runs in its own slot, one worker after another as before.
         CockpitQuestionLoop.runDetached(CockpitWorkerRecovery.relaunchSlot) {
             await relaunchLostWorkersPass(in: .shared)
         }

@@ -3,7 +3,12 @@ import Foundation
 import PersistenceAPI
 import ProjectFeature
 
+/// A lead's acceptance decision handed in through `cockpit_lead_decision` (briefing #26): the same
+/// structured decision the native review turn carries in its envelope, for a lead whose answer the
+/// Cockpit cannot read back (a Claude lead) or whose original worker tile is gone.
 public struct InboxLeadDecision: Codable, Equatable, Sendable {
+    /// Identifies the open acceptance; when both are set, they must agree. Neither is set only on a verdict about
+    /// a board ticket alone (`boardIssue`, TC#258), which decides no delegation.
     public let delegationID: String?
     public let workPackageID: UUID?
     /// The reviewed Git revision; it must be the acceptance's current one.
@@ -16,7 +21,12 @@ public struct InboxLeadDecision: Codable, Equatable, Sendable {
     public let checkedCriteria: [String]?
     public let deliveryEvidence: [String: String]?
     public let deliveryNotApplicable: [String: String]?
+    /// TC#202: the board issue the decided delegation binds after the fact; nil keeps the decision as it was.
+    /// Without a delegation or work package it is the lead's verdict on that ticket (TC#258).
+    /// Older desk files without it decode unchanged.
     public let boardIssue: Int?
+    /// TC#376: the lead declares the board ticket done (true) or a part (false) for exactly `sourceRevision`;
+    /// nil leaves it to the free-text marker. Older desk files decode without it.
     public let completesTicket: Bool?
 
     public init(
@@ -54,6 +64,7 @@ public struct InboxLeadDecision: Codable, Equatable, Sendable {
         return delegationID.map { "lead-handback|" + $0 } ?? "board-ticket|\(boardIssue ?? 0)"
     }
 
+    /// TC#258: a lead's verdict on a board ticket alone, as a sweep on the installed build gives it.
     public var isTicketVerdict: Bool {
         delegationID == nil && workPackageID == nil && boardIssue != nil
     }
@@ -61,7 +72,9 @@ public struct InboxLeadDecision: Codable, Equatable, Sendable {
 
 public enum LeadDecisionRefusal: LocalizedError, Equatable {
     case notFound, ambiguous, foreignLead, revision(current: String), blocked(String), decided(String)
+    /// TC#400: `accepted` after `changesRequested` on the same revision without the Cockpit's integration proof.
     case notIntegrated(String)
+    /// TC#170: another requester gave the delegation and keeps its acceptance; `holder` names it.
     case foreign(holder: String)
 
     public var errorDescription: String? {
@@ -83,6 +96,7 @@ public enum LeadDecisionRefusal: LocalizedError, Equatable {
 }
 
 public extension ExternalDelegationReceipt {
+    /// Who gave this delegation, as a refusal names it (TC#170): the external agent, else the requesting tile.
     var holder: String {
         if !externalAgentID.isEmpty {
             return "der externe Agent „\(externalAgentID)“"
@@ -92,6 +106,11 @@ public extension ExternalDelegationReceipt {
 }
 
 public extension LeadHandbackReceipt {
+    /// The full lead-side check of a tool decision; the original worker's tile may be gone, since
+    /// recording a decision forwards nothing by itself. Nil: the same outcome is already recorded for
+    /// this revision (idempotent). `currentLead` is the project's current lead binding. `integration` is the
+    /// Cockpit's own ancestor check of the revision (TC#400); only a proven one lets `accepted` follow a
+    /// `changesRequested`.
     func leadDecision(
         _ input: InboxLeadDecision, caller: SessionID, currentLead: ProjectLeadBinding?,
         integration: IntegratedRevision.Check? = nil,

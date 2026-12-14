@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// TC#309: what the board start ("Starten" and the overdue start) honours per project. A lead pauses
+/// and releases the board start of its own project and stores the project's mandatory rules through
+/// `cockpit_project_update`; every board-start briefing of that project then carries the rules verbatim.
+/// App-owned state, never written into the project's folder, so no project repository changes.
 @MainActor
 final class CockpitBoardStartSettings {
     struct Project: Codable, Equatable, Sendable {

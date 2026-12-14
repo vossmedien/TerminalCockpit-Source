@@ -1,6 +1,11 @@
 import Foundation
 import os
 
+/// The in-process route to a tile's own running OpenCode service (lab 19.11.2026, ADR 0039). Prompts
+/// (`OpenCodeSessionPrompt`) and goals (`OpenCodeGoalCommand`) carry the user's text only in a request
+/// body: never in a process argument list (`ps`, `pkill -f`) and never in a file. The service's registry
+/// in the tile's state home names its loopback URL and the password it generated; OpenCode's own CLI
+/// authenticates with exactly these (HTTP Basic, user `opencode`). Without that registry nothing is sent.
 enum OpenCodeServiceClient {
     /// The tile service's address and password, read from its own registry.
     struct Service: Equatable {

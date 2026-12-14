@@ -1,6 +1,11 @@
 import CoreDomain
 import Foundation
 
+/// The native ways a provider starts in plan mode, verified in a real PTY on 13.10.2026:
+/// Claude Code 2.1.296 starts with `--permission-mode plan` (`ClaudeSessionSupport.launchMode`); the
+/// Codex CLI 0.162.1 TUI, which also runs DeepSeek and xAI, takes `/plan <prompt>` as one input,
+/// switches to Plan mode and sends the prompt, which its thread records without the command. Both end
+/// a plan with their own approval dialog; approving it returns the session to its usual mode.
 enum CockpitPlanStart {
     static let codexCommand = "/plan "
     /// Manually started Codex tiles whose queued first input still has to enter Plan mode. Kept for

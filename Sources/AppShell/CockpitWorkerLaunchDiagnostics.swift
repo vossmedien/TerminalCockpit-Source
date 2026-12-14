@@ -3,6 +3,8 @@ import Foundation
 import OrchestrationFeature
 import PersistenceAPI
 
+/// The former collective guards of a worker launch and of its start text, split into single checks
+/// with the same order and results; each failing check logs its own reason with the intent (06.12.2026).
 extension CockpitRootView {
     enum BoundWorkerCheck {
         case bound(WorkspaceSession)

@@ -25,8 +25,11 @@ final class CockpitAccountWorkReserve {
     var usageSettled = true
     /// A worker reserves synchronously before the first suspending launch step.
     var automaticStarts: [SessionID: AccountID] = [:]
+    /// Unconfirmed reserve pauses (TC#47): failures so far and when the next try may run.
     var pauseRetries: [SessionID: (failures: Int, notBefore: Date)] = [:]
 
+    /// The wait after the `failures`-th unconfirmed pause: doubling from one minute up to 30 minutes,
+    /// instead of a Ctrl-C every pass (TC#47: every 33 s for hours).
     nonisolated static func pauseRetryDelay(failures: Int) -> TimeInterval {
         failures > 0 ? min(30 * 60, 60 * pow(2, Double(min(failures - 1, 16)))) : 0
     }
@@ -60,6 +63,11 @@ final class CockpitAccountWorkReserve {
         return snapshot.codexCredits?.permitsWork == true && snapshot.spendControlReached != true
     }
 
+    /// The periodic pass pauses only a tile whose runtime runs (TC#94): a stopped tile has no turn to
+    /// interrupt, so its pause could never be confirmed and was retried with a Ctrl-C every 30 s. The
+    /// input block (`setWorkRestrictedAccounts`) still holds for it, a restore protects before it starts
+    /// (`CockpitRestoreActions`), and once it runs again the next pass pauses it. TC#47: a tile that may
+    /// be working is protected every pass; an idle one waits for its retry, and one the reserve paused is done.
     nonisolated static func pausesInPass(
         runtimeRunning: Bool, blocked: Bool, protectionRequired: Bool,
         pausedAtReserve: Bool = false, working: Bool = true, retryDue: Bool = true,
@@ -84,6 +92,9 @@ extension CockpitRootView {
         )
     }
 
+    /// `minimum` nil: the user's general minimum. An account without credit takes no new work, also when
+    /// named, until a turn there works again (`accountOutOfCredit`, TC#70). `excluding` named the session
+    /// that did not count towards the session limit; no number of sessions decides any more (17.11.2026).
     func automaticAccountWorkRefusal(
         _ account: AccountID, excluding _: SessionID? = nil, minimum: Int? = nil,
     ) -> String? {
@@ -183,6 +194,8 @@ extension CockpitRootView {
         }
     }
 
+    /// Claude's own reserve holds like every other provider's (release owner 26.10.2026: a named Claude
+    /// account started below it, the map held managed profiles only). OpenCode has no quota and no entry.
     private func claudeReserveNotices() -> [AccountID: String] {
         let held = Self.claudeReservesHeld(
             ClaudeAccountsController.shared.accounts, usage: CockpitUsageBridge.shared.claude,
@@ -275,7 +288,10 @@ extension CockpitRootView {
                   CockpitAccountWorkReserve.requiresWorkProtection(
                       usageController.state(for: session.accountID), reserve: reserve,
                   ) else { return }
+            // A TUI connected to its own native server may own the active turn: the shared way
+            // interrupts it on that backend, or presses the marked Ctrl-C fallback (TC#268 P4).
             _ = try? await interruptRunningTurn(session, authorize: stillProtecting)
+            // One line per change into this state; the retries back off silently (TC#47).
             guard CockpitAccountWorkReserve.shared.recordPauseFailure(session.id) else { return }
             CockpitOrchestrationLog.logger.error("Accountreserve: Pause nicht bestätigt: \(error.localizedDescription)")
         }

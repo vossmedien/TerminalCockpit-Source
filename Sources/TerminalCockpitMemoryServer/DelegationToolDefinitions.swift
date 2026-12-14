@@ -142,6 +142,7 @@ enum DelegationToolDefinitions {
                     "tickets": DelegationMCPServer.ticketsProperty,
                     "execution_mode": DelegationMCPServer.executionModeProperty,
                     "allow_overlap": DelegationMCPServer.allowOverlapProperty,
+                    // Own native source, checked against the lead binding (schema refusal 28.10.2026 without).
                     "source_session_id": ["type": "string", "format": "uuid"],
                     "source_thread_id": sourceThreadProperty,
                     "source_account_id": ["type": "string", "format": "uuid"],

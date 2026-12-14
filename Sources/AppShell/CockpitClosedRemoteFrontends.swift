@@ -4,6 +4,10 @@ import RemoteSessionHostAdapter
 import TerminalHostProtocol
 import TerminalSwiftTermAdapter
 
+/// The CLI of a closed tile recorded on another Mac (ADR 0063). Its host there keeps the process, no
+/// attach here reaches it, and the remote clean-up waits for that process to end: the cancelled worker
+/// 40975d9e (tile FA8DE5B0) held its Claude CLI on Inhouse four days after its report (TC#113,
+/// 03.12.2026). The local sweep only asks this Mac's host, so closed remote tiles get the same rule here.
 enum CockpitClosedRemoteFrontends {
     /// SIGTERM, then SIGKILL; only the host's inventory without the process confirms a stop.
     static let termWait: TimeInterval = 10

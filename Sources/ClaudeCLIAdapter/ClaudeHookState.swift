@@ -42,9 +42,17 @@ public struct ClaudeHookState: Equatable, Sendable {
     /// A permission dialog waits briefly for the app's answer; its hook outlives that wait.
     static let permissionHookTimeout = 60
     static let permissionWaitSeconds = 45
+    /// Claude's AskUserQuestion waits for the user up to an hour under its own handler (TC#267 probe
+    /// 04.12.2026: 3600 s carried; past it Claude ends the hook with SIGTERM). The script gives up 30 s before,
+    /// printing nothing, so Claude's own dialog stays open and answerable in the tile.
     static let questionHookTimeout = 3600
     static let questionWaitSeconds = 3570
 
+    /// The events the hook listens to; tool events mark the turn as still running. `PreCompact` and
+    /// `SessionStart` with source `compact` frame a compaction (hooks reference, checked 19.10.2026).
+    /// `Elicitation` is an MCP server's input dialog, which has no permission hook; `ElicitationResult`
+    /// follows the user's answer (both in Claude Code 2.1.323, 13.11.2026). The script prints nothing
+    /// for them, so Claude shows its own dialog and sends the user's answer unchanged.
     public static let events = [
         "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "StopFailure",
         "PreCompact", "PermissionRequest", "Elicitation", "ElicitationResult",
@@ -192,6 +200,8 @@ public struct ClaudeHookState: Equatable, Sendable {
             ],
         ]
         result["PermissionRequest"] = [permissionHandler, questionHandler]
+        // Beside the state report: Bash commands that kill by name or pattern are refused (TC#126).
+        // `hook.sh` itself runs the worker's removal guard, so it adds no hook command of its own.
         try ClaudeWorkerRemovalGuard.install(directory: directory)
         try result["PreToolUse", default: []].append(ClaudeKillGuardHook.handler(directory: directory))
         return result
@@ -227,6 +237,7 @@ public struct ClaudeHookState: Equatable, Sendable {
     }
 }
 
+/// The hook gets no `tool_use_id` (TC#267 probe 04.12.2026, point 4): the session's transcript names the call.
 public extension ClaudePermissionRequest {
     enum TranscriptStanding: Equatable, Sendable {
         /// The last call of this tool with these questions, still without its `tool_result`.

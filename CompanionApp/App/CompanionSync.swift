@@ -15,6 +15,7 @@ final class CompanionSync {
     private(set) var chat: [UUID: CompanionChatMessage] = [:]
     private(set) var results: [UUID: CompanionCommandResult] = [:]
     private(set) var voiceReplies: [UUID: CompanionVoiceReply] = [:]
+    /// The Mac's receipts of this phone's commands (`CompanionReceipts`, TC#59), by command ID.
     private(set) var receipts: [UUID: CompanionDeliveryReceipt] = [:]
     private(set) var lastError: String?
     private(set) var isAccountAvailable = true
@@ -58,6 +59,7 @@ final class CompanionSync {
         presence = CompanionPresenceLease(transport: transport)
         cache = cachesToDisk ? CompanionMirrorCache(directory: cacheDirectory) : nil
         if let cache {
+            // Read and decoded off the main thread; the first refresh waits for it (cold start, TC#59).
             cacheLoad = Task { [weak self, startedAt = Date()] in
                 await self?.adoptCache(cache.load(), generation: 0, startedAt: startedAt)
             }
@@ -277,6 +279,7 @@ extension CompanionSync {
             guard revision == refreshRevision, !Task.isCancelled else { return }
             isAccountAvailable = available
             do {
+                // The receipts zone wakes the phone silently: a few writes per command (TC#59).
                 try await transport.prepare(subscriptions: [.alert(.alerts), .silent(.receipts)])
                 guard revision == refreshRevision, !Task.isCancelled else { return }
                 subscriptionsPrepared = true

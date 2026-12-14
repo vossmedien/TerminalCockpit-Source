@@ -2,6 +2,11 @@ import CoreDomain
 import Foundation
 import Observation
 
+/// One session's slice of `CockpitSessionPresentationFacts` as its own observable value (TC#79). A
+/// tile, chip or sidebar row reads only its row: a change of session A wakes the readers of A, not
+/// every reader of a dictionary over all sessions (1907: ~6 canvas bodies/s through the background
+/// work environment). `update` compares every field before writing, so an unchanged row keeps its
+/// values and its identity, and its readers see no change.
 @MainActor
 @Observable
 final class CockpitSessionRowModel {

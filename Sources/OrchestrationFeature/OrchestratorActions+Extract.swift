@@ -16,6 +16,9 @@ public extension OrchestratorActions {
 }
 
 public extension OrchestratorActions {
+    /// A one-shot start assessment has no chat that explains the reply format. Left to the assessor,
+    /// while the managed path read only `{"aktionen"}` and the others only the block, every
+    /// provider-free managed delegation ended as "no unique new session start" (0a4822fe, 46af4767, 13.10.).
     static let oneShotStartFormat = "\nAntwortformat: Schreibe in reply kurz Auswahlgrund und Ausweichoption "
         + "und hänge danach einen Block \(blockStart) mit einer JSON-Liste mit genau einer session_starten-Aktion "
         + "ohne verknuepfen und session an; schließe ihn mit ```."

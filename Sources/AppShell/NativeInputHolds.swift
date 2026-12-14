@@ -20,6 +20,10 @@ enum NativeInputHolds {
     }
 }
 
+/// A worker's first brief that stays held is said where its requester reads the delegation: the
+/// receipt's `attention`, which `cockpit_delegation_status` and `cockpit_tasks` show as `stalled`
+/// (TC#67: seven briefs waited unseen). Nothing is typed because of it; the brief goes in as soon as
+/// the tile is shown ready, and the notice leaves the receipt with it.
 @MainActor
 enum FirstBriefHolds {
     static let intentPrefix = "worker-handoff:"
@@ -36,6 +40,8 @@ enum FirstBriefHolds {
         return intent.hasPrefix(intentPrefix) ? String(intent.dropFirst(intentPrefix.count)) : nil
     }
 
+    /// `statusLineDrawn` is nil where the status line is not the evidence (a tile in view, Codex);
+    /// `draft` is the length of a composer draft that holds the brief, named instead of a dialog (TC#211).
     static func reason(statusLineDrawn: Bool?, draft: Int? = nil) -> String {
         let cause = if let draft {
             "im Eingabefeld der Kachel steht ein Entwurf (\(draft) Zeichen), der nicht von diesem Auftrag stammt; "
@@ -51,6 +57,11 @@ enum FirstBriefHolds {
             + "bleibt es dabei, die Session stoppen und den Auftrag neu vergeben."
     }
 
+    /// TC#211, 3.12.2026: a draft of another shape than this brief's paste marker (347 characters,
+    /// `own=false`) held four first briefs for 18–25 min. In a tile nobody typed in it is nobody's text:
+    /// this long after it was first seen the composer is emptied once and the next pass types the brief.
+    /// A draft from any manual input (keys, paste, drop, dictation) or the Cockpit's own unconfirmed text
+    /// stays and keeps holding the brief; the requester is told either way.
     static let draftDeadline: TimeInterval = 180
     /// When each held brief first met a draft, and the briefs whose draft was emptied in this run.
     private static var draftSince: [String: Date] = [:]
@@ -86,6 +97,12 @@ enum FirstBriefHolds {
         return told.insert(receipt.id).inserted
     }
 
+    /// A first send whose Return Claude dropped while starting leaves the brief collapsed in the composer
+    /// ("[Pasted text #1 +40 lines]", 26 characters); its one redelivery then waited on that "draft" for
+    /// good while the worker stood ready (TC#124: 45054ad3, 0788401c). Only that redelivery, only the
+    /// marker of this very brief and only in a tile nobody typed in empties the composer; the next
+    /// delivery pass types the brief again. A draft of any other shape stays and holds the brief.
+    /// Cleared once per brief: a marker that stays is the composer's, not something to clear every cycle.
     private static var clearedLeftovers: Set<String> = []
 
     static func clearOwnLeftover(
@@ -121,7 +138,7 @@ enum FirstBriefHolds {
             return false
         }
         // A draft that turns up after the notice was written replaces "nicht bereit" with its own reason
-        // (sample: input not ready for 91 s, then the draft held the brief).
+        // (a57286b0: input not ready for 91 s, then the draft held the brief).
         let namesDraft = draft != nil && !draftNoted.contains(delegation)
         guard !hold.noted || namesDraft, now.timeIntervalSince(hold.since) >= grace else { return false }
         holds[delegation]?.noted = true

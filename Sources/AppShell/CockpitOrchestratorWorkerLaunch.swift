@@ -126,6 +126,7 @@ extension CockpitRootView {
         case .claude:
             preconditionFailure("Claude worker launch is handled in launchWorker")
         case .antigravity:
+            // Antigravity (`agy`) workers launch locally; remote hosts wait until `agy` is installed there (TC#297).
             let choice = AntigravityModeSessionChoice(
                 accountID: plan.account, model: plan.selection.model, effort: plan.selection.reasoningEffort,
                 permissions: plan.permissions, workingDirectory: plan.directory,

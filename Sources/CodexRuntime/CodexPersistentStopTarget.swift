@@ -84,6 +84,11 @@ struct CodexPersistentStopTarget: Sendable {
                 executable: URL(fileURLWithPath: record.identity.executable), requested: profile,
             )
         } catch {
+            // A server an earlier app bundle launched ("Terminal Cockpit 1659.app") carries that bundle's
+            // helper path in its configuration, which the current profile no longer reproduces: ten dead
+            // tiles could not close (25.10.2026, "restart lock remains"). For a stop only, the live
+            // invocation proves the server is this store's: own uid, `codex app-server`, this store's
+            // token file and the account's CODEX_HOME, with the recorded process identity.
             guard CodexPersistentOrphanInspection.identity(
                 pid: record.identity.pid, store: store, profile: profile,
             ) == record.identity else { throw error }

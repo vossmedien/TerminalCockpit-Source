@@ -38,6 +38,10 @@ enum CockpitYoloAnswerVerdict: Equatable {
     case answer(text: String, choice: String, reason: String)
 }
 
+/// The user's decision of 26.11.2026: with YOLO on, every question that is not critical is answered,
+/// also from sessions an external requester started and while the lead is stopped or the orchestrator
+/// paused. The owner goes first; after the grace the chain answers with the best offered option. What
+/// is critical (`criticalReason`) never is: it stays with the user. Pure, so every path is testable.
 enum CockpitYoloAnswerPolicy {
     static let defaultGrace: TimeInterval = 10 * 60
     /// A stopped lead or a paused orchestrator will not answer; the user still gets a short look.
@@ -143,6 +147,10 @@ enum CockpitYoloAnswerPolicy {
         #"(?i)\b(product|user)[\s-]decisions?\b"#,
     ]
 
+    /// A session blocked on its host (TC#281): a tool, command or dependency it needs is missing there.
+    /// No option YOLO picks helps; installing is the user's. A tool merely named, an error in the work
+    /// ("der Test für das CLI schlägt fehl", "Fehler im Tool") or a gap in it ("für das CLI fehlt ein Test")
+    /// is no such block: "fehlt" counts only on the host, in the PATH, for a mandatory tool or with an install.
     private static let missingTool = [
         #"(?i)\bnicht\s+installiert\b|(\bnot|n't)\s+installed\b"#,
         #"(?i)\b(fehlt|fehlen|missing)\b(\s+\S+){0,3}?\s+(auf|on)\s+(diesem|dem|this|the)\s+"#
@@ -156,6 +164,12 @@ enum CockpitYoloAnswerPolicy {
         #"(?i)\b(command\s+not\s+found|befehl\s+nicht\s+gefunden)\b"#,
     ]
 
+    /// Everything the question asks and offers. A dialog the CLI declared is judged by its own words:
+    /// its text, its steps with their options and details, and what the session wrote in the turn
+    /// that opened it; never by the screen around it, which changes with every read (#160: a lead's
+    /// note about another tile's deploy above an uncritical dialog made it "critical" for one read,
+    /// the next read answered it). A selection without a declared dialog is judged with the lines it
+    /// sits under, without the terminal's frame.
     static func judgedText(_ question: CockpitQuestion) -> String {
         var parts = [question.completeText]
         if let dialog = question.dialog {

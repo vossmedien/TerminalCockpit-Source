@@ -1,6 +1,12 @@
 import CoreDomain
 import Foundation
 
+/// TC#344: one board pass over the tracked follow-ups. It creates the missing tickets (parked in „Briefing“ with
+/// `grund:bedingung`), checks each automatic condition, moves a ticket whose condition holds to „Bereit“ and starts
+/// it through `start` (the start button's own path, with its limit, STOP and briefing checks) – no lead turn.
+/// A ticket someone else moved, bound or closed meanwhile is let go; a failed board write is tried again next pass.
+/// A condition that does not hold within `BoardFollowUps.maxWait` hands the ticket back to its lead (label off),
+/// so pulse and escalation see it again.
 public struct BoardFollowUpService: Sendable {
     /// What the caller's start did: `nil` the ticket is not listed yet (try next pass, not counted), `true`
     /// started or already running, `false` refused (tried again after `BoardFollowUps.startRetry`).
@@ -52,6 +58,8 @@ public struct BoardFollowUpService: Sendable {
         followUp.reference = created
         ledger.update(followUp)
         events.append("created \(created.text) for \(followUp.delegationID)")
+        // TC#392: the ticket the step is a prerequisite of carries the dependency. Best effort: on a failed comment
+        // the step's own briefing still names it under „Abhängigkeiten“.
         if case let .prerequisite(of: waiting) = followUp.condition {
             let noted = await (try? board.comment(
                 on: waiting, text: BoardFollowUps.dependencyComment(followUp, step: created),

@@ -1,5 +1,15 @@
 import Foundation
 
+/// What a project lead's Claude may do: read, inspect Git, coordinate through the Cockpit's tools and ask
+/// the user; it changes no file, commits, deploys or runs a command with side effects, neither itself nor
+/// through a subagent (ADR 0037). The vsmBooking lead gave two tasks to its own subagents and issued a TLS
+/// certificate itself with `acme.sh --issue --dns dns_kas` (13.10.2026).
+///
+/// Claude Code 2.1.296: `dontAsk` turns every call that would need approval into a denial; reads in the
+/// working directories, `Agent` and pre-approved tools run (permissions docs, "Don't ask mode"). Deny
+/// rules hold in every mode and also bind subagents. Probed headless on 13.10.2026: `git status` ran,
+/// `touch` was denied, Write and Edit were gone, `Agent(general-purpose)` was denied, an Explore agent
+/// listed the files. Ceiling: a reading command missing here is denied too; it belongs on the list.
 public enum ClaudeLeadPermissions {
     public static let mode = ClaudePermissionMode.dontAsk
 
@@ -40,6 +50,9 @@ public enum ClaudeLeadPermissions {
         "gh run list",
     ]
 
+    /// `board-ticket` by name and by its path in the home directory, as roles and orders call it. `get` and
+    /// `list` read the board for 1-4 GitHub points; a lead denied them listed the whole board instead
+    /// (01.12.2026, TC#201). `set` writes the board: denied above, whatever a user setting approves.
     static var boardTicketPrograms: [String] {
         let home = FileManager.default.homeDirectoryForCurrentUser
         return ["board-ticket", home.appending(path: ".local/bin/board-ticket").path]
@@ -49,6 +62,11 @@ public enum ClaudeLeadPermissions {
         boardTicketPrograms.flatMap { ["\($0) get", "\($0) list"] }
     }
 
+    /// `-v` is an option: additional arguments could add, change or remove a remote; so could a
+    /// branch option followed by `-D`. Leads checked their workers' branches against the remote and
+    /// were denied (24.10.2026, 10 lead transcripts: `git fetch` 4 times, `git branch -a`). A fetch
+    /// of the configured remotes only moves remote-tracking refs; with arguments it could run a
+    /// command (`--upload-pack`), reach any host or drop tags (`-P`), so only these forms.
     static let exactReadingCommands = [
         "git remote -v", "git branch -a", "git branch -r", "git branch -vv", "git branch --show-current",
         "git fetch", "git fetch -q", "git fetch --all", "git fetch --all -q", "git fetch origin",
@@ -65,6 +83,10 @@ public enum ClaudeLeadPermissions {
     /// `<project>-<provider>-<delegation>` beside the project folder (`GitWorktrees.plan`).
     static let workerWorktreeRuntimes = ["claude", "codex", "opencode", "deepseek"]
 
+    /// Read rules for the worktrees of the lead's own workers; `//` marks an absolute path. A BetterIPTV
+    /// lead could not read its triage worker's report in `BetterIPTV-claude-<id>/` and started no worker
+    /// (TC#209, 03.12.2026). A pattern, not a list: worktrees appear after the lead starts. Another
+    /// project's worktrees carry that project's name and stay outside. Read only, like every lead rule.
     public static func workerWorktreeReadRules(project: URL) -> [String] {
         let project = project.standardizedFileURL
         let name = project.lastPathComponent

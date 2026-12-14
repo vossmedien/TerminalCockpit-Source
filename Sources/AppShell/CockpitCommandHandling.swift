@@ -254,6 +254,8 @@ extension CockpitRootView {
         interruptSession(session)
     }
 
+    /// Codex with a held backend over `turn/interrupt`, otherwise the marked Ctrl-C fallback
+    /// (TC#268 P4); the notice carries that receipt.
     func interruptSession(_ session: WorkspaceSession) {
         guard runtimeStore.runtime(for: session.id) != nil else { return }
         Task {

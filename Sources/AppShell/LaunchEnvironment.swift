@@ -3,6 +3,16 @@ import Darwin
 import Foundation
 import OSLog
 
+/// A tile may start the Cockpit again from a session that lives in a home of its own (an OpenCode
+/// account's `OpenCodeHome`), directly or through a script that hands its `HOME` on. Every child
+/// would inherit that home: the login shell finds no profile there, so new tiles lose Homebrew, the
+/// user's SSH keys and Git configuration, and Claude's status line writes where the Cockpit never
+/// looks, so a tile out of view never takes its brief (TC#67). Before anything starts, `HOME` is the
+/// home of the user's account record again, `PATH` is the one an app gets from the Dock (the login
+/// shell adds the user's own) and the isolation that came with the foreign home is dropped.
+/// A launcher that moves the whole app on purpose says so with `CFFIXED_USER_HOME`, which Foundation
+/// follows too (isolated candidates, the performance lab); that home stays. OpenCode tiles set their
+/// own home in their launch environment and are not touched.
 public enum LaunchEnvironment {
     struct Correction: Equatable {
         var set: [String: String] = [:]

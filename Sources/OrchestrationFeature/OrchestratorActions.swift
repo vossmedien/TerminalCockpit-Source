@@ -85,6 +85,8 @@ public struct OrchestratorAction: Codable, Equatable, Sendable {
     /// The lead's earlier delegation this worker carries on (`continues`); its worktree may be taken over.
     /// Absent (and not encoded) on actions without one, so earlier contract digests stay the same.
     public var continues: String?
+    /// TC#230: explicit lead override reason (`allow_overlap`) to start despite overlapping `owned_files`.
+    /// Absent (and not encoded) on actions without one, so earlier contract digests stay the same.
     public var allowOverlap: String?
     /// Native agent mode (`"standard"`, `"plan"`, `"teamwork"`, `"goal"`; matches `NativeAgentMode.rawValue`).
     /// Absent (and not encoded) on actions without one, so earlier contract digests stay the same.

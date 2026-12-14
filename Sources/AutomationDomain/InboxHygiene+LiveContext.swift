@@ -1,10 +1,15 @@
 import CoreDomain
 import Foundation
 
+/// Optional live workspace facts supplied by AppShell so hygiene can immediately reconcile obsolete
+/// notices, stopped projects and dead questions without waiting for the wall-clock cap (TC#320).
+/// Nil collections mean "unknown right now" and never trigger speculative archiving.
 public struct InboxHygieneContext: Equatable, Sendable {
     public var stoppedProjects: Set<ProjectID>
     public var stoppedSessions: Set<SessionID>
     public var activeSessions: Set<SessionID>?
+    /// Sessions whose process runs (or rests to wake for its next input). An open tile whose process ended is
+    /// no longer active for its stall entries: those belong to the project lead (TC#346). Nil: unknown.
     public var runningSessions: Set<SessionID>?
     /// Stall entries the stall guard itself keeps in the user's inbox (no lead to take them, or only the user
     /// can settle them); hygiene leaves those to the guard. Nil: unknown, the running rule does not apply.
@@ -41,6 +46,8 @@ public struct InboxHygieneContext: Equatable, Sendable {
 }
 
 extension InboxHygiene {
+    /// Archives notices whose live cause has ended, whose project/session was deliberately stopped, or
+    /// waiting questions that are no longer live on the desk (TC#320).
     static func reconcileLiveState(
         _ items: [InboxItem], now: Date, context: InboxHygieneContext, into plan: inout InboxHygienePlan,
     ) {
@@ -105,6 +112,8 @@ extension InboxHygiene {
         if isStopped(event.source, context: context) {
             return true
         }
+        // An open tile whose process ended is no longer active: its stall belongs to the lead (TC#346),
+        // unless the stall guard keeps the entry for the user itself.
         if let running = context.runningSessions, let held = context.heldStallEvents,
            let sessionID = event.source.sessionID, !running.contains(sessionID), !held.contains(event.id) {
             return true

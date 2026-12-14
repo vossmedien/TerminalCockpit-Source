@@ -2,6 +2,11 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// TC#352: what a finished delegation leaves behind in Git. Its `cockpit-allowlist.json` ends with it: in the
+/// main checkout that file gates every commit there, the lead's integration included, so it goes with the
+/// report; a linked worktree keeps it until its tile closes, for a correction the lead may still ask for. A
+/// worktree the safe removal keeps (unversioned evidence, uncommitted change, unmerged commit) is named to the
+/// lead once instead of staying a log line.
 enum CockpitDelegationAllowlistRelease {
     /// Reasons already told to a lead, per delegation: one notice per reason, not one per pass.
     @MainActor static var told: [String: String] = [:]

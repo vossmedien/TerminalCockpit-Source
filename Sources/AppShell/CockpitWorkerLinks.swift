@@ -13,6 +13,8 @@ final class CockpitWorkerLinks {
     static let key = "cockpit.sessions.worker-links"
 
     private(set) var links: [SessionID: WorkerLink] = [:]
+    /// Workers of external delegations, which have no parent session (TC#125). Kept apart from `links`:
+    /// nothing that reads `links` (end reports, stop scope, writer claims, closes) sees them.
     @ObservationIgnored private(set) var externalLinks: [SessionID: ExternalWorkerLink] = [:]
     static let externalKey = "cockpit.sessions.external-worker-links"
     /// Worker tile per delegation as last indexed; `worker(for:)` trusts an entry only while `links` agrees.
@@ -101,6 +103,7 @@ final class CockpitWorkerLinks {
         save()
     }
 
+    /// Records an external delegation's worker; its report keeps the receipt's one acceptor (TC#64).
     func linkExternal(_ worker: SessionID, _ link: ExternalWorkerLink) {
         externalLinks[worker] = link
         saveExternal()
@@ -208,6 +211,12 @@ final class CockpitWorkerLinks {
         lastWritten = data
     }
 
+    /// Drops what a session that left the workspace can no longer use: its link, its waiting inputs
+    /// and the approvals it asked for. A live session keeps everything, closed tile included (one link per live tile).
+    /// `keepingParents` names leads whose open campaign still needs a finished worker's report as
+    /// evidence (`finalMayPrecedeCampaignWorkerReport`); their links stay although the tile is gone.
+    /// An unreported worker keeps its link until its ended notice is written, then until that report file
+    /// left the inbox (`pending`): the link is the delivery's recipient (`noticeEndedWorker`, TC#137).
     @discardableResult
     func retain(sessions: Set<SessionID>, keepingParents: Set<SessionID> = [], pending: Set<String> = []) -> Int {
         let droppedLinks = links.filter { worker, link in

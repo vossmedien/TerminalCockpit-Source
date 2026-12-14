@@ -184,6 +184,7 @@ struct AccountFeedbackLine: View {
         }
     }
 
+    /// The line and the next step as the context menu copies them (TC#419).
     static func copyText(_ result: AccountFeedbackResult) -> String {
         let next = result.nextStep.map { String(localized: "Nächster Schritt: \($0)", bundle: .main) }
         return [line(result), next].compactMap(\.self).joined(separator: "\n")

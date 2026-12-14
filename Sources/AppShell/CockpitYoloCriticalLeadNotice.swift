@@ -3,6 +3,9 @@ import CoreDomain
 import Foundation
 import OrchestrationFeature
 
+/// TC#281: a question YOLO leaves to the user as critical also tells the asking worker's lead at once, as a
+/// Cockpit note: the lead learns that its worker is blocked (e.g. a mandatory tool is missing on its host)
+/// instead of nobody hearing of it while the question waits. Information only: the answer stays the user's.
 extension CockpitYoloAnswerRecord {
     static func leadNotice(_ question: CockpitQuestion, reason: String, tile: String?) -> String {
         String(

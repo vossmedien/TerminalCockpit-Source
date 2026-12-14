@@ -3,6 +3,9 @@ import CoreDomain
 import DesignSystem
 import SwiftUI
 
+/// Jev's recent real verdicts as the sheet behind the Agents page's counter (TC#134), laid out like the
+/// artboard `Agenten` ("Entscheidungen"): a header with permissions and the stop, three figures, then one
+/// row per verdict with its status ring. Full history and controls use their existing components.
 struct CockpitAgentsWorkspaceDecisions: View {
     let openSession: (SessionID) -> Void
     let openSettings: () -> Void

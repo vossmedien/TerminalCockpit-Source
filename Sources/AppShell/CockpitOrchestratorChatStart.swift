@@ -46,6 +46,8 @@ extension CockpitRootView {
         return "Chat „\(title)“ gestartet: Kachel-ID \(tile.rawValue.uuidString), Ordner \(folder)."
     }
 
+    /// The projects a chat's task names, with their folders to read; a chat without them searched the
+    /// whole home folder for the repository (30.09.2026).
     static func withProjectPaths(_ task: String, projects: [PersistedProject]) -> String {
         let named = projects.filter { task.localizedCaseInsensitiveContains($0.name) }
         guard !named.isEmpty else { return task }

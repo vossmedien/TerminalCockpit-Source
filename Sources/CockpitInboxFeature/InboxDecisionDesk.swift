@@ -18,6 +18,7 @@ public struct InboxActionRequest: Codable, Equatable, Sendable {
     public let createdAt: Date
     /// Only for `leadDecision`; missing in requests written before.
     public let leadDecision: InboxLeadDecision?
+    /// The `Q<n>` the caller named instead of `eventID` (TC#226); nil when named by event ID.
     public let shortID: String?
 
     public init(
@@ -102,6 +103,9 @@ public struct InboxDecisionDesk: Sendable {
         return receipt
     }
 
+    /// TC#259: `createdAt` keeps whole seconds, so the order requests entered is this number. It is drawn under
+    /// an exclusive lock on the counter file beside the receipts and rises across helper processes; a missing or
+    /// unreadable counter resumes above the highest number on disk.
     private func nextSequence() throws -> Int {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let path = directory.appending(path: Self.sequenceName).path
@@ -253,6 +257,8 @@ public struct InboxDecisionDesk: Sendable {
 }
 
 public extension InboxDecisionDesk {
+    /// Submits a batch answer (`Q33 ja, Q35 A, Q39 2`; TC#233): each valid line becomes its own
+    /// `InboxActionRequest` with its own receipt via `submit(_:)`; rejected lines never block the rest.
     func submitBatch(
         requestID batchID: String, answers: String, caller: String, createdAt: Date = Date(),
         allows: (InboxDecisionEntry) -> Bool,

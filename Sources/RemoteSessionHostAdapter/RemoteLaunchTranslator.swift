@@ -93,6 +93,8 @@ public struct RemoteLaunchTranslator: Sendable {
         return (remote, commands)
     }
 
+    /// The prompt file a local tile reads (TC#126) does not exist on the other Mac; there the text goes
+    /// back on the command line until the site gets its own file.
     func inlinePromptFile(_ arguments: inout [String]) throws {
         guard let index = arguments.firstIndex(of: "--append-system-prompt-file") else { return }
         guard arguments.indices.contains(index + 1),
@@ -119,6 +121,9 @@ public struct RemoteLaunchTranslator: Sendable {
         return result
     }
 
+    /// Hook scripts added while remote tiles were running (TC#126 kill guard). A reattached process keeps
+    /// the relay names of its start, which number commands in order; these come after all others, so the
+    /// status line and the MCP servers keep their numbers.
     static let lateCommands = ["/kill-guard.sh"]
 
     /// Every `{"type": "command", "command": …}` (hooks, status line) becomes a relay of that command; a

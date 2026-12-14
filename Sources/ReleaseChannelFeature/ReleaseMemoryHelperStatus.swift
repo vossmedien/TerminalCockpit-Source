@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 
+/// Inspects running `TerminalCockpitMemoryServer` helpers for stale processes from older/removed bundles (TC#310).
 public extension ReleaseChannelStatus {
     static let defaultInstalledHelperPath =
         "/Applications/Terminal Cockpit.app/Contents/Helpers/TerminalCockpitMemoryServer"

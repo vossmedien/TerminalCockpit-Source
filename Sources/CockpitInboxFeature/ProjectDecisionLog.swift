@@ -2,6 +2,10 @@ import CryptoKit
 import Darwin
 import Foundation
 
+/// TC#206: the user's decisions that the authenticated orchestrator passed on, one file per project.
+/// A lead lost such a decision with its context and asked the user again (ALEX-Lead, 03.12.2026); the
+/// log keeps it with source, time and wording, and a lead reads it before every question to the user.
+/// One JSON object per line (`<project-uuid>.jsonl`), so a lead can read it as text. Only the app writes.
 public struct ProjectDecisionLog: Sendable {
     public struct Entry: Codable, Equatable, Sendable {
         /// The note's request ID: a redelivered note adds nothing.
@@ -122,6 +126,8 @@ public struct ProjectDecisionLog: Sendable {
 }
 
 public extension ExternalSessionNote {
+    /// HMAC-SHA256 binding `requestID`, `agentID`, `targetSessionID` and the note text's digest to the
+    /// user's control token (TC#206). Reveals nothing about the token and may travel in the durable receipt.
     static func makeControlProof(
         token: String, requestID: String, agentID: String, targetSessionID: String, text: String,
     ) -> String {
@@ -135,6 +141,8 @@ public extension ExternalSessionNote {
         return code.map { String(format: "%02x", $0) }.joined()
     }
 
+    /// True only when external control is allowed, the caller is a declared orchestrator ID of TC#206
+    /// and the note's `controlProof` matches the app's current control token in constant time.
     func verifiesOrchestratorControlProof(
         request: OrchestratorMessageRequest, token: String?, externalControlAllowed: Bool,
     ) -> Bool {

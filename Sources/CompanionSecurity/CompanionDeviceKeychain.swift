@@ -35,6 +35,11 @@ public struct CompanionDeviceKeychain: CompanionDeviceSecretStoring {
         }
     }
 
+    /// Found secrets stay readable from memory for `cacheLifetime`: every channel check reads the
+    /// installation identity, which cost ~30 Keychain round trips per second (17.10.2026). Writes and
+    /// removals here drop the slot at once; only this app writes these items, so the lifetime only
+    /// bounds a change made outside it (30 s still cost ~2 reads a minute, 1749).
+    /// Missing items and failures are never cached.
     static let cacheLifetime: Duration = .seconds(10 * 60)
     private static let cache = Mutex<(
         generation: UInt64,

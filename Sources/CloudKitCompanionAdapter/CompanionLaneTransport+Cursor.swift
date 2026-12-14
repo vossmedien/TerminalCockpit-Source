@@ -1,6 +1,8 @@
 import CloudKit
 import Foundation
 
+/// The numbered half of the lane (TC#57/#60): the journal kept before sending, the questions a device
+/// asks from its cursor and the answers to them.
 extension CompanionLaneTransport {
     /// The lane is open and the other device listens (`sink`), or it is gone (`nil`). A new sink asks
     /// the other device for what followed this device's cursor, and answers a question that waited.

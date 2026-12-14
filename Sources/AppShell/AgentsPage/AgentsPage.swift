@@ -6,6 +6,9 @@ import SwiftUI
 import VoiceConversationAPI
 import VoiceConversationFeature
 
+/// The Agents page (TC#134, direction B of docs/design/agents-page): the conversation with the
+/// orchestrator in the middle, the situation rail beside it. Only presentation: answers go to sessions
+/// and the orchestrator over the same calls as before.
 struct AgentsPage: View {
     /// Whose workers are the orchestrator's orders, and how the sessions fare.
     struct Scope {

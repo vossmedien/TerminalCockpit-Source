@@ -149,6 +149,9 @@ enum CockpitInventory {
         providerID(session, deepSeekAccountIDs: deepSeekAccountIDs).rawValue
     }
 
+    /// The one provider rule for inventory, canvas, completions and history (TC#323): Antigravity and
+    /// OpenCode were shown as Codex because each place only knew "Claude or Codex". Without the
+    /// account list a DeepSeek account is still recognised by its name.
     static func providerID(_ session: WorkspaceSession, deepSeekAccountIDs: Set<AccountID>? = nil)
         -> RuntimeProviderID {
         let deepSeek = deepSeekAccountIDs

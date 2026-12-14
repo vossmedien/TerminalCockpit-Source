@@ -66,6 +66,9 @@ enum CockpitDelegationFailureNotices {
 }
 
 extension CockpitRootView {
+    /// A lead's own refused delegation raises no card: it has the refusal and decides itself. The
+    /// user got "selbst erledigen, anders einreichen oder lassen" for vsmBooking's own overlap
+    /// (24.10.2026). Another session's refusal still shows, since nobody else may learn of it.
     func raiseDelegationFailureNotice(_ id: String, requester: SessionID, reason: String, now: Date = Date()) {
         guard let session = workspaceSessions.first(where: { $0.id == requester }),
               orchestration?.projectLead(for: session.projectID)?.sessionID != requester else { return }

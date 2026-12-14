@@ -24,6 +24,9 @@ public struct PendingDelegationReport: Sendable, Identifiable {
 }
 
 public extension DelegationInbox {
+    /// Malformed reports remain on disk for clarification, just like unreadable or indirect files.
+    /// One listing revision of the inbox stands for its reports: report files are immutable and
+    /// published by rename, yet every caller took two attribute reads per report (TC#90).
     func pendingReports() -> [PendingDelegationReport] {
         (try? InboxListingCache.shared.receipts(in: directory, kind: "pending-reports") {
             listPendingReports()
@@ -162,6 +165,9 @@ public extension DelegationInbox {
         return url
     }
 
+    /// Only report files: the shared folder holds thousands of other receipts (4 835 files for 67
+    /// reports in the field), and each pass built a path for every one of them (TC#89). The cache
+    /// stores report paths only, so retaining by report names keeps exactly the same entries.
     internal static func reportNames(_ names: [String]) -> [String] {
         names.filter { $0.hasPrefix("report-") && $0.hasSuffix(".json") }
     }

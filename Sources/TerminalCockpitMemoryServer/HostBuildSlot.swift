@@ -23,6 +23,9 @@ struct HostBuildSlot {
     /// An empty holder can only come from a crash between create and write in an older build; it is
     /// dropped after this grace instead of blocking the host forever (review 5, point 11).
     var emptyHolderGrace: TimeInterval = 5
+    /// A wait that never ends is a defect, not a queue: the hard limit ends `acquire` with an error
+    /// (review 8, orchestrator finding 2.11.2026). It uses a monotonic clock, so a test's frozen
+    /// `now` cannot switch it off. The release path's own lease cap sits below this value.
     var maximumWait: TimeInterval = 30 * 60
     /// Warn once per holder, not on every poll step.
     private nonisolated(unsafe) static var warnedHolder: String?

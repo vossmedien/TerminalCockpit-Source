@@ -3,6 +3,11 @@ import CoreDomain
 import Foundation
 import OrchestrationFeature
 
+/// TC#227: what each delegated worker tile is named from (`WorkerTileTitle`), read from memory only: the worker's
+/// link (goal, contract, how it ended), the ticket its delegation reserved (`CockpitBoardLeadBindings`) and the
+/// board listing the slot already read (`CockpitBoardOverviewSource`: issue title, column, binding). The name
+/// is stored as the tile's name through `applyObservedTitles`, so sidebar, tile header, web, iPhone and
+/// `cockpit_sessions` all show the same title. Leads keep their names; a name the user gave keeps its name.
 @MainActor
 enum CockpitWorkerTileTitles {
     /// The inputs of the last pass: the board slot renames again only when one of them changed.
@@ -58,6 +63,8 @@ extension CockpitRootView {
         await refreshWorkspaceSessionTitles()
     }
 
+    /// A delegated worker is named from ticket and result (TC#227), else a role names a new worker, else its goal or
+    /// task, so no start path leaves "Claude · Opus 5.5" on it.
     func titleWorker(_ tile: SessionID, for action: OrchestratorAction) {
         let input = workerTileTitleInputs(only: tile)[tile]
         guard let session = workspaceSessions.first(where: { $0.id == tile }),

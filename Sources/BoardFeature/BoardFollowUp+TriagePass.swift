@@ -13,6 +13,11 @@ public extension BoardFollowUpTriage {
         public var held: Set<String> = []
     }
 
+    /// TC#414: runs before `BoardFollowUpService` creates tickets. Every step without a ticket whose repository is
+    /// known is decided: a delivered lead note or a written comment takes it out of the ledger (`checkpoint` right
+    /// after, so a crash never notes or comments twice); `.create` leaves it to the service. A step whose note
+    /// found no lead, whose comment failed or whose candidate texts could not all be read is `held`: the caller
+    /// keeps it from the service this pass and it is decided again next pass, until `BoardFollowUps.maxWait`.
     @MainActor @discardableResult
     static func run(
         _ ledger: inout BoardFollowUpLedger, items: [BoardItem], repository: (String) -> String?,

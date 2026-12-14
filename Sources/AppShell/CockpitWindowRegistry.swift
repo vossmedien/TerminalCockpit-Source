@@ -28,6 +28,9 @@ public final class CockpitWindowRegistry {
         }
     }
 
+    /// `allWorkspaceSessions`, joined once per change of either list. Joining on every read copied and
+    /// released all ~1000 sessions per call: about 430 of 5601 busy main-thread samples at build 2015,
+    /// mostly the worker-report authority checks of lead handbacks and project-lead upkeep (TC#72).
     @ObservationIgnored private var joinedSessions: [WorkspaceSession]?
     @ObservationIgnored private var hotSessionsByID: [SessionID: WorkspaceSession] = [:]
     @ObservationIgnored private var archivedSessionsByID: [SessionID: WorkspaceSession] = [:]

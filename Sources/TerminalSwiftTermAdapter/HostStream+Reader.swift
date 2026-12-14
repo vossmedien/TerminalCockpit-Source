@@ -11,6 +11,7 @@ extension HostStream {
     final class Reader: @unchecked Sendable {
         enum Event {
             case output([UInt8])
+            /// A reattached session's recorded output; it bypasses `dataReceived` (TC#84).
             case replay([UInt8])
             case ended(Int32)
         }

@@ -10,6 +10,7 @@ extension CockpitRootView {
         guard automaticProjectLeadInventoryIsReady, orchestration.state.settings.enabled,
               !orchestration.isPaused, CockpitGlobalStopPolicy.shared.workPermit() != nil,
               CockpitCompanion.shared.level >= .steer else { return }
+        // The same inventory for every project, read once (build 1909: once per project, TC#81 E5f).
         let accounts = companionNewSessionAccounts
         snapshot.newSessionProjects = projectController.listedProjects
             .filter { $0.kind != .chats && projectController.isReachable($0) }

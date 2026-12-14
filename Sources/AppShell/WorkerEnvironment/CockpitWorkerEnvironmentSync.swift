@@ -1,6 +1,8 @@
 import AccountFeature
 import Foundation
 
+/// Keeps the `gh` access of managed account homes current (TC#122): at the first maintenance pass and
+/// then every ten minutes, so a new account or a moved `gh` is covered without a restart.
 @MainActor
 enum CockpitWorkerEnvironmentSync {
     static let interval: TimeInterval = 10 * 60

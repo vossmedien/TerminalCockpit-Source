@@ -16,6 +16,9 @@ enum BoundedProcessRunner {
         /// Nil when the bytes are not UTF-8; the status still says whether the command ran. For callers
         /// whose decision rests on the exact answer (`OpenCodeServiceCommand.state`: unreadable = running).
         let text: String?
+        /// The same bytes with every invalid sequence replaced by U+FFFD. Only for listings in which one
+        /// foreign line must not void the rest: `ps -axo command=` shows any process's arguments, and one
+        /// Latin-1 byte (3.11.2026: a shell with „überschritten“) made the whole process table nil.
         let lossyText: String
     }
 
@@ -68,6 +71,11 @@ enum BoundedProcessRunner {
         let pipe = Pipe()
         process.standardOutput = pipe
         let collected = CollectedOutput()
+        // `readToEnd` keeps the pipe empty and ends at EOF. It may only start once the process really
+        // runs; a failed start would leave it waiting for a descriptor that never closes.
+        // The read end is closed at EOF, before the result is announced, not with the last reference:
+        // the caller's autorelease pool keeps the pipe until its thread idles, one descriptor per
+        // command in a busy loop (TC#120).
         let reader = Thread {
             let handle = pipe.fileHandleForReading
             do {

@@ -29,6 +29,9 @@ actor CockpitDecisionDesk {
     private var consultWaiterOrder: [UUID] = []
     /// The last failure since the last success; nil while Jev answers.
     private(set) var failure: String?
+    /// OpenRouter rejected the key (HTTP 401). Unlike a timeout this never heals until the key is
+    /// replaced, so the Cockpit says so (25.10.2026: a revoked key failed silently for a day). Only a
+    /// successful call clears it; a timeout in between does not start a new rejection episode.
     private(set) var keyRejected = false
     /// The key could not be read at all (nothing stored in this build's keychain); the user enters it once.
     private(set) var keyMissing = false

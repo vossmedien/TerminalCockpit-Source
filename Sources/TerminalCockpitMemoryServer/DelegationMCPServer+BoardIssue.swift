@@ -2,6 +2,8 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#169 + Wave Model (07.12.2026): `cockpit_delegate` names one board ticket (`ticket`), a wave of 1-8 tickets
+/// (`tickets`), or states why there is none, plus optional `execution_mode` (`single` | `swarm_wave`).
 extension DelegationMCPServer {
     static var ticketProperty: [String: Any] {
         // Short on purpose: the catalog's byte budget (ADR 0071); the app's refusal text explains the rest.
@@ -111,6 +113,7 @@ extension DelegationMCPServer {
         case waiver(String)
     }
 
+    /// `42`, `#42`, or `kein Ticket` followed by a reason (any case; `:`, `-` or `–` may separate them).
     static func boardTicket(_ text: String) -> BoardTicket? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let digits = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed

@@ -12,6 +12,13 @@ struct DelegationHousekeepingStep {
     let run: @MainActor () async -> Void
 }
 
+/// Bounds every housekeeping step. In build 1916 (TC#92) one step held the whole slot: it hung in
+/// `watchParallelWork` and `followUpLostWorkers` for 207–423 s and was abandoned, so the steps after
+/// it never ran. A step that overruns its `limit` now goes on alone, named in the log with its wait
+/// reason, and the slot moves to the next step; it is skipped in later runs until it ends, and after
+/// `abandonAfter` its task is cancelled and it may start fresh. The bounds and the quiet waits stay
+/// below the loop's own 300-s abandon ceiling, so the slot itself always finishes.
+/// Ceiling: an overrunning step is not stopped, only no longer awaited; its own work stays as it was.
 @MainActor
 enum CockpitDelegationHousekeeping {
     static let slot = "delegation-housekeeping"
@@ -27,6 +34,11 @@ enum CockpitDelegationHousekeeping {
     /// Steps still running past their bound; each is skipped until it ends or is abandoned.
     private(set) static var overrunning: [String: Overrun] = [:]
 
+    /// Starts a pass at most once per `CockpitSlotPolicy.safetyNet` and only after the slot's adaptive
+    /// rest. In build 1918 a pass began again right after the last one (each delegation cycle, every
+    /// ~10 s) and held 0.3–0.5 % of the main thread, mostly in its tile reads (TC#92). Without demand
+    /// leases the policy only admits the safety net. A pass that has not finished stays due, so the
+    /// loop still logs or abandons it.
     @discardableResult
     static func admit(_ name: String = slot, now: Date = Date(), _ work: @escaping @MainActor () async -> Void)
         -> Bool {
@@ -174,6 +186,7 @@ extension CockpitRootView {
         ] + [boardStallStep]
     }
 
+    /// TC#290: board slots held by workers that cannot work (limited on an empty account, gone, idle a day).
     private var boardStallStep: DelegationHousekeepingStep {
         .init(label: CockpitBoardStallRelease.label, waitReason: "board tickets of stalled workers") {
             await releaseStalledBoardWorkers()
@@ -181,6 +194,11 @@ extension CockpitRootView {
     }
 }
 
+/// TC#290 slice b: runs the TC#290a pass (`CockpitBoardStalledWorkers`) in the upkeep. The board slot's own
+/// release (`runBoardHousekeeping`) reads only the receipt, and a receipt still `started` held its ticket for good:
+/// on 05.12.2026 #64, #163, #177 and #179 kept their slots 28–35 h on sleeping, limited or replaced workers. This
+/// pass reads per bound ticket the receipt, the open tile (status, last activity, its account's quota verdict) and
+/// the evidence; `BoardWorkerStall` decides, `releaseLostWorker` writes "Bereit" with comment and lead event.
 @MainActor
 enum CockpitBoardStallRelease {
     static let label = "releaseStalledBoardWorkers"

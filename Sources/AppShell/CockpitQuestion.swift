@@ -22,6 +22,9 @@ struct CockpitQuestion: Identifiable, Equatable {
     let project: String
     let question: String
     let route: Route
+    /// The whole message the question came from, when `question` was cut for its preview: the card's
+    /// "Ganze Frage lesen" and the iPhone read it in full, and the options it lists come from here.
+    /// A cut preview kept a lead's numbered options out of the card and the iPhone (2.11.2026).
     var fullText: String?
     /// The selection the session's terminal shows right now, offered as buttons.
     var choices: [TerminalChoice] = []
@@ -87,6 +90,9 @@ struct CockpitQuestion: Identifiable, Equatable {
         fullText ?? question
     }
 
+    /// Options the question lists in its own text, otherwise the coordinator's suggestions, otherwise
+    /// derived answers read from its words (TC#147), otherwise standard answers (`standardChoices`); only
+    /// where typed answers reach the session. Derived answers stand alone: no standard answers beside them.
     var textChoices: [TextChoice] {
         if showsSuggestedChoices {
             let offered = suggestedOptions.isEmpty ? derivedOptions : suggestedOptions
@@ -98,6 +104,8 @@ struct CockpitQuestion: Identifiable, Equatable {
         return listed.isEmpty ? standardChoices : listed
     }
 
+    /// What a question offers that lists no options, has none to derive and no selection on screen: never
+    /// only a text field (user, 22.11.2026). A goal wait is answered by its own way (`goalWaitChoices`).
     private var standardChoices: [TextChoice] {
         guard choices.isEmpty else { return [] }
         return switch route {

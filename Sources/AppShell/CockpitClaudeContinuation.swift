@@ -15,7 +15,7 @@ struct ClaudeResumeState: Sendable {
     /// Open background shells and subagents count too: the restart ended them with the process.
     /// Only those of the last process are open; earlier ones end with Claude Code's notice at
     /// the next start. A last reply of "No response requested." or an API error is no turn to go
-    /// on with; it stays that way for hours (SampleCrawler, 26.09.).
+    /// on with; it stays that way for hours (CaeliCrawler, 26.09.).
     init(transcript: ClaudeTranscript?) {
         canResume = transcript != nil
         wasWorking = transcript.map {

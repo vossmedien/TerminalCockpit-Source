@@ -1,5 +1,15 @@
 import Foundation
 
+/// Reattaches tiles to the PTY host off the main actor (TC#84): reading the replay, connecting
+/// and the attach request run on a background queue; the main actor only picks the next tile.
+///
+/// Shown tiles go first. Starts made in one main-actor turn (a restored workspace starts all of
+/// its tiles in one sweep) are collected before the first pick, and the pick asks each tile
+/// again, so a tile shown while it waited moves ahead.
+///
+/// Jobs of one label (the session key) run one at a time, in the order they were queued: the
+/// host hands a session to the latest attach and closes the one before, so the newest start of
+/// a key must attach last, never a waiting job of a tile that restarted or reopened meanwhile.
 @MainActor
 final class TerminalAttachQueue {
     /// At most this many attachments at once. A job holds its slot until its tile queued the

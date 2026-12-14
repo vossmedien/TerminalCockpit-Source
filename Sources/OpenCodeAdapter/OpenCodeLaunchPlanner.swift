@@ -35,6 +35,9 @@ public struct OpenCodeLaunchRequest: Sendable {
     /// service port and the plugin config live here, so each tile gets its own OpenCode server and
     /// its own inline model, permissions and MCP environment. Nil keeps the account home's config.
     public var configHome: URL?
+    /// The tile's own state directory (`XDG_STATE_HOME`), which holds the managed service registry.
+    /// Without it two tiles in one account home share the registry and the second client reaches the
+    /// first tile's server (lab 2.11.2026). Defaults to a sibling `state` of `configHome`.
     public var stateHome: URL?
     /// The tile's own goal state file (`OPENCODE_GOAL_STATE_PATH`). The goal plugin writes one JSON
     /// document; two services sharing it would overwrite each other's sessions (review 8, point 6).
@@ -64,6 +67,8 @@ public struct OpenCodeLaunchRequest: Sendable {
     }
 }
 
+/// Builds an OpenCode PTY launch from documented flags and variables only (opencode.ai/docs/cli,
+/// probed with 1.19.3 on 17.10.2026): isolated home, no self-update, no `~/.claude` rules.
 public struct OpenCodeLaunchPlanner: Sendable {
     public init() {}
 
@@ -155,6 +160,8 @@ public struct OpenCodeLaunchPlanner: Sendable {
         return environment
     }
 
+    /// The text the TUI receives as its first prompt. 1.19.3 dropped a `--prompt=` value that starts
+    /// with "-" (a list) without submitting anything (pty probe 17.10.2026); such a brief gets a heading.
     public static func submittedPrompt(_ prompt: String) -> String {
         prompt.hasPrefix("-") ? "Auftrag:\n" + prompt : prompt
     }

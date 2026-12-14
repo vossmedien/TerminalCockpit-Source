@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// TC#196, part 1: an open issue of a board repository that the board does not hold yet joins it in „Briefing“,
+/// however it was created (`gh issue create`, a journey worker, an external agent). The board stays the truth:
+/// only references missing from the last listing are added, and adding never overwrites a column (the adapter
+/// sets the status only on an item without one), so a repeated pass adds nothing twice.
 public enum BoardRepositorySync {
     /// The column a synced issue starts in: the lead writes its briefing there.
     public static let column = BoardColumn.briefing

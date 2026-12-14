@@ -38,6 +38,8 @@ struct CockpitAccountFallbackMember: Codable, Equatable, Identifiable {
 /// Accounts that stand in for each other, in the order the user set: the next member after the
 /// one at its reserve (wrapping around) with confirmed quota receives the work.
 struct CockpitAccountFallbackGroup: Codable, Equatable, Identifiable {
+    /// Before 19.10.2026 a group switched only at a member's reserve (often 0 %), so sessions ran
+    /// into the hard limit and failed first; now they move on early, between turns.
     static let defaultSwitchThreshold = 10
 
     let id: UUID
@@ -46,6 +48,8 @@ struct CockpitAccountFallbackGroup: Codable, Equatable, Identifiable {
     /// Remaining quota in percent at or below which a member hands its resting sessions on early to
     /// a member above this value. A member's own reserve still applies on top; 0 turns this off.
     var switchThresholdPercent: Int
+    /// The group whose members take over once no member of this one can (user decision 30.10.2026):
+    /// only at a member's hard limit or reserve, never for the early threshold switch.
     var linkedGroupID: UUID?
 
     var accountIDs: [AccountID] {
@@ -63,6 +67,7 @@ struct CockpitAccountFallbackGroup: Codable, Equatable, Identifiable {
         self.linkedGroupID = linkedGroupID
     }
 
+    /// Before 13.10.2026 a group stored only its accounts and one model for all of them.
     private enum CodingKeys: String, CodingKey {
         case id, members, enabled, accountIDs, model, reasoningEffort, switchThresholdPercent, linkedGroupID
     }
@@ -167,6 +172,10 @@ enum CockpitAccountFallbackGroups {
         !limited && (reservePercent ?? 0) < 100
     }
 
+    /// A member billed per use (a Claude API account) has no quota window and no reserve to prove: the group
+    /// that lists it takes it in its order (user decision 27.10.2026, "Wechselgruppe … auch auf die
+    /// API-Konten") unless the start admission refuses it (`admissionRefusal`, its native spend limit). Every
+    /// other member needs confirmed quota above its reserve.
     static func targetHasRoom(remaining: Double?, reserve: Int, billsPerUse: Bool, admissionRefusal: String?) -> Bool {
         billsPerUse ? admissionRefusal == nil : hasRoom(remaining: remaining, reserve: reserve)
     }

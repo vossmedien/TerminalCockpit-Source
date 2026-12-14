@@ -3,6 +3,12 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#421: a Claude worker whose open turn writes nothing for `silence` hangs (11.12.2026: 4e42a2ff stood from
+/// 20:51 UTC on an open API request, a note did not wake it, nobody noticed). Its delegation gets the attention line
+/// `reason` (`DelegationInbox.noteWorkerAttention`), which `stallReason` carries to the lead pulse and wake
+/// („Worker hängt: …“, `CockpitBoardPulse.signals`) and to `cockpit_delegation_status`; the line goes once the turn
+/// moves again. A running tool (a long build) is no hang: Claude writes nothing while it runs. Ceiling: Claude
+/// workers only (their transcript is read here); Codex and other runtimes keep the hourly stall guard.
 enum CockpitHungWorkers {
     nonisolated static let silence: TimeInterval = 15 * 60
     nonisolated static let reasonPrefix = "Worker hängt:"
@@ -25,7 +31,8 @@ enum CockpitHungWorkers {
         inbox: DelegationInbox = .standard,
     ) -> Set<String> {
         func hung(_ id: String) -> Bool {
-            inbox.externalReceipt(id: id)?.attention?.hasPrefix(reasonPrefix) == true
+            // Every link on each board pass, on the main actor: an unchanged receipt is not decoded again (#356).
+            inbox.cachedExternalReceipt(id: id)?.attention?.hasPrefix(reasonPrefix) == true
         }
         let own = links.filter { hung($0.value.delegationID) }.map(\.key)
         let external = externalLinks.filter { hung($0.value.delegationID) }.map(\.key)
@@ -35,6 +42,7 @@ enum CockpitHungWorkers {
     /// Each worker delegation's last judgement in this app run; a write happens only when it changes, and the first
     /// sight of a moving worker clears a line an earlier run may have left.
     @MainActor static var judged: [String: Bool] = [:]
+    /// The last pass's verdicts only: a worker that left monitoring drops out of the hourly count (TC#421).
     @MainActor static var current: [String: Bool] = [:]
 
     /// The writes this pass needs: `true` notes the hang, `false` clears it.
@@ -47,6 +55,7 @@ enum CockpitHungWorkers {
 }
 
 extension ClaudeActivityMonitor {
+    /// The pass's goal observations, then its hang judgement (TC#421) on the same reads.
     func publishGoalsAndHangs(_ reads: [(Target, ClaudeTranscript)], now: Date) {
         publishGoals(reads, now: now)
         noteHungWorkers(reads, now: now)

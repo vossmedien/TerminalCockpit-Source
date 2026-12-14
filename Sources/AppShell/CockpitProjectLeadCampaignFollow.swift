@@ -2,6 +2,9 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// Where a campaign text is now. Since #17 option 1 (user decision 27.11.2026) a campaign brief or
+/// result instruction still waiting at a lead the Cockpit replaced goes to the new lead exactly once,
+/// like a user's message (`followProjectLeadInput`). The campaign follows that copy instead of parking.
 enum CampaignTextHolding {
     /// Never journaled: the text has not been sent yet.
     case unsent
@@ -118,6 +121,8 @@ extension CockpitRootView {
         let holder: NativeInstructionReceipt
     }
 
+    /// The section reached `lead`: its brief is there, or a result instruction, first sent to a lead the
+    /// section had reached, followed there (#17 option 1). A chain of lead changes is followed hop by hop.
     static func campaignSectionReached(
         _ lead: ProjectLeadBinding, brief: NativeInstructionReceipt, hops: [CampaignResultHop],
     ) -> Bool {
@@ -204,6 +209,7 @@ extension CockpitRootView {
         case .lost:
             await park(campaign, delivery: delivery, detail: Self.campaignTextLostDetail)
         case let .at(record) where record.receipt.intentID != intentID:
+            // The brief followed a lead change (#17 option 1): the section continues at the new lead.
             let adopted = Self.adoptingFollowedBrief(delivery, copyIntentID: record.receipt.intentID)
             await storeAdoptedCampaignDelivery(campaign, from: delivery, to: adopted)
         case let .at(record):

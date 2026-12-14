@@ -12,13 +12,13 @@
                 return numbered
             }
             let tickets = (0 ..< 28).map { index in
-                let project = ["DemoPlayer", "projectx", "eingang"][index % 3]
+                let project = ["BetterIPTV", "projectx", "eingang"][index % 3]
                 var question = CompanionQuestion(
-                    questionID: "board:exampleorg/\(project)#\(300 + index):demo", sessionID: demoID(0x70),
+                    questionID: "board:vossmedien/\(project)#\(300 + index):demo", sessionID: demoID(0x70),
                     project: project, text: ticketTitles[index % ticketTitles.count], route: .macOnly,
                     askedAt: now.addingTimeInterval(-3600 * Double(2 + index)), isTimeSensitive: false,
                 )
-                question.boardIssue = "exampleorg/\(project)#\(300 + index)"
+                question.boardIssue = "vossmedien/\(project)#\(300 + index)"
                 question.shortID = "Q\(40 + index)"
                 return question
             }
@@ -36,19 +36,19 @@
         }
 
         private static let ticketTitles = [
-            "Demo-Episoden laden über das Listing nicht",
+            "VisionQuest-Episoden laden über das Listing nicht",
             "Schlafzimmer-TV .35 einschalten, Update 1.0.1 einspielen",
             "Fernsteuerung auf dem TV G2 testen (nach Nutzerfreigabe)",
             "Öffnungszeiten aus Google oder vom Betrieb?",
         ]
 
         private static func answerableQuestions(now: Date) -> [CompanionQuestion] {
-            var approval = question("demo-approval", 0x41, "DemoBrowser", """
-            Darf ich den Sammel-Kandidaten mit #94 auf BuildHost bauen?
+            var approval = question("demo-approval", 0x41, "AhoiBrowser", """
+            Darf ich den Sammel-Kandidaten mit #94 auf Inhouse bauen?
             """, route: .delegation, minutes: 6, now: now)
             approval.kind = .delegation
 
-            var dialog = question("demo-dialog", 0x42, "DemoBooking", """
+            var dialog = question("demo-dialog", 0x42, "vsmBooking", """
             Welche Variante der Buchungsseite soll in die Demo?
             """, route: .terminal, minutes: 14, now: now)
             dialog.kind = .dialog
@@ -59,13 +59,13 @@
             dialog.allowsFreeText = true
 
             var verdict = question(
-                "board:exampleorg/DemoPlayer#328:demo", 0x43, "DemoPlayer",
-                "Demo-Episoden laden über das Listing", route: .macOnly, minutes: 55, now: now,
+                "board:vossmedien/BetterIPTV#328:demo", 0x43, "BetterIPTV",
+                "VisionQuest-Episoden laden über das Listing", route: .macOnly, minutes: 55, now: now,
             )
-            verdict.boardIssue = "exampleorg/DemoPlayer#328"
+            verdict.boardIssue = "vossmedien/BetterIPTV#328"
             verdict.offersBoardVerdict = true
 
-            var options = question("demo-options", 0x44, "DemoClock", """
+            var options = question("demo-options", 0x44, "MessingNo", """
             Soll die Erinnerung auch am Wochenende klingeln?
             """, route: .terminal, minutes: 80, now: now)
             options.textOptions = [

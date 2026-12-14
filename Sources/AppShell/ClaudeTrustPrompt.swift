@@ -60,6 +60,11 @@ extension SessionTilePresentationStatus {
 }
 
 extension WorkspaceSessionRuntime {
+    /// Marked fallback (TC#270): every Claude launch pre-trusts its folder in the profile's `.claude.json`
+    /// (`ClaudeWorkspaceTrust.trust` in `ClaudeSessionSupport.configuration`; measured on Claude Code 2.1.337:
+    /// no trust dialog then). Only a tile that still shows the prompt reaches this: it moves from the
+    /// preselected "No, exit" to "Yes, I trust this folder" and confirms only once the screen shows "Yes"
+    /// selected, since a Return on "No" would end the session.
     @discardableResult
     func confirmClaudeTrustPrompt() -> Bool {
         attention.sample()

@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// One read that never returned held `isEvaluating` and with it every queued chat, external
+/// orchestrator messages included: 16 minutes on 31.10.2026 (no coordinator process, message in
+/// `sending`, intake in `assessing`). The loops read through this limit, so such a session is one
+/// session's runtime failure; no new read starts until every abandoned one has returned.
 extension OrchestrationController {
     nonisolated static let snapshotReadLimit: Duration = .seconds(45)
 

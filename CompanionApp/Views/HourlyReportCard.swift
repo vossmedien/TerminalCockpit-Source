@@ -2,6 +2,8 @@ import LeitstandFeature
 import LeitstandRelayAdapter
 import SwiftUI
 
+/// Hourly summary on "Jetzt": the hour as prose (TC#339) when the relay sends it, plus compact numbers (TC#322).
+/// Fetches `/api/report` directly from the configured relay URL whenever the app is in front.
 struct HourlyReportCard: View {
     let dashboardURL: String?
     @State private var report: LeitstandHourlyReport?
@@ -189,6 +191,7 @@ private struct HourlyReportSheet: View {
     }
 }
 
+/// TC#339: the hour as prose in the sheet — headline, then one section per project with its item groups.
 struct HourlyNarrativeSections: View {
     let narrative: LeitstandHourlyReport.Narrative
 

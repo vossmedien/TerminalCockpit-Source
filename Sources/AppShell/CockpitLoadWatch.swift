@@ -3,6 +3,13 @@ import CoreDomain
 import Foundation
 import PerformanceSupport
 
+/// Heavy local builds of Cockpit workers while this Mac is saturated (TC#106). On 16.11.2026 an OpenCode
+/// worker ran `next build` in a project copy (`.demo-run`) inside its worktree at load 252 while the shared
+/// host rule sends such work to Inhouse. Once a minute the Cockpit reads the host's CPU ticks off the main
+/// actor; only when the minute averaged 80 % or more does it list processes (`HeavyBuildProcessScan`) and
+/// assign each to the worker whose folder holds its working directory. Each worker and kind of work is
+/// reported once per load phase: an inbox entry, a line in the live feed and a note to the session. The
+/// Cockpit never stops a process; `inhouse-run` and the guarded release script are not reported.
 @MainActor
 enum CockpitLoadWatch {
     static let interval: TimeInterval = 60
@@ -60,7 +67,7 @@ enum CockpitLoadWatch {
             localized: """
             Hostregel: „\(finding.process.kind)“ (PID \(String(finding.process.pid))) läuft lokal\(place), \
             während dieser Mac zu \(percent) % belegt ist (Grenze 80 %). Schwere Builds und Tests über \
-            `~/bin/buildHost-run -- <befehl>` starten; das Cockpit beendet nichts.
+            `~/bin/inhouse-run -- <befehl>` starten; das Cockpit beendet nichts.
             """,
             bundle: .main,
         )

@@ -1,6 +1,15 @@
 import CoreDomain
 import Foundation
 
+/// The workspace reads every worker decision of one ended-worker pass shares (TC#81 E5d). Each decision
+/// used to copy the tile list to find its worker, build the set of all tile IDs and decode the running
+/// memory from the defaults (1909: 155 of the housekeeping slot's 224 main-thread samples). A pass now
+/// indexes the tiles once and builds the set and the memory at most once, on first need.
+///
+/// The decision stays the acting gate on the main actor (ADR 0043 P7): `follow` compares the live tile
+/// list with the one indexed by its storage. The pass holds that storage, so any change to the live
+/// list has to copy it; equal storage therefore means unchanged tiles, and a change re-indexes before
+/// the next lookup. The running memory is read again with every re-index.
 @MainActor
 final class EndedWorkerPassReads {
     private var tiles: [WorkspaceSession]

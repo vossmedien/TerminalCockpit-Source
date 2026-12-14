@@ -1,6 +1,15 @@
 import CoreDomain
 import Foundation
 
+/// Routine and demanding work is spread over every account with quota, whatever its provider (user
+/// decision 16.11.2026: "nicht auf einen Anbieter festlegen, sondern auf die verfügbaren Accounts mit
+/// Kontingent"; finding: 66 workers on one account, its five-hour window at 95 % after about an hour).
+/// Each account offers its best model for the class (`WorkerModelSelector.choose` on that account alone,
+/// so a top model wins for demanding work while its own week lasts). The accounts are then ranked like
+/// the balancer ranks them (`AccountBalancer.Standing`); at equal rank the one with the most rest per
+/// session wins, so the next worker goes where the most quota is left for it.
+/// No number of sessions per account limits the choice (user decision 17.11.2026): only the quota, the
+/// reserve, credits and the native spend limit decide.
 public enum WorkerAccountSpread {
     /// The account and model for one more worker of the class, or none. `loads` counts the sessions
     /// running on each account, `minimum` is the class's admission minimum in percent, which every window

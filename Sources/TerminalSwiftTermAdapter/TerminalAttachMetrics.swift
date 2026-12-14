@@ -2,6 +2,17 @@ import Darwin
 import Foundation
 import OSLog
 
+/// Performance log points of reattaching (TC#84), in the style of `TerminalRendererMetrics`.
+/// Read with `log show --predicate 'subsystem == "de.exampleorg.TerminalCockpit" &&
+/// category == "Performance"' | grep attach`:
+/// - `attach total= wait-ms= ms= visible= remaining=` once per attachment (queue wait, then
+///   replay read, connect and attach request off the main actor);
+/// - `attach-visible-ready since-launch-ms= attached=` whenever no shown local tile waits any more;
+///   the first line after a launch is the time from process start until every shown tile is
+///   attached;
+/// - `attach-remote-open key= control-ms= ms= bytes= reattached=` once per answered remote open
+///   (ADR 0063): until the control reply, and with the replay transfer;
+/// - `attach-remote-feed key= ms= bytes=` from there until the last slice is queued for the parser.
 @MainActor
 enum TerminalAttachMetrics {
     nonisolated static let logger = Logger(subsystem: "de.exampleorg.TerminalCockpit", category: "Performance")

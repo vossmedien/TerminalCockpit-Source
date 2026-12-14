@@ -47,6 +47,9 @@ extension DatabaseMigrator {
     PRAGMA user_version = 19;
     """
 
+    /// The newest-first inbox order (`max` of event and disposition `updatedAt`) reads both
+    /// candidates from these indexes instead of parsing every payload (7.11.2026: 236 ms against
+    /// 1.6 ms over 20k entries). Expression indexes keep older builds' positional inserts valid.
     static func migration24(_ connection: SQLiteConnection) throws {
         try connection.transaction {
             try connection.execute(migration24SQL)
@@ -61,6 +64,12 @@ extension DatabaseMigrator {
     PRAGMA user_version = 24;
     """
 
+    /// Indexes for the three hot reads of the 1910 sample (13.11.2026, real database copy):
+    /// the native admission count parsed every accepted receipt's JSON (0.18–1 s), inactivity
+    /// candidates walked every entry older than 48 h (160 ms) and the visible inbox filters scanned
+    /// all dispositions (24 ms). The partial indexes repeat the queries' own terms verbatim
+    /// (`NativeInstructionStore` filters, `InboxStore.inactivityCandidates`) so the planner can use
+    /// them; `DatabaseMigration25Tests` pins the plans, because a drift silently falls back to a scan.
     static func migration25(_ connection: SQLiteConnection) throws {
         try connection.transaction {
             try connection.execute(migration25SQL)

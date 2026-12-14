@@ -1,5 +1,8 @@
 import Foundation
 
+/// Whether a worker's result is integrated: its commit is in the repository's local default branch and,
+/// for a repository with a project remote (`origin`), also in that remote's default branch. A repository
+/// with only a template remote (dawous-thessaloniki: `starter`, 26.10.2026) cannot and need not push.
 public enum GitIntegration {
     /// Begins a gap that says Git could not answer, rather than that the revision is not integrated.
     public static let failurePrefix = "Git-Prüfung fehlgeschlagen: "
@@ -21,6 +24,8 @@ public enum GitIntegration {
             let advertised = try await service.text(repository, ["ls-remote", "origin", "HEAD"])
             guard let tip = advertised.split(whereSeparator: \.isWhitespace).first.map(String.init),
                   GitWorkspaceParsing.objectID(tip) else { return "Projekt-Remote origin nicht lesbar" }
+            // In origin's default branch is integrated and pushed, also while the local one lags (#104:
+            // a worker worktree branches from `origin/<default>` when the local default branch is behind).
             if try await isAncestor(revision, of: tip, repository, service: service) {
                 return nil
             }

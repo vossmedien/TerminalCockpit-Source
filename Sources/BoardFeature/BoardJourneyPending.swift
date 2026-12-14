@@ -1,6 +1,11 @@
 import CoreDomain
 import Foundation
 
+/// TC#388: a lead accepted board-bound work without an E2E line. TC#185 left it at a warning on the receipt, so on
+/// 11.12.2026 #347, #348 and #350 showed as „Abnahme ohne Grund“ although 27d8858d was accepted. The ticket now
+/// carries the state: label `grund:journey-ausstehend` with one comment while the acceptance names no visible check,
+/// and the label goes once the E2E proof for the current candidate is in, so the forward step moves it on. Only
+/// bound tickets in „In Arbeit“ or „Abnahme“; `accepted` without the line is still not refused (TC#185).
 public enum BoardJourneyPending {
     public static let value = "journey-ausstehend"
     public static let label = BoardLabel.blockReasonPrefix + value

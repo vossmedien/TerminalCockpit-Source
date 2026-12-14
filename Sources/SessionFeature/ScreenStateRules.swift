@@ -57,6 +57,11 @@ public enum ScreenStateRules {
     ]
 
     static let others: [ScreenStateRule] = [
+        // The `question` form draws its own frame with `┃` and numbers every option inside it,
+        // without the `❯`/`›` cursor Claude and Codex use. A bare Return takes the highlighted
+        // option, so it is a blocked screen like any other dialog (17.11.2026, F-E). Only `┃`
+        // counts: Claude, Codex and Ahoi frame their panels with `│`, and a numbered row in such
+        // a frame is no OpenCode form.
         ScreenStateRule(
             agent: "opencode", id: "question_form", state: .blocked, priority: 320, lines: 30,
             anyLine: [

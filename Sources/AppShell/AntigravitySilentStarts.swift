@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#326: `agy` may take its brief as start prompt and then do nothing, e.g. with a Claude model it does
+/// not serve. Its tile never gets a thread and never shows "esc to cancel", so it stayed "Bereit" and its
+/// delegation `started` for ever. A tile started with the prompt in this app run that shows neither a
+/// thread nor work, nor reported, ends as a failed start after `wait` (`CockpitReportFollowUp.failedStart`).
 @MainActor
 enum AntigravitySilentStarts {
     /// Long enough for `agy` to load its model and show the first turn.

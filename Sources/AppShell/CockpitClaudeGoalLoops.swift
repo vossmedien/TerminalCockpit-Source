@@ -19,7 +19,7 @@ enum CockpitClaudeGoalLoops {
         return .init(goal: goal, waitingFor: loop.lastReply, since: now)
     }
 
-    /// The recorded wait is over once someone wrote to the session after it began: sample waited
+    /// The recorded wait is over once someone wrote to the session after it began: E5C22F38 waited
     /// from 29.09 23:41 on through two messages the user typed in the terminal, and its card,
     /// banner and iPhone entry stayed. So is it once Claude found the goal met, or when a goal runs
     /// again without looping some minutes after the pause (set anew by the user in the terminal).
@@ -38,6 +38,13 @@ enum CockpitClaudeGoalLoops {
             && transcript.goalLoop == nil && !transcript.isGoalCheckCapped
     }
 
+    /// A message to the session after `date`, or a turn Claude finished since without a goal loop: the
+    /// Escape that ends the waiting turn writes "[Request interrupted by user]", and the Cockpit's
+    /// `/goal clear` is a command record. A Cockpit note reaches Claude as a meta record, so only its
+    /// reply showed the session going on; the card "Ziel fortsetzen" stayed after it (Rechnungs-Automation,
+    /// 13.10.2026 11:13). The looping turn the pause interrupts may still end just after it.
+    /// The brake's own notice (`CockpitParkedGoals.noticeMarker`) and the reply that ends its turn are no one
+    /// else's turn (TC#305).
     static func hasTurn(in transcript: ClaudeTranscript, after date: Date) -> Bool {
         var notice: Date?
         for message in transcript.messages {
@@ -67,6 +74,10 @@ enum CockpitClaudeGoalLoops {
     }
 }
 
+/// The user told a goal session to stop ("Stoppen, bis ich manuell fortsetze", BetterIPTV 16.11.2026),
+/// yet its goal check and the Cockpit's nudges kept starting turns that asked the same again. The
+/// session ends its own goal (role rule); when it has not five minutes after the stop and answered it, the
+/// Cockpit ends it for the user, as `cockpit_session_goal` clear would.
 enum CockpitUserGoalStop {
     static let grace: TimeInterval = 5 * 60
     /// Stops already acted on, by conversation and the stop's time: one end per stop.
@@ -140,6 +151,7 @@ extension CockpitRootView {
     /// remembered); the user hears about it once, the coordinator reads it as waiting for the user.
     func pauseLoopingClaudeGoals() async {
         let sweep = CockpitClaudeGoalLoops.watch.startPass()
+        // Read once per pass, and only with a Claude tile: the waits a goal may park on (TC#305).
         let openWaits = workspaceSessions.contains(where: \.isClaudeSession) ? await openWaitConditionsForParking() : []
         for session in workspaceSessions where session.isClaudeSession {
             guard let conversation = session.threadID.flatMap(UUID.init(uuidString:)),
@@ -162,6 +174,8 @@ extension CockpitRootView {
                 await settleOrClearPausedGoal(wait, session: session, transcript: transcript)
                 continue
             }
+            // A goal its Stop hook cannot find met any more is one too, whatever the rounds say (TC#52); one
+            // waiting on a named condition parks before the loop rules see it (TC#305).
             let unfulfillable = await unfulfillableGoalWait(session, transcript: transcript)
             guard var wait = unfulfillable ?? parkedGoalWait(session, transcript: transcript, openWaits: openWaits)
                 ?? CockpitClaudeGoalLoops.wait(in: transcript, storedGoal: CockpitClaudeGoals.goal(for: session.id))

@@ -2,6 +2,13 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A worker's first brief that was not typed when the app ended stays a waiting delivery: its
+/// journal record keeps phase `waiting`, the next launch queues it again for the same tile
+/// (`restoreNativeInputs`), and a record that had begun sending becomes `unknown` and is never typed a
+/// second time. Until the tile is connected to its process again, the delegation's receipt says what
+/// the brief waits for (`attention`, read as `stalled` by `cockpit_delegation_status`); on 12.11.2026
+/// such a brief stayed unseen and its requester was told "no report" (TC#65). A brief held by an
+/// unready input in a connected tile is a different wait with its own notice (TC#67), not this one.
 @MainActor
 enum CockpitFirstBriefWait {
     static let intentPrefix = "worker-handoff:"
@@ -29,6 +36,11 @@ enum CockpitFirstBriefWait {
         records[intentPrefix + delegation]?.receipt.phase == .waiting
     }
 
+    /// The worker's native CLI has not taken its first brief in yet: never typed or typing, or for Claude
+    /// typed without proof (`submitted`, `unknown`) while `CockpitUndeliveredBriefs` still decides. Such a
+    /// worker is not resting on its work, so nobody asks it for a report (TC#101). That decision sends the
+    /// brief once more or shows it as undelivered (`noticed`); only then, after `acceptanceWait` should it
+    /// never decide, and for engines that recovery does not cover, the old rule applies again.
     static func awaitsAcceptance(
         _ delegation: String, records: [String: NativeInstructionRecord], now: Date = Date(),
     ) -> Bool {
@@ -68,6 +80,8 @@ enum CockpitFirstBriefWait {
         return true
     }
 
+    /// True once per run: the brief still waits `ownerDelay` after the launch, so its requester is
+    /// told the real reason instead of hearing nothing (or, as on 12.11.2026, "no report").
     static func owesOwnerNotice(_ receipt: ExternalDelegationReceipt, launchedAt: Date, now: Date) -> Bool {
         guard receipt.state == .started, receipt.report == nil, receipt.attention?.hasPrefix(notice) == true,
               now.timeIntervalSince(launchedAt) >= ownerDelay else { return false }

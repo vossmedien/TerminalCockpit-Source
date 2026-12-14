@@ -25,6 +25,8 @@ extension CockpitRootView {
         }
     }
 
+    /// `/goal clear` is confirmed by the ended goal: read as setting a goal named "clear", it never
+    /// was, and every self-requested end failed after five minutes of Returns (C8769B48, 25.10.2026).
     static func transcriptConfirms(_ text: String, in transcript: ClaudeTranscript, since: Date) -> Bool {
         if text == "/goal clear" {
             return transcript.hasGoalNotice && !transcript.hasActiveGoal && !transcript.isGoalPaused

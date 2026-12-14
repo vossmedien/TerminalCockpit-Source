@@ -2,6 +2,10 @@ import CoreDomain
 import Foundation
 
 public extension OrchestrationController {
+    /// A lead's launch text ("Projekt-Lead · X / Erste Anfrage … / Übernimm die Projektkoordination …")
+    /// is no order, yet task 84C123C3 showed it as running for days (report 8f34949e, 17.10.2026).
+    /// The caller decides which texts are stale; their task stays the lead's bare assignment, so the
+    /// lead keeps its task (lead handbacks need one) and nothing native changes.
     @discardableResult
     func retireStaleLeadLaunchOrders(
         _ isStale: (OrchestrationTask) -> Bool, now: Date = Date(),

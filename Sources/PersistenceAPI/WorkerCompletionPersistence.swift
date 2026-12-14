@@ -1,6 +1,8 @@
 import CoreDomain
 import Foundation
 
+/// One finished worker, recorded when its tile closes (user decision 26.10.2026: completions must stay
+/// traceable independently of any open session). Accounts are named, never credentials.
 public struct WorkerCompletionRecord: Codable, Equatable, Identifiable, Sendable {
     public enum Result: String, Codable, CaseIterable, Sendable {
         case success = "erfolg"
@@ -173,6 +175,9 @@ public protocol WorkerCompletionPersistence: Sendable {
     func completionSummary(_ query: WorkerCompletionQuery) async throws -> WorkerCompletionSummary
 }
 
+/// Orchestration tasks of closed tiles, kept outside the orchestration document (26.10.2026: 658 live
+/// tasks of closed tiles and 256 archive entries filled it to its limit). A task leaves the document
+/// only after its copy here was read back unchanged, and returns when its session opens again.
 public protocol OrchestrationTaskHistoryPersistence: Sendable {
     /// Upserts by task ID, then reads every copy back; throws unless all equal the given tasks. Before
     /// the first copy and before each later one the stored orchestration document is backed up.

@@ -12,16 +12,24 @@ public enum BoardStartRefusal: Error, Equatable, Sendable {
     case alreadyBound(BoardWorkBinding)
     /// Reopened issue without a filled "## Ursache" section (board plan §7.4); see `BoardReopenCause`.
     case causeMissing
+    /// A lead's bound start (TC#169) on a briefing without these required sections (AC-2, `BoardBriefing`).
     case briefingIncomplete([String])
+    /// TC#318: parent issue still has open GitHub sub-issues (`subIssuesSummary`).
     case openSubIssues(Int)
 }
 
+/// Which items a start takes. The "Starten" click takes only `Bereit` (its briefing check stays in
+/// AppShell); a lead's bound `cockpit_delegate` (TC#169) takes `Briefing` or `Bereit` with a complete
+/// briefing, and `continuing` takes over the binding of the delegation it carries on. A late binding
+/// (`late`, TC#202) also takes `In Arbeit` without binding, whose briefing is not checked again.
 public struct BoardStartRule: Equatable, Sendable {
     public var columns: Set<BoardColumn>
     public var checksBriefing: Bool
     public var continuing: String?
     public var skipsOpenSubIssues: Bool
+    /// TC#355: bindings of these delegations (accepted implementation orders) do not refuse an acceptance start.
     public var releases: Set<String> = []
+    /// TC#355: an acceptance start binds without moving the item, so "Umgesetzt" stays and holds no WIP slot.
     public var keepsColumn = false
 
     public static let click = BoardStartRule(
@@ -32,6 +40,10 @@ public struct BoardStartRule: Equatable, Sendable {
         BoardStartRule(columns: [.briefing, .bereit], checksBriefing: true, continuing: continuing)
     }
 
+    /// TC#355: an acceptance, journey or integration order (`execution_mode: acceptance`). It takes "Umgesetzt",
+    /// whose implementation is done, and an item still bound to an accepted implementation order (`releases`,
+    /// also while its sync has not moved it out of "In Arbeit"). A new implementation order keeps `lead`, where
+    /// "Umgesetzt" stays closed.
     public static func acceptance(continuing: String? = nil, releases: Set<String> = []) -> BoardStartRule {
         var rule = BoardStartRule(columns: [.umgesetzt], checksBriefing: false, continuing: continuing)
         rule.releases = releases
@@ -50,6 +62,9 @@ public struct BoardStartRule: Equatable, Sendable {
         return rule
     }
 
+    /// TC#202: a delegation that ran without a ticket binds one after the fact (`cockpit_lead_decision` with
+    /// `ticket`). No worker starts; any binding refuses, the delegation's own one as `alreadyBound` too, so an
+    /// item it already holds is not written again.
     public static let late = BoardStartRule(
         columns: [.briefing, .bereit, .inArbeit], checksBriefing: true, continuing: nil,
     )
@@ -86,6 +101,7 @@ public struct BoardStartRule: Equatable, Sendable {
     }
 }
 
+/// A refused bound start, in German for the requesting lead (TC#169).
 public struct BoardTicketRefusal: LocalizedError, Equatable, Sendable {
     public let text: String
 

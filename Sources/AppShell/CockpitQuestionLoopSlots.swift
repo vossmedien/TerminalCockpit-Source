@@ -1,6 +1,7 @@
 import CoreDomain
 import Foundation
 
+/// Leased upkeep slots and the slot contract of the question loop (TC#81, analysis §4.6).
 extension CockpitQuestionLoop {
     /// A periodic upkeep slot that needs a reader: it keeps `cadence` while one of `demand`'s leases is held
     /// and otherwise runs on the safety net (`CockpitSlotPolicy`).
@@ -79,6 +80,8 @@ extension CockpitQuestionLoop {
 }
 
 extension CockpitRootView {
+    /// The per-tick question pass: Codex screens, then the question center with its Mac banners. Exempt from
+    /// leases (TC#81): it runs every tick, also for a hidden tile while the window is minimized.
     func runQuestionPass() async {
         refreshCodexScreenActivity()
         await CockpitInteractionQuiet.quietTurn()
@@ -86,6 +89,8 @@ extension CockpitRootView {
         refreshQuestionCenter()
     }
 
+    /// The loop runs once the workspace stood: a session missing from it is gone, a closed tile without a
+    /// process reads no question (#161).
     private func retainQuestionSnoozes() {
         guard !questionCenter.snoozeStore.ledger.entries.isEmpty else { return }
         let tiles = allWorkspaceSessions

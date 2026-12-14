@@ -3,14 +3,6 @@ import PerformanceSupport
 import TerminalAPI
 import TerminalSwiftTermAdapter
 
-struct BenchmarkReadyResult: Sendable {
-    var latencies: [Double] = []
-    var readyIndices: Set<Int> = []
-    var issues: [BenchmarkIssue] = []
-    var unclassifiedTUISignals: [Int: BenchmarkTUISignalEvidence] = [:]
-    var observations: [Int: BenchmarkReadinessObservation] = [:]
-}
-
 @MainActor
 struct CodexScaleBenchmark {
     let runtime: BenchmarkRuntimeContext
@@ -238,6 +230,7 @@ private extension CodexScaleBenchmark {
             appRSSKilobytesMax: samples.map(\.appRSSKilobytes).max() ?? 0,
             childRSSKilobytesMax: samples.map(\.childRSSKilobytes).max() ?? 0,
             totalRSSKilobytesMax: totals.rss,
+            footprint: footprintEvidence(samples: samples, state: state),
             appCPUPercentAverage: average(samples.map(\.appCPUPercent)),
             childCPUPercentAverage: average(samples.map(\.childCPUPercent)),
             totalCPUPercentAverage: totals.cpuAverage,
@@ -261,7 +254,7 @@ private extension CodexScaleBenchmark {
             unclassifiedTUISignals: ready.orderedUnclassifiedTUISignals,
             lifecycle: lifecycle,
             errors: state.issues,
-        )
+        ).recognizingScreen(ready.screenRecognizedP95)
     }
 
     func scaleTotals(

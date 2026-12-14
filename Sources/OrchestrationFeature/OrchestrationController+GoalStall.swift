@@ -33,6 +33,7 @@ public extension OrchestrationController {
 }
 
 public extension OrchestrationRuntimeSnapshot {
+    /// The progress marks of this read (TC#144); the commit comes from the checkout.
     var restartProgress: OrchestrationRestartProgress {
         .init(messages: recentMessages)
     }

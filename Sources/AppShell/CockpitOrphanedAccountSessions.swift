@@ -2,6 +2,9 @@ import AutomationDomain
 import CoreDomain
 import Foundation
 
+/// Sessions bound to an account that no list owns anymore: the user removed it, or a removed
+/// installation left its binding behind. Nothing starts them there; the inbox names them once per
+/// account with the way out (TC#102). A switch to an available account clears the entry.
 enum CockpitOrphanedAccountSessions {
     struct Entry: Equatable {
         let session: WorkspaceSession

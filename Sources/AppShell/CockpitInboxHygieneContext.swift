@@ -4,6 +4,8 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// Live workspace context for `InboxHygiene`, stopped-project board filtering and stale delegation approval
+/// cleanup (TC#320). Kept separate from `CockpitInboxDecisions.swift` to stay within the file-size gate.
 extension CockpitRootView {
     func runInboxHygiene(now: Date = Date()) async {
         guard let automation else { return }
@@ -91,6 +93,8 @@ extension CockpitRootView {
         )
     }
 
+    /// A process that runs, rests to wake for its next input or is being reopened right now (TC#346): an open
+    /// tile without any of these is stopped, and its stall entries leave the user's inbox for the lead.
     func hygieneCountsAsRunning(_ id: SessionID) -> Bool {
         runtimeStore.runtime(for: id)?.lifecycle.isRunning == true
             || CockpitResourceComposition.shared.sleeps[id] != nil
@@ -165,6 +169,8 @@ extension CockpitStallGuard {
         await Task.detached(priority: .utility) { heldEvents() }.value.map { $0.union(publishing) }
     }
 
+    /// The stall entries the guard keeps in the user's inbox itself; hygiene leaves those to it (TC#346).
+    /// Nil when the ledger cannot be read: unknown, so hygiene archives none of them by the running rule.
     nonisolated static func heldEvents(from file: URL = CockpitStallGuardLedger.standardFile) -> Set<String>? {
         guard let data = try? Data(contentsOf: file) else { return nil }
         let decoder = JSONDecoder()

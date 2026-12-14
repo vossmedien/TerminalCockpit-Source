@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// Linked switch groups (user decision 30.10.2026): once no member of a session's group can take it at
+/// its hard limit or reserve, the members of the linked groups are tried in chain order. A session stays
+/// on the group it moved to; it switches again only by that group's own rules and link.
 extension CockpitAccountFallbackGroups {
     /// The enabled groups linked after `group`, in chain order, each once. A missing or disabled group ends
     /// the chain; a loop back to an earlier group stops there.

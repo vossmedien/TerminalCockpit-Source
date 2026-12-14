@@ -144,7 +144,7 @@ public enum OrchestrationRuntimeEvent: Sendable {
     case unavailable(accountID: AccountID)
 }
 
-/// Whether a coordinator run may read project files (review sample, P1-1). Only the user's own chat
+/// Whether a coordinator run may read project files (review aec9bce3, P1-1). Only the user's own chat
 /// question, typed on the Mac or sent from the iPhone, reads; agent information, external user tasks,
 /// schedules, session requests and automatic assessments run without tools.
 public enum OrchestrationCoordinatorReads: Sendable {

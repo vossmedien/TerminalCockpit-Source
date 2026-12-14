@@ -2,7 +2,13 @@ import CoreDomain
 import Darwin
 import Foundation
 
+/// TC#243 (224-A): a lead hands a delegation's work to a new one (`continues`, or the same board ticket of the
+/// same lead outside a shared plan, decided in `Sources/AppShell/CockpitDelegationSupersede.swift`). The old
+/// delegation ends as superseded: `supersededBy` on its receipt and exactly one abort report "Ersetzt durch
+/// <neu>" through the normal report path to its one acceptor. Its worktree is never touched here.
 public extension DelegationInbox {
+    /// The abort report. It carries the stop mark, so a late original report of the replaced worker still
+    /// records on the receipt (TC#55); `supersededBy` stays.
     static func supersedeReport(id: String, by successor: String, reason: String) -> DelegationReport {
         DelegationReport(
             delegationID: id,
@@ -41,6 +47,7 @@ public extension DelegationInbox {
         try withReportWriterLock { () -> ExternalDelegationReceipt? in
             guard var receipt = externalReceipt(id: id) else { return nil }
             guard receipt.supersededBy == nil else { return receipt }
+            // #348: a successor that already ended (declined, withdrawn, never started) replaces nothing.
             if let next = externalReceipt(id: successor),
                next.withdrawnAt != nil || [.declined, .ended, .failedStart].contains(next.state) {
                 return nil
@@ -57,6 +64,7 @@ public extension DelegationInbox {
                     // A session's receipt records it at once, as a stop's end report (`recordSessionReport`).
                     receipt.record(report, now: now)
                 } else {
+                    // An agent's acceptor records the report file on its normal path (TC#64).
                     receipt.state = .ended
                     receipt.reason = ExternalDelegationReceipt.redactedSummary(report.summary)
                     receipt.attention = nil

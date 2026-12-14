@@ -1,5 +1,9 @@
 import Foundation
 
+/// Which OpenCode DeepSeek model a worker gets. User decision 12.11.2026 (TC#73) replaces the rule of
+/// 1.11.2026 (free first): the Go model on an account whose Go allowance is open, otherwise the free
+/// DeepSeek model as the substitute; back to Go once its allowance is open again. Never another provider,
+/// never a silent provider change.
 public enum OpenCodeWorkerTier: String, Codable, Equatable, Sendable {
     case free
     case go
@@ -56,6 +60,11 @@ public enum OpenCodeWorkerRouting {
         return OpenCodeWorkerChoice(model: freeModel, tier: .free, reason: reason, isFallback: true)
     }
 
+    /// Both OpenCode accounts share the two routes, in the caller's fixed order. An account whose Go
+    /// route is open (`goOpen`) comes first; then one whose free limit is not reached; a limited account is
+    /// taken when all are limited, so a later reading may still open a route there. An `exhausted` account
+    /// (the caller's reading: neither its free models nor its Go route are open) is never chosen: with
+    /// nothing else left there is no account, and the caller refuses (TC#50). Never another provider.
     public static func account(
         _ accounts: [String], preferred: String?, limited: Set<String>, exhausted: Set<String> = [],
         goOpen: Set<String> = [],
@@ -69,6 +78,10 @@ public enum OpenCodeWorkerRouting {
     }
 }
 
+/// Providers the Cockpit never chooses on its own (user decision 12.11.2026, TC#73): the DeepSeek API bills
+/// real money per use while the OpenCode Go accounts carry an allowance. Automatic routing, account bindings
+/// and limit or group switches skip them; only a request that names the provider or one of its accounts
+/// gets them.
 public enum AutomaticWorkerProviders {
     public static let explicitOnly: Set<String> = ["deepseek"]
 

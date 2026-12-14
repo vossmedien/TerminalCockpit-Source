@@ -3,11 +3,21 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// A lead's worker whose lead never decides (user decision 27.10.2026: finished and orphaned tiles close
+/// by themselves; bmos workers stayed "fertig" for hours while their lead sat in a usage limit). A worker
+/// that finished (delivered report, goal complete or cleared) or stopped with nothing running closes after
+/// the normal close delay even without a lead decision. Its report must have reached the lead durably
+/// first; a worker without any report gets one persisted through the normal report path. Running work,
+/// questions, unsaved or queued input, a dirty worktree and a pending report delivery keep the tile.
+/// The accepted path (`CockpitFinishedWorkerClosure`) stays unchanged; this closes what it leaves open.
 enum CockpitUnansweredWorkers {
     enum Delivery: Equatable {
         case delivered
         case pending
         case unproven
+        /// The project has no lead, so no native turn can confirm a delivery. The report stays in the
+        /// delegation inbox for the owner; requiring a delivery that cannot happen kept tiles forever
+        /// (API workers in lead-less projects, 29.10.2026).
         case notApplicable
     }
 
@@ -42,11 +52,15 @@ enum CockpitUnansweredWorkers {
         var changesRequested = false
         /// A report file or receipt exists although the link is not reported yet: it is on its way.
         var reportInFlight = false
+        /// The lead accepted the report: it reached the lead, and the goal no longer decides (TC#183).
         var accepted = false
     }
 
     static let acceptedReason = "Abgenommen; Schließfrist abgelaufen"
 
+    /// Why a tile that is not resting stays, with the status it shows: "Worker arbeitet oder wartet" alone
+    /// held 54 tiles that read "bereit" (3.12.2026), and nothing said which status the rule had seen.
+    /// The short title: a changing subagent or background count is no new reason (one log line each).
     static func busyReason(_ status: SessionStatus) -> String {
         "Worker arbeitet oder wartet (\(status.shortTitle))"
     }
@@ -67,6 +81,9 @@ enum CockpitUnansweredWorkers {
         }
     }
 
+    /// What this rule may close: a resting tile, or a failed one whose CLI no longer runs (TC#183: 63
+    /// accepted tiles stayed for days). `.failed` outranks every activity, so a failed restore whose CLI
+    /// the PTY host still runs may work on. Report follow-ups keep reading `rests` (TC#75).
     static func settles(_ status: SessionStatus, processRunning: Bool) -> Bool {
         rests(status) || status == .failed && !processRunning
     }
@@ -92,6 +109,7 @@ enum CockpitUnansweredWorkers {
 
     private static func reported(_ facts: Facts, delay: TimeInterval, now: Date) -> Verdict {
         let success = (facts.outcome ?? .success) == .success
+        // An accepted report reached its lead, and a worker stopped mid-goal is done once accepted (TC#183).
         if !facts.accepted, let hold = unacceptedHold(facts, success: success) {
             return .keep(hold)
         }
@@ -166,6 +184,9 @@ final class CockpitWorkerRestStarts {
             .flatMap { try? JSONDecoder().decode([String: Date].self, from: $0) } ?? [:]
     }
 
+    /// A resting worker keeps its first start; work, a question or a process the PTY host still runs
+    /// (`.unavailable`, TC#66: a "stopped" read before the first host read must not date the rest)
+    /// ends the rest. Any other state (a status not read yet after a restart) keeps what was saved.
     func observe(_ delegationID: String, status: SessionStatus, now: Date = Date()) -> Date? {
         if CockpitUnansweredWorkers.rests(status) {
             if starts[delegationID] == nil {

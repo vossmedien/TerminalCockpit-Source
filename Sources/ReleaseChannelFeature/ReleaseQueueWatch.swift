@@ -41,6 +41,11 @@ public struct ReleaseQueueWatchStep: Equatable, Sendable {
     }
 }
 
+/// TC#212: an accepted queue entry never waits unnoticed. While no lease is active and no candidate is open, an
+/// entry that has waited `wakeAfter` wakes the project's lead to build and deliver the collective candidate, once
+/// per queue state (the set of `id@commit`; a new or changed entry is a new state with its own wait). When the
+/// lead does not take the lease within `alarmAfter` of the last wake, a visible alarm fires once for that state.
+/// A lease, an open candidate or an empty queue ends the episode and resets the state.
 public enum ReleaseQueueWatch {
     public static let wakeAfter: TimeInterval = 30 * 60
     public static let alarmAfter: TimeInterval = 60 * 60

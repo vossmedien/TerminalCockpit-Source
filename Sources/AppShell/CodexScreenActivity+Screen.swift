@@ -2,11 +2,20 @@ import CoreDomain
 import Foundation
 import SessionFeature
 
+/// One screen read and what the loop derives from it (TC#80: classified off the main thread).
 extension CodexScreenActivity {
+    /// What a screen shows (an input question, a permission prompt, a selection) waits for the user only
+    /// while the CLI itself reports a block through a hook or `OSC 7501` (TC#142, ADR 0067). Without
+    /// that report the words are prose: "Wartet auf dich" counts structured signals only.
+    /// OpenCode reports no status at all (no API, no OSC); its own permission and question dialogs,
+    /// matched by OpenCode's own rules by id (an override may fix their wording), are its block report.
     nonisolated static func screenWaits(signal: AgentSignal?, openCodeDialog: ScreenStateMatch? = nil) -> Bool {
         signal?.isBlocked == true || openCodeDialog.map(isOpenCodeDialog) == true
     }
 
+    /// The Antigravity CLI (`agy`) sends no status signal; while a turn runs its footer reads
+    /// "esc to cancel · auto · <model>", at rest "? for shortcuts · …" (TC#323). Codex's
+    /// "esc to interrupt" never appears there, so an AGY tile stayed "Bereit" while it worked.
     nonisolated static func antigravityWorks(_ screen: String) -> Bool {
         screen.split(whereSeparator: \.isNewline).suffix(4).contains {
             $0.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("esc to cancel")
@@ -17,6 +26,8 @@ extension CodexScreenActivity {
         match.state == .blocked && ["opencode.permission_required", "opencode.question_form"].contains(match.rule)
     }
 
+    /// Everything the loop derives from one screen text; pure, so the periodic pass computes it off
+    /// the main thread (TC#80). Only reading the text needs the terminal and thus the main actor.
     struct Classification: Sendable {
         let selectionPrompt: String?
         let showsDialogFrame: Bool

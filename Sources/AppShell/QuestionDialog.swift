@@ -116,6 +116,9 @@ extension QuestionDialog {
 }
 
 extension QuestionDialog.Step {
+    /// The rows as a receipt names them (TC#147): each at the screen's number, with the label the CLI
+    /// declared there where the row is that label or cut from it ("… vollst…", a wrapped first row).
+    /// Keys still go by the screen's rows; a tick list keeps its marks, any other row stays as shown.
     func naming(_ choices: [TerminalChoice]) -> [TerminalChoice] {
         guard !multiSelect else { return choices }
         return choices.map { shown in
@@ -184,6 +187,9 @@ extension CockpitQuestion {
         )
     }
 
+    /// The buttons are the question's own options: the terminal's selection, a Codex question's own
+    /// options, or exactly the option lines its ask lists. Suggested, derived, standard and goal-wait
+    /// answers, inline or named options stand for none of those lines: they stay on the card (TC#147).
     private var showsOwnOptions: Bool {
         if !choices.isEmpty {
             return true

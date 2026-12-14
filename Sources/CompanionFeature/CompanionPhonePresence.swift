@@ -18,6 +18,8 @@ public struct CompanionReceiveReport: Equatable, Sendable {
     }
 }
 
+/// The iPhone apart from its commands (TC#59): its presence lease and the receipts of the commands this
+/// process read. It grants nothing; the sender check and the ledger stay the only authority over a command.
 struct CompanionPhoneLink {
     static let presenceKey = "cockpit.companion.phone-presence"
     /// Receipt names whose removal CloudKit refused; tried again with the next expiry.

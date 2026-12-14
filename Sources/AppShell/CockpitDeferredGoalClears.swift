@@ -3,7 +3,7 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
-/// A goal end asked while the tile shows a choice or permission prompt (sample, build 1969): a Return
+/// A goal end asked while the tile shows a choice or permission prompt (F7E52D67, build 1969): a Return
 /// there answers it, and the wait for the input outlived the 300 s loop slot, whose cancel came back as
 /// "Swift.CancellationError" (applied 0). The end now types nothing into the dialog: its receipt names
 /// the held state at once, and `/goal clear` follows exactly once after the dialog closed.
@@ -57,6 +57,8 @@ enum CockpitDeferredGoalClears {
         queued[sessionID] = left > 0 ? left : nil
     }
 
+    /// A set stays unclaimed while its tile is busy; a clear is claimed at once and waits in its own task, so
+    /// it reads `running`, not `queued` (TC#197: clear 7d3e9a12 waited unclaimed behind an own end, 3.12.).
     static func waitsUnclaimed(clear: Bool, tileBusy: Bool) -> Bool {
         !clear && tileBusy
     }
@@ -210,6 +212,10 @@ extension CockpitRootView {
     }
 }
 
+/// A goal the Cockpit paused (`pauseLoopingClaudeGoals`) whose `/goal clear` never took: the pause is recorded,
+/// yet the same goal runs on and its Stop hook keeps starting rounds. The reported adpilot worker 34530F7E
+/// ran 63 rounds that way, each new pause asked its lead again (TC#190, 01.12.2026). The clear is typed again
+/// instead, at most every `retryInterval` and `maxRetries` times, and no second question goes out.
 @MainActor
 enum CockpitPausedGoalClears {
     static let retryInterval: TimeInterval = 120

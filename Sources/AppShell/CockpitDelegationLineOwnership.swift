@@ -3,6 +3,11 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// Whether a lead may continue `predecessor` (`continues`). Its own delegations qualify, also a declined one
+/// that never got a worker; after a lead change (a new tile or runtime bound as the same project's lead) so do
+/// those of the project's earlier leads, and every line handed over to the lead (`handover(of:)`, TC#385).
+/// 24.10.2026: "continues=f31a8be6 ist keine Delegation dieses Leads" for the lead's own declined delegation.
+/// Other projects, workers and external agents stay excluded unless their line was handed over.
 struct DelegationLineOwnership {
     let lead: SessionID
     let projectID: ProjectID
@@ -22,6 +27,7 @@ struct DelegationLineOwnership {
             return true
         }
         guard isBoundLead else { return false }
+        // TC#385: a line handed to this lead (e.g. by the orchestrator) is its own from then on.
         guard handover(of: receipt) == nil else { return true }
         // A handback goes only to the project's lead, so its binding names an earlier lead of this project.
         if handedBack.contains(where: { ([$0.lead] + ($0.previousLeads ?? [])).contains(where: ofProject) }) {
@@ -29,13 +35,22 @@ struct DelegationLineOwnership {
         }
         guard let receipt, receipt.externalAgentID.isEmpty, receipt.workingDirectory == leadPath else { return false }
         // Only a tile on record as this project's lead: a user tile in the project folder is no lead (review
-        // sample, P2-3). An older receipt naming neither requester nor parent keeps the folder rule.
+        // aec9bce3, P2-3). An older receipt naming neither requester nor parent keeps the folder rule.
         guard let asker = requester ?? linkedParent else { return true }
         return !isWorker(asker) && projectLeads(in: handbacks).contains(asker)
     }
 
+    /// Evidence that a line passed to this lead although another requester gave it (TC#385). The one entry
+    /// point for such a transfer: further evidence, such as a board start of this lead's own ticket (#399),
+    /// becomes another case here and its check in `handover(of:)`; `owns` needs no change for it.
     enum Handover: Equatable {
+        /// The Cockpit handed an external agent's (the orchestrator's) report to this project's lead for
+        /// acceptance and integration as text (`leadAskedAt`, TC#64); the agent kept nothing
+        /// (`keep_acceptance`). Delegation and old holder are on the receipt, the new lead is this project's.
         case acceptanceHandedToLead(from: String)
+        /// TC#399: a board start (click, `CockpitBoardStart`) in this project's folder. It has no requesting tile;
+        /// the project's lead alone decides it (TC#34), so its line is the lead's to continue (#320, 11.12.2026:
+        /// „continues=board-320-… ist keine Delegation dieses Leads“).
         case boardStartInProject
     }
 

@@ -7,14 +7,14 @@ import RemoteSessionHostAdapter
 import TerminalAPI
 import TerminalSwiftTermAdapter
 
-/// Claude workers on BuildHost or lightHost (ADR 0063; lightHost in `CockpitRemoteHost+lightHost`). A new worker of
+/// Claude workers on Inhouse or light-host (ADR 0063; light-host in `CockpitRemoteHost+light-host`). A new worker of
 /// an enabled project may start on a site whose setting is on; a tile recorded on a site always
 /// reattaches there and never starts a second process on this Mac. Everything else launches as before.
 enum CockpitRemoteWorkers {
-    nonisolated static let enabledKey = "cockpit.remote.buildHost.workers"
+    nonisolated static let enabledKey = "cockpit.remote.inhouse.workers"
     /// Further folder names and words whose projects never run elsewhere, added to the fixed
-    /// `RemoteProjectExclusion.defaultEntries` (customers, CustomerA/CustomerB), which no setting removes; every
-    /// other project may (delegation sample; replaces the former allowlist `cockpit.remote.buildHost.projects`).
+    /// `RemoteProjectExclusion.defaultEntries` (customers, ASF/Sixt), which no setting removes; every
+    /// other project may (delegation 8a026ada; replaces the former allowlist `cockpit.remote.inhouse.projects`).
     nonisolated static let excludedProjectsKey = "cockpit.remote.excluded-projects"
     static let logger = Logger(subsystem: "de.exampleorg.TerminalCockpit", category: "RemoteWorkers")
 
@@ -85,6 +85,8 @@ enum CockpitRemoteWorkers {
         RemoteProjectExclusion.entries(adding: UserDefaults.cockpit.stringArray(forKey: excludedProjectsKey))
     }
 
+    /// The launch on a site when this tile belongs there, else `local` unchanged. API accounts never
+    /// reach here (`ClaudeAPISessionSupport`); `placesWorker` is true only for a new worker start (TC#205).
     static func placed(
         _ local: TerminalLaunchConfiguration, _ claude: ClaudeSessionLaunchRequest, _ tileID: SessionID?, worker: Bool,
         placesWorker: Bool = false,
@@ -158,13 +160,18 @@ enum CockpitRemoteWorkers {
     /// and by its repository, so a worktree outside the customer folder stays here too. A folder whose
     /// repository cannot be read stays here.
     static func projectAllowed(_ directory: URL, excluded: [String] = excludedProjects) -> Bool {
-        guard let repository = try? RemoteCommandRunner(site: .buildHost()).git(
+        guard let repository = try? RemoteCommandRunner(site: .inhouse()).git(
             ["rev-parse", "--path-format=absolute", "--git-common-dir"], in: directory.path,
         ).trimmingCharacters(in: .whitespacesAndNewlines), !repository.isEmpty else { return false }
         return !RemoteProjectExclusion.excludes(paths: [directory.path, repository], entries: excluded)
     }
 }
 
+/// A tile on another Mac (ADR 0063) confirms a dialog answer only through its transcript, which comes here by a
+/// pull: the maintenance's pull, queued behind every recorded tile's commits, came after `timeout` (TC#256,
+/// 8753CFAA: the CLI took option 1 at once, the receipt said `dialog_answer_unconfirmed`). The confirmation
+/// queues a pull on the site's queue every `remotePull` (at most one waits per tile, so a site that hangs
+/// stretches neither the wait nor holds a thread) and waits up to `remoteTimeout`.
 extension DialogAnswerConfirmation {
     static var remoteTimeout: Duration = .seconds(30)
     static var remotePull: Duration = .seconds(2)
@@ -196,7 +203,7 @@ final class TranscriptPulls {
     }
 }
 
-/// A site without the account's sign-in (delegation sample): the worker goes on to the next host or
+/// A site without the account's sign-in (delegation 8a026ada): the worker goes on to the next host or
 /// stays here, and the user gets an inbox entry per site and account with the exact command, instead
 /// of a log line nobody reads: once, again after a day while the site still refuses, and anew after it
 /// answered signed in (`RemoteSignInReminder`, markers kept across restarts).

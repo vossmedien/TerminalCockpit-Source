@@ -41,6 +41,10 @@ struct CockpitProjectLeadChatView<Conversation: View>: View {
                     .keyboardShortcut(.cancelAction)
             }.padding(.horizontal, CockpitSpacing.large).padding(.vertical, CockpitSpacing.medium)
             Divider()
+            // A sheet gives this view its full height. Without an expanding conversation area,
+            // SwiftUI centres the intrinsic stack and strands the transcript and composer in a
+            // small middle band. One stack: a frame on the builder's tuple would apply to each part,
+            // and the reply receipt above took half the sheet as empty space (vsmBooking, 13.10.2026).
             VStack(spacing: 0) { conversation() }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }

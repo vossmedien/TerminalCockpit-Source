@@ -3,7 +3,7 @@ import Foundation
 extension OrchestratorActions {
     static let projectCreationInstructions = """
     projekt_anlegen ist nur für einen direkten Nutzerauftrag. `pfad` ist ein genauer relativer Ordner \
-    unter /Users/Shared/Projects. Nennt der Nutzer das Projekt oder überlässt \
+    unter ~/Projects. Nennt der Nutzer das Projekt oder überlässt \
     er dir die Namenswahl, wähle den passenden Kategorieordner und lege es ohne Rückfrage an. Fehlt \
     beides, frage nach dem Namen. Absolute Pfade, .. und Symlink-Ausbrüche \
     werden abgelehnt. Mit bestehend_registrieren: true darf ein bereits vorhandener exakter Ordner nur \

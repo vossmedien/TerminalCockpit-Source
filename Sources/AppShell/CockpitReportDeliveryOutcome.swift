@@ -1,6 +1,11 @@
 import CoreDomain
 import Foundation
 
+/// What a failed worker-report authorization means for its waiting entry (TerminalCockpit#149).
+/// `SessionInputNotWanted` was a plain wait: every queue pass re-ran the full check and logged
+/// INPUT_NOT_WANTED and INPUT_NOT_READY again (receipt 76917B54, 22.11.2026: 298 lines in 52 minutes).
+/// The report may still be rightful (a drifted binding, TerminalCockpit#148), so it is never dropped:
+/// it waits behind a growing backoff, and each code is logged once per site and receipt.
 @MainActor
 enum CockpitReportDeliveryOutcome {
     static var backoff = ReportDeliveryBackoff()

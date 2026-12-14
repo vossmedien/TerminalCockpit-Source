@@ -1,6 +1,8 @@
 import CoreDomain
 import Foundation
 
+/// Why a lead stays closed although input waits for it. Automatic work never runs on an account billed
+/// per use, and a reserve holds an exhausted one (user decision 1.11.2026, ADR 0055 point 21).
 enum CockpitLeadAccountHold: String {
     case perUse
     case reserve
@@ -129,6 +131,11 @@ extension CockpitRootView {
         accountBillsPerUse(session.accountID) && ClaudeActivityMonitor.shared.creditRefused.contains(session.id)
     }
 
+    /// An account billed per use has no quota to read. Its last real refusal is the only sign of an empty
+    /// balance, kept per account across rollback and restart (`CockpitAccountCreditRefusals`); without it a
+    /// group would pass its next limit switch to it again. The one rule for selection, preflight, the
+    /// group's still-wanted check and the worker router (`releasesAccountIntent`, TC#70).
+    /// A subscription Claude Code may not use (payment past due) counts the same (TC#165).
     func accountOutOfCredit(_ account: AccountID) -> String? {
         accountHasCreditBalance(account) && CockpitAccountCreditRefusals.refusedAt(account) != nil
             ? String(localized: "Kein Guthaben auf dem Konto.", bundle: .main) : accountSubscriptionRefusal(account)

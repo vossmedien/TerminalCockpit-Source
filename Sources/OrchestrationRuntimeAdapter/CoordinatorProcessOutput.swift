@@ -3,6 +3,10 @@ import Foundation
 import OrchestrationFeature
 import OSLog
 
+/// Reads the standard output of one coordinator process. The turn ends with the process, not with the
+/// pipe: a process that inherited the write end keeps the pipe open after the coordinator is gone. On
+/// 31.10.2026 a terminal started after the restart held it; the read never returned, and the coordinator
+/// stayed "busy" until the next restart.
 enum CoordinatorProcessOutput {
     static let terminationGrace: Duration = .seconds(5)
     /// A descendant may keep writing into a pipe whose process is gone; only so much of it is read.

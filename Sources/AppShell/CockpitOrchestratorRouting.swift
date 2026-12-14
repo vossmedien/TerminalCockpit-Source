@@ -11,6 +11,9 @@ enum CockpitRoutingRefusals {
 }
 
 extension CockpitRootView {
+    /// A message or goal of the coordinator goes only to a session the user's request names, or to
+    /// the asking session and those linked to it; anything else becomes a question to the user
+    /// (ADR 0027). On 29.09.2026 "Jev briefen" was typed into an unrelated project.
     func requireRouting(
         to target: WorkspaceSession, origin: SessionID?, userDirected: Bool, request: String?, requestID: UUID? = nil,
     ) throws {

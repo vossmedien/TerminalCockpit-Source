@@ -5,8 +5,13 @@ import Foundation
 import GitHubBoardAdapter
 import OrchestrationFeature
 
+/// TC#169: a bound lead's `cockpit_delegate` with `ticket` binds that board issue and sets it to "In Arbeit"
+/// without a click, on the existing lead path (approval, STOP, project stop, account choice, own worktree).
+/// Admission reserves in `CockpitBoardLeadBindings`; the board slot binds and moves via `BoardWorkflow.start`.
+/// In a board project a lead request needs `ticket` or "kein Ticket: <Grund>"; other paths stay as they were.
 @MainActor
 enum CockpitBoardLeadStart {
+    /// The allowlisted repository whose `origin` the project folder carries, also under an earlier name (#31).
     static func repository(ofFolder folder: String, adapter: GitHubBoardAdapter) async -> String? {
         var names: [(String, [String])] = []
         for repository in adapter.configuration.allowlist.repositories {
@@ -18,6 +23,11 @@ enum CockpitBoardLeadStart {
         }.value
     }
 
+    /// Admission before the worker is planned. `repository` nil: the project is not on the board. Reserves the
+    /// ticket before the first board read, so a second parallel request on it is refused; then checks column
+    /// and briefing (AC-2), the binding (a released one as the click, TC#41), and the WIP limit counting
+    /// reservations (§9.4). A refusal releases the reservation; a board that cannot be read now throws
+    /// `OrchestrationError.unavailable`, which the lead path defers and retries.
     static func admit(
         _ request: DelegationRequest, repository: String?, lead: String?, adapter: GitHubBoardAdapter?,
         board: CockpitBoardLeadView, bindings: CockpitBoardLeadBindings = .shared,
@@ -59,6 +69,7 @@ enum CockpitBoardLeadStart {
         }
         await releaseStaleHolders(of: reference, for: request.id, rule: rule, bindings: bindings)
         let countsWIP = request.dependsOn?.isEmpty != false && !acceptance
+        // No await between the WIP check, the holder check and the reservation: main actor, one step (TC#312).
         if countsWIP, board.listed, !continuesInWork(reference, rule: rule, board: board, book: bindings.book) {
             try requireWIPLimit(reference, repository: repository, board: board, bindings: bindings)
         }
@@ -142,6 +153,7 @@ enum CockpitBoardLeadStart {
     ) -> Bool {
         guard let id = rule.continuing else { return false }
         let items = board.entries.map(\.item)
+        // Any ticket of a wave predecessor, not only its last one (TC#345).
         let pred = BoardLeadTicket.predecessors(of: id, book: book, items: items)
             .last { BoardLeadReservations.same($0, ref) }
         return (item ?? items.first { BoardLeadReservations.same($0.reference, ref) }).map {
@@ -149,6 +161,8 @@ enum CockpitBoardLeadStart {
         } ?? (pred != nil)
     }
 
+    /// Item and body as a start reads them: a binding released per TC#41 is not on the item. An issue that
+    /// is not there is a refusal, any other failure a retry.
     static func read(
         _ reference: BoardIssueReference, adapter: GitHubBoardAdapter, openSessions: Set<String>,
     ) async throws -> (BoardItem, String) {
@@ -161,6 +175,9 @@ enum CockpitBoardLeadStart {
         }
     }
 
+    /// The board a start writes through: hides a released binding (TC#41), else the adapter as it is. Items
+    /// are read fresh (TC#182): a Status move in the project alone leaves the issue's ETag, and the
+    /// conditional read would answer with the cached column.
     static func startBoard(
         _ reference: BoardIssueReference, adapter: GitHubBoardAdapter, openSessions: Set<String>,
     ) async throws -> any BoardPort {
@@ -174,6 +191,8 @@ enum CockpitBoardLeadStart {
         }
     }
 
+    /// Failures a retry does not change: the issue or its board field is gone, the repository not allowed.
+    /// A rate limit (also GraphQL's `RATE_LIMIT`, TC#186) never is: the start waits for the reset.
     nonisolated static func isPermanent(_ error: any Error) -> Bool {
         switch error {
         case BoardPortError.notFound: true
@@ -200,10 +219,13 @@ struct CockpitBoardLeadView {
 }
 
 extension CockpitRootView {
+    /// TC#169 admission on the lead path (`lead` set: ticket required in a board project) and the external
+    /// path (only a named ticket binds). A lead request in a board project also sends the legacy list once.
     func admitBoardTicket(_ request: DelegationRequest, projectID: ProjectID, lead: SessionID?) async throws {
         guard !request.allBoardIssues.isEmpty || lead != nil,
               let folder = projectController.listedProjects.first(where: { $0.id == projectID })?.canonicalPath
         else { return }
+        // TC#303: an external request names no parent, so `admitWorker` leaves its files unchecked.
         if lead == nil, let refusal = boardStartGuard().overlapRefusal(
             folder: folder, files: request.contract?.ownedFiles ?? [], delegation: request.id,
         ) {

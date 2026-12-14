@@ -11,6 +11,10 @@ enum CodexUsageLimitNotice {
             || message.hasPrefix("you hit your spend cap set ")
     }
 
+    /// The provider refused the turn for lack of credit on an account billed per use (TC#70): DeepSeek's
+    /// "unexpected status 402 Payment Required: Insufficient Balance", an OpenAI API key's
+    /// `insufficient_quota` ("Quota exceeded. Check your plan and billing details."), Anthropic's
+    /// "Credit balance is too low". No limit: nothing resets it (ADR 0055 point 21).
     static func isCreditRefusal(in screen: String) -> Bool {
         guard let message = currentError(in: screen) else { return false }
         return message.hasPrefix("unexpected status 402") || creditMarkers.contains { message.contains($0) }

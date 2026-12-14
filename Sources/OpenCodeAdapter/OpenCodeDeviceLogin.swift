@@ -32,6 +32,10 @@ public enum OpenCodeDeviceLogin {
         return environment
     }
 
+    /// Starts the login and reports the challenge once, as soon as both code and URL are readable.
+    /// Returns true when the CLI exits successfully (the user approved in the browser). Cancelling
+    /// the calling task ends exactly this call's own CLI process (SIGTERM; the CLI answers
+    /// "Cancelled", probed with 2.2.5 on 3.11.2026) and returns false.
     public static func start(
         executable: URL, home: URL, baseEnvironment: [String: String],
         challenge: @escaping @Sendable (OpenCodeDeviceChallenge) -> Void,
@@ -48,6 +52,8 @@ public enum OpenCodeDeviceLogin {
                 let output = Pipe()
                 process.standardOutput = output
                 process.standardError = output
+                // The pipe closes with the command, not with the last reference (TC#120); a login that
+                // never started leaves both ends open.
                 guard running.launch(process) else {
                     try? output.fileHandleForReading.close()
                     try? output.fileHandleForWriting.close()

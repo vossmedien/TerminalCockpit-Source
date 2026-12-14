@@ -1,12 +1,16 @@
 import CoreDomain
 import Foundation
 
+/// TC#188, point 1: a closed issue is done, whoever closed it (worker, lead, user, `gh`). Closing is the one
+/// proof the board takes without evidence fields; any open column then moves to "Erledigt". TC#223: an issue in
+/// "Umgesetzt" (closed by its merge) waits for its journey to set "Abgenommen" and keeps its column.
 public enum BoardClosedIssue {
     public static func comment(from column: BoardColumn) -> String {
         "Issue geschlossen: Status „\(column.rawValue)“ → „\(BoardColumn.erledigt.rawValue)“."
     }
 }
 
+/// TC#188, point 2: what became of the worker a ticket in "In Arbeit" is bound to, as the receipt says.
 public enum BoardWorkerFact: Equatable, Sendable {
     /// Received, approved, started or unknown: the worker is meant to run.
     case running
@@ -21,6 +25,7 @@ public enum BoardWorkerFact: Equatable, Sendable {
     case missing
 }
 
+/// The lead's newest decision on the delegation a ticket is bound to (TC#282), as housekeeping reads it.
 public enum BoardLeadVerdict: Equatable, Sendable {
     case accepted
     /// Accepted with `delivery_not_applicable` for the commit: nothing to deliver (an analysis).
@@ -44,6 +49,11 @@ public enum BoardWorkerLoss {
         }
     }
 
+    /// TC#282: after a successful report the lead's decision frees the ticket once the worker's tile is closed:
+    /// `changesRequested` (the next start gets the decision as briefing, TC#41) and an acceptance without commit
+    /// (an analysis, `delivery_not_applicable`). An acceptance with commit goes on by its evidence, and a report
+    /// without decision keeps the ticket (it takes no slot, `BoardWIPLimits.holdsSlot`). Other losses as
+    /// `reason(_:)`.
     public static func reason(
         _ fact: BoardWorkerFact, verdict: BoardLeadVerdict?, tileOpen: Bool, orphaned: Bool = false,
     ) -> String? {
@@ -78,6 +88,12 @@ public enum BoardWorkerLoss {
     }
 }
 
+/// TC#188, point 2, and TC#255: a "Bereit" ticket nobody started within `period` is escalated with the reason it
+/// lies there: first to its project lead, then, when the lead did not act within `leadGrace` or there is no lead,
+/// into the orchestrator's inbox. When a slot of the project limit is free, the overdue ticket that waits longest
+/// starts (the user's priority first): the one exception to "nothing starts on its own" (board plan §9).
+/// TC#344: an unstaffed ticket in "Briefing" or "Zugeordnet" escalates the same way (projectx #918/#920 lay there
+/// for a day while their lead waited); only a "Bereit" ticket ever starts on its own.
 public enum BoardReadyEscalation {
     public static let defaultPeriod: TimeInterval = 24 * 60 * 60
     /// How long the lead has to act on the note before the orchestrator's inbox hears of the ticket.
@@ -119,17 +135,18 @@ public enum BoardReadyEscalation {
     /// The order tickets start and are named in: the user's priority first, then the longest wait, then the
     /// lower number. Never the newest first.
     public static func ordered(_ items: [BoardItem]) -> [BoardItem] {
-        items.sorted { lhs, rhs in
-            let (lp, rp) = (hasUserPriority(lhs), hasUserPriority(rhs))
-            if lp != rp {
-                return lp
+        // Each date is parsed once, not once per comparison (2111: 117 main-thread samples in this sort, #356).
+        items.map { (item: $0, hasPriority: hasUserPriority($0), since: readySince($0) ?? .distantFuture) }
+            .sorted { lhs, rhs in
+                if lhs.hasPriority != rhs.hasPriority {
+                    return lhs.hasPriority
+                }
+                if lhs.since != rhs.since {
+                    return lhs.since < rhs.since
+                }
+                return lhs.item.reference.number < rhs.item.reference.number
             }
-            let (ls, rs) = (readySince(lhs) ?? .distantFuture, readySince(rhs) ?? .distantFuture)
-            if ls != rs {
-                return ls < rs
-            }
-            return lhs.reference.number < rhs.reference.number
-        }
+            .map(\.item)
     }
 
     /// Per repository the overdue ticket that starts now: the first in `ordered` that `refusal` (the start
@@ -161,6 +178,8 @@ public enum BoardReadyEscalation {
             + "schreiben, dann cockpit_board_set ticket=\(item.reference.text) status=Bereit"
     }
 
+    /// `startRefused` (TC#358): the automatic start was tried and refused for `reason`; the comment then does
+    /// not promise a start at the next free slot.
     public static func comment(for item: BoardItem, reason: String, startRefused: Bool = false) -> String {
         let start = if item.column != .bereit {
             "erst ab „Bereit“ startet es."
@@ -249,6 +268,11 @@ public extension BoardWorkflow {
         return written
     }
 
+    /// Returns a ticket in "In Arbeit" still bound to `binding` to "Bereit" without binding and comments why.
+    /// Nil when the board holds something else meanwhile (another binding, another column) or the ticket is
+    /// delivered (label `umgesetzt`, TC#223: it waits only for its journey): nothing written. `keepBinding`
+    /// (TC#282, a release after the lead's decision) leaves the binding in "Bereit": the next start reads the
+    /// decision as briefing (TC#41), and the ticket is no overdue unbound one that starts by itself.
     @discardableResult
     func releaseLostWorker(
         _ reference: BoardIssueReference, binding: BoardWorkBinding, reason: String, keepBinding: Bool = false,

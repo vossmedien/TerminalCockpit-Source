@@ -78,6 +78,12 @@ extension CockpitRootView {
         return (reference, resumes)
     }
 
+    /// The exact target identity the coordinator checkpoints before any target process runs; nil without a
+    /// thread to continue. An OpenCode account keeps its sessions in its own home: another account cannot
+    /// continue the source's native session. A new conversation is named here in OpenCode's own form and
+    /// launched with `--session` (it creates that session), with the handover package as its first input;
+    /// before 9.11.2026 it was left unnamed, and every such switch rolled back as a contradictory binding
+    /// (`validate`: no thread, TC#35).
     nonisolated static func runtimeSwitchTargetReference(
         source: WorkspaceSession, target: SessionRuntimeTarget, thread: String?, history: AccountID,
         newOpenCodeSession: () -> String = { OpenCodeSessionIdentifier.make() },
@@ -142,6 +148,13 @@ extension CockpitRootView {
         )
     }
 
+    /// A target account billed per use that refused a turn for lack of credit cannot take the switch, and
+    /// the switch says so. Its refusal may show only once the switch has bound the tile there and Claude
+    /// tried, and the caller's own check then reads it as "no longer wanted": lead 2BFD4C58 rolled back
+    /// twice onto an empty Claude API account with nothing but `SessionInputNotWanted` (3./4.11.2026).
+    /// Checked before that check, so the rollback names the reason; the proof outlives the rollback. Only a
+    /// refusal of this attempt counts: an older one already keeps automatic switches off the account before the
+    /// source stops (`accountOutOfCredit`), and a switch the user chose after a top-up is the recheck itself.
     func requireRuntimeSwitchTargetCredit(_ intent: RuntimeSwitchIntent, since begun: Date) throws {
         let account = intent.target.accountID
         guard account != intent.sourceTarget.accountID,
@@ -150,6 +163,7 @@ extension CockpitRootView {
         throw SessionAccountTransferError(.targetRestore, refusal)
     }
 
+    /// `reserve` false only for a rolled-back source: its own reserve must not leave the tile stopped (TC#123).
     func requireRuntimeSwitchLiveTarget(_ target: WorkspaceSession, reserve: Bool = true) throws {
         try CockpitScopeStopLatch.shared.requireAllowed(session: target.id, project: target.projectID)
         if reserve {

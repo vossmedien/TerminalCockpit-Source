@@ -49,6 +49,11 @@ public enum OrchestratorRouting {
             || namedByWords(target, in: request) || designatesProject(target, in: request)
     }
 
+    /// "Projekt: Terminal Cockpit.", "im Projekt „Terminal Cockpit“": the user names the project as such.
+    /// That names even a project whose name is a Cockpit term, which a mere mention never does (two
+    /// operator tasks for "Projekt: Terminal Cockpit" were refused on 03.11.2026). The name must end
+    /// the phrase, so "Projekt: Terminal Cockpit-iOS" names no "Terminal Cockpit", and a negated
+    /// designation ("nicht im Projekt …") names nothing.
     static func designatesProject(_ target: Target, in request: String) -> Bool {
         let text = folded(request)
         return target.projectNames.contains { name in
@@ -74,6 +79,10 @@ public enum OrchestratorRouting {
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased()
     }
 
+    /// The user shortens and reorders a long name: "cockpit iOS app" for "Terminal Cockpit ·
+    /// iOS-App-Überarbeitung" was refused on 30.09.2026. Most of one name's own words, in any order
+    /// and case, within one line of the user's words name it, unless they name another session as
+    /// well: shared everyday words ("iOS", "App") then name neither, and the user is asked.
     static func namedByWords(_ target: Target, in request: String) -> Bool {
         request.split(whereSeparator: \.isNewline).contains { line in
             let line = String(line)
@@ -118,10 +127,16 @@ public enum OrchestratorRouting {
         return own.count >= 2 && shared >= 2 && shared * 2 > own.count
     }
 
+    /// A registered project is also named by one long word of its own ("Dashboard Seite" for
+    /// dashboard.example.invalid) or by a clear prefix of its single-word name ("ps5mod Manager" for
+    /// PS5ModBridge); both were refused on 13.10.2026. Another project fitting the same word
+    /// still makes the request name neither (`namedByWords`).
     static func namesProjectByDistinctiveWord(_ own: Set<String>, words: Set<String>) -> Bool {
         if own.contains(where: { $0.count >= 6 && words.contains($0) }) {
             return true
         }
+        // Its genitive or plural names it too ("Embexas Widget"; an "@o" from the Rosenhof session was
+        // refused as naming no project, 26.10.2026); a compound ("Kundendaten") does not.
         if own.contains(where: { word in
             word.count >= 6 && word
                 .allSatisfy(\.isLetter) && (words.contains(word + "s") || words.contains(word + "es"))
@@ -157,6 +172,9 @@ public enum OrchestratorRouting {
         "claude", "codex", "opus", "sonnet", "haiku", "gpt", "deepseek", "worker", "agent", "agenten",
     ]
 
+    /// German and English function words and everyday verbs, folded. Prompt-like titles consist of
+    /// them ("Ich finde die Idee ganz cool, daraus auch eine iOS-App …"); two of them in any request
+    /// named such a tile (review of 30.09.2026).
     static let fillerWords: Set = [
         "aber", "alle", "alles", "als", "also", "auch", "auf", "aus", "bei", "beim", "bin", "bis", "bitte",
         "dann", "das", "dass", "dem", "den", "denn", "der", "des", "die", "dies", "diese", "diesem", "diesen",
@@ -173,6 +191,8 @@ public enum OrchestratorRouting {
         "now", "then", "into", "about", "here", "there", "some", "any", "our", "out", "get", "let", "make",
     ]
 
+    /// Whether the user's words ask for a new session: "starte eine neue Session in B", "leg eine
+    /// eigene Session an". The coordinator then wrote into B's running session instead (05.10.2026).
     public static func asksForNewSession(_ request: String?) -> Bool {
         guard let request else { return false }
         let text = request.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased()

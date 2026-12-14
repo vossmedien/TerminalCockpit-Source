@@ -49,8 +49,12 @@ extension CockpitRootView {
         return !requests.isEmpty
     }
 
+    /// How long a request waits unclaimed for a tile to recognize its dialog again (TC#40).
     static let dialogRecognitionGrace: TimeInterval = 90
 
+    /// Right after a reattach the inbox already offers a tile's question while the tile does not show
+    /// its dialog yet: the request stays unclaimed (nothing pressed, nothing recorded) and is taken on a
+    /// later pass, instead of failing at once with `dialog_not_answered` (TC#40).
     private func defersDialogAnswer(_ request: SessionDialogAnswerRequest, now: Date = Date()) -> Bool {
         guard let uuid = UUID(uuidString: request.session),
               let session = windowRegistry.hotSession(for: SessionID(rawValue: uuid)) else { return false }
@@ -61,6 +65,7 @@ extension CockpitRootView {
         let defers = Self.defersDialogAnswer(
             age: now.timeIntervalSince(request.createdAt), recognized: recognized, questionListed: !listed.isEmpty,
         )
+        // Without a dialog id only what was open when first put off may take it later (TC#220).
         if defers, request.dialog == nil, DialogAnswerConfirmation.deferredQuestions[request.id] == nil {
             DialogAnswerConfirmation.deferredQuestions[request.id] = Set(listed.map(Self.deferralKey))
         }
@@ -71,6 +76,14 @@ extension CockpitRootView {
         !recognized && questionListed && age < dialogRecognitionGrace
     }
 
+    /// The iPhone's choice path: the option is pressed only while the tile still shows the dialog the
+    /// request names (question instance, page, session binding) and offers the option. A request
+    /// without a dialog id answers the one dialog open when the app takes it.
+    /// The gate decides before anything is pressed. The usage-limit menu and a permission dialog only the
+    /// terminal still holds are never answered; Claude's plan approval takes its own path (`answerPlanApproval`).
+    /// A hook-held Claude permission takes its own path (lead of the tile's project, orchestrator, allowed
+    /// external agent; logged). Otherwise a tile answers its own dialogs and, as a worker's lead or its
+    /// project's lead, that worker's question (#76); the orchestrator answers none.
     private func takeDialogAnswer(_ request: SessionDialogAnswerRequest) async -> DialogAnswerOutcome {
         let admission = Result { try CockpitControlGate.admit(request) }
         if let uuid = UUID(uuidString: request.session),
@@ -94,6 +107,7 @@ extension CockpitRootView {
             }
         }
         do {
+            // A worker's own question form is also its lead's to answer, never its approvals (#76).
             if let tile = try admission.get().tile, UUID(uuidString: request.session) != tile.rawValue,
                let refusal = foreignDialogAnswerRefusal(caller: tile, request: request) {
                 return .init(applied: false, line: refusal)
@@ -110,6 +124,8 @@ extension CockpitRootView {
         return await answerDialog(request)
     }
 
+    /// `done` only once the CLI shows it took the answer (TC#63: a key written into a tile whose CLI
+    /// never read it was reported as chosen; the transcript kept the open call for another 90 minutes).
     func answerDialog(_ request: SessionDialogAnswerRequest) async -> DialogAnswerOutcome {
         guard let uuid = UUID(uuidString: request.session),
               let session = windowRegistry.hotSession(for: SessionID(rawValue: uuid)) else {
@@ -122,7 +138,9 @@ extension CockpitRootView {
         let recognized = openDialogQuestion(session.id)
         let token = recognized == nil ? nil : openDialogToken(session.id)
         guard let question = recognized.flatMap({ token == nil ? nil : $0 }) ?? visibleClaudeDialog(session) else {
+            // A decision listed in the session's own words, which the inbox offers as options (TC#147).
             if let typed = openTextChoiceQuestion(session.id) {
+                // A list of options is no answer to it (TC#207): nothing is chosen.
                 guard request.options == nil else { return .init(applied: false, line: Self.optionListRefusal) }
                 if let refusal = deferralRefusal(request, question: typed, label: label, summary: summary) {
                     return refusal
@@ -139,9 +157,11 @@ extension CockpitRootView {
                 label, named: request.dialog ?? "", open: token ?? "–", summary: summary,
             ))
         }
+        // Without an id, a question asked while the request was put off is not the one it meant (TC#220).
         if let refusal = deferralRefusal(request, question: question, label: label, summary: summary) {
             return refusal
         }
+        // A list answers a dialog of several open questions at once (TC#207).
         if request.options != nil {
             return await answerWholeDialog(question, request: request, token: token, label: label, summary: summary)
         }
@@ -153,6 +173,8 @@ extension CockpitRootView {
         _ question: CockpitQuestion, request: SessionDialogAnswerRequest, token: String?, label: String,
         summary: String,
     ) async -> DialogAnswerOutcome {
+        // A retry while the CLI may still read the first key, or words another way may have typed, would
+        // answer twice (into the next dialog): the same lock as every answer way (TC#220).
         if answerLocked(question) {
             return .init(applied: false, line: String(
                 localized: "\(label): Option \(request.option) gesendet, CLI nicht bestätigt: \(summary)",

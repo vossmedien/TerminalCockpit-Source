@@ -156,6 +156,7 @@ public extension EnvironmentValues {
     @Entry var workflowDocumentReader: (any WorkflowDocumentReading)?
 }
 
+/// What `cockpit_tasks` says about a row's session beyond the task itself (TC#62).
 extension CockpitSessionInsight {
     /// Start and assignment of the tiles the Cockpit launched itself, earliest record first. A tile the
     /// user opened has neither on record; a Codex tile's first message comes from its catalog preview.

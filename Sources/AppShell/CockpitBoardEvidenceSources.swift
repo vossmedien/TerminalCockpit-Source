@@ -68,6 +68,10 @@ enum CockpitBoardDelegationFacts {
         return recorded
     }
 
+    /// A goal-less worker's E2E proof (TC#34): its newest recorded `cockpit_lead_decision` (desk receipt `done`,
+    /// so the app checked the deciding session is the project's lead) on exactly `commit` is `accepted` and names
+    /// a visible check in its evidence. A decision on another commit never counts, so a new commit drops it, and a
+    /// later decision on the same commit replaces it. Refused or unclaimed requests prove nothing.
     static func leadE2ECandidate(_ delegationID: String, commit: String, decisions: [InboxActionReceipt]) -> String? {
         let own = decisions.filter {
             $0.phase == .done && $0.request.action == .leadDecision
@@ -93,6 +97,9 @@ enum CockpitBoardDelegationFacts {
         return own.max(by: { $0.request.createdAt < $1.request.createdAt })?.request.leadDecision?.sourceRevision
     }
 
+    /// An evidence line that reports an executed visible check, as the report convention writes it
+    /// ("Sichtbeleg: <Journey> | <Kandidat> | <Ergebnis>") or as "Sichtprüfung:"/"E2E:" (TC#330: rejects
+    /// open/pending/unexecuted/failed lines).
     static func isVisibleCheck(_ line: String) -> Bool {
         BoardVisibleCheck.isExecuted(line)
     }
@@ -178,7 +185,7 @@ struct CockpitBoardRepositoryProof: Sendable {
         return (recorded, candidate.updatedAt, true)
     }
 
-    /// The abbreviated revision a written label ends with: "1855 (sample)" gives "sample".
+    /// The abbreviated revision a written label ends with: "1855 (9828d6d6)" gives "9828d6d6".
     static func revision(in label: String) -> String? {
         guard label.hasSuffix(")"), let open = label.lastIndex(of: "(") else { return nil }
         let inner = label[label.index(after: open) ..< label.index(before: label.endIndex)].lowercased()
@@ -230,6 +237,8 @@ enum CockpitBoardLeadDecisions {
         }
     }
 
+    /// TC#258: a lead's recorded verdicts on the ticket alone (`isTicketVerdict`, desk receipt `done`), newest first.
+    /// A delegation's TC#202 decision with `ticket` binds instead and is read through its binding.
     static func ticketVerdicts(_ issue: Int, decisions: [InboxActionReceipt]) -> [InboxLeadDecision] {
         decisions.filter {
             $0.phase == .done && $0.request.action == .leadDecision
@@ -266,6 +275,10 @@ enum CockpitBoardLeadDecisions {
 }
 
 extension CockpitRootView {
+    /// Notes a just reported worker's own commit while its worktree surely still exists, beside the report's
+    /// delivery so its Git calls never delay it.
+    /// The receipt is read off the main actor (build 1909: a file read per report and cycle, TC#81 E5f); the
+    /// worker's tile is looked up after that read.
     func noteReportedWorkerCommit(_ delegationID: String, in inbox: DelegationInbox) {
         Task {
             guard let receipt = await Task.detached(priority: .utility, operation: {

@@ -1,6 +1,11 @@
 import CoreDomain
 import Foundation
 
+/// A Codex goal stopped at its account's limit stayed `usageLimited` after the quota came back: only
+/// a switch resumed it, and with no group member free (31.10.2026, PS5ModBridge and bmos workers, two
+/// days) nothing did. A recovered account continues the goal where it is, through the same durable
+/// resume port, once per limit stretch. A limit the account's reading does not show (one model's own
+/// week) proves itself by limiting again and then takes the ordinary switch.
 @MainActor
 enum CockpitLimitedGoalRecovery {
     enum Step: Equatable {
@@ -63,6 +68,11 @@ extension CockpitRootView {
     }
 }
 
+/// TC#29: the owner note promises that a waiting worker goes on by itself once an account has quota again. An
+/// OpenCode tile without a target account did not: its limit episode lapsed after an hour and left it idle, the
+/// in-place recovery above reads only Codex goals and the limited-goal resume took only Claude. It now takes
+/// running OpenCode tiles too, with the same settle, backoff, cap and notices: the observed provider limit is
+/// the interruption, and the tile parks until its account's limit window ends, then waits out the backoff.
 extension CockpitLimitedClaudeGoalResume {
     /// Goal states of the OpenCode goal plugin that still owe work; a paused goal is the user's.
     nonisolated static let openCodeOpenGoals: Set<String> = ["active", "usageLimited"]

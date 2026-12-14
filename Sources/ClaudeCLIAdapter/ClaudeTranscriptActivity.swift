@@ -43,6 +43,8 @@ struct TurnMarkers {
             let texts = [text].compactMap(\.self) + blocks.compactMap { $0["text"] as? String }
             if texts.contains(where: { $0.contains("[Request interrupted") }) {
                 pending.removeAll()
+                // No goal check follows an interruption; the tile rests at once (327E3832, 31.10.2026:
+                // idle for 20 minutes while `/goal clear` gave up on the 90 s goal-check window).
                 turnEndedAt = nil
             }
         case "system" where record["subtype"] as? String == "turn_duration":

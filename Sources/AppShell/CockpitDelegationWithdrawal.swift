@@ -2,6 +2,12 @@ import BoardFeature
 import CockpitInboxFeature
 import Foundation
 
+/// #348: `cockpit_delegate_cancel` ends a not yet started delegation in its receipt (`declined`, `withdrawnAt`,
+/// written by the helper under the report writer lock). The receipt alone keeps it from starting: planning and
+/// launch read `received` / `approved` only (`CockpitDelegationDeferrals.mayPlan`, `mayLaunch`). What the helper
+/// cannot reach is the app's own memory: this pass frees the delegation's placement claim and its ticket
+/// reservation, drops a waiting or pending-approval entry and cancels a planned work package. The ticket on
+/// the board goes back to "Bereit" by the board housekeeping, which reads a `declined` worker as gone.
 extension CockpitRootView {
     /// Runs in the state reconciliation over the receipts it read. A delegation is handled once per run
     /// (`CockpitWorkerPlacements.isRetired`); repeating it is harmless, since every step is idempotent.

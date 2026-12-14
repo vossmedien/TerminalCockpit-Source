@@ -3,10 +3,15 @@ import Foundation
 import GitWorkspaceAdapter
 import ReleaseChannelFeature
 
+/// The release queue watch's state per channel (TC#212), keyed by the channel directory, in the cockpit defaults:
+/// a restart neither wakes a lead again for the same queue state nor repeats the alarm. Unreadable reads empty.
+/// For an E2E run the thresholds can be shortened in minutes (`release.queueWatch.wakeAfterMinutes`,
+/// `release.queueWatch.alarmAfterMinutes`, also as start arguments); the defaults stay 30 and 60 min.
 enum CockpitReleaseQueueWatch {
     static let stateKey = "release.queueWatch.state"
     static let wakeKey = "release.queueWatch.wakeAfterMinutes"
     static let alarmKey = "release.queueWatch.alarmAfterMinutes"
+    /// The last delivery seen per channel: the channel keeps only its latest candidate (TC#212).
     static let deliveredKey = "release.queueWatch.delivered"
 
     static func load(_ defaults: UserDefaults = .cockpit) -> [String: ReleaseQueueWatchState] {
@@ -50,6 +55,7 @@ enum CockpitReleaseQueueWatch {
         let project: ProjectID
         let name: String
         let state: ReleaseChannelState
+        /// The repository root the channel belongs to, for the delivered-entry reads (TC#346).
         var root: URL?
     }
 
@@ -118,6 +124,8 @@ extension CockpitRootView {
         }
     }
 
+    /// TC#346: per channel not stopped, queued entries the base already delivered leave the queue with a history
+    /// line; the channel is read again afterwards, so the wake and the alarm see the cleaned queue.
     private func retireDeliveredEntries(
         _ channels: [CockpitReleaseQueueWatch.Channel], now: Date,
     ) async -> [CockpitReleaseQueueWatch.Channel] {

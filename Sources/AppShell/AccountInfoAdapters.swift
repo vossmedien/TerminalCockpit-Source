@@ -49,6 +49,10 @@ enum AccountInfoAdapters {
         return finished(info)
     }
 
+    /// An OpenCode account with its two routes apart (TC#29): the Go allowance from the console status
+    /// of its isolated profile, every window labelled „Go · …“, and the free route's hold. The provider
+    /// reports no free stand; only the hold the register applies after an observed limit
+    /// (`OpenCodeFreeLimitState`) is a fact, shown as the window „Free“ that binds the free models only.
     static func openCode(
         id: AccountID, alias: String, usage: AccountUsageState?, freeLimitUntil: Date? = nil, now: Date,
     ) -> AccountInfoSnapshot {

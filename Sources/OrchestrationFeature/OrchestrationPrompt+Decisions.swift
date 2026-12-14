@@ -1,6 +1,12 @@
 import Foundation
 
 extension OrchestrationPrompt {
+    /// A decision the previous assessment recorded is judged again against the newest messages and
+    /// never carries over by itself: CaeliCrawler kept an answered production question and its
+    /// morning step for hours (30.09.2026). That the user wrote since is a hint, not the answer: a
+    /// message about something else leaves the question open. The quotes say which state a decision
+    /// rests on (`OrchestrationController.decisionRaisedAt`). A full assessment answers for every
+    /// task it was given, so none keeps a stale judgement by silence.
     static func decisionReviewSection(directChat: Bool) -> String {
         let everyTask = directChat ? "" : "\nLiefere für jede übergebene Aufgabe genau ein Finding."
         return """

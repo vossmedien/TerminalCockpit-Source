@@ -21,6 +21,10 @@ extension CockpitRootView {
         if transaction.target != nil, CockpitResourceComposition.shared.isStartUnknown(source.id) {
             return
         }
+        // While this very switch runs, its check runs as that switch: a native port may call it from a
+        // task it began on a dispatch queue, which inherits no `executing`. #162 (E2E 2012): every switch
+        // of a Claude tile onto Codex took its own hold for a foreign one (SWITCH_HELD), rolled back and
+        // restarted the tile. A late check of an ended switch meets the hold again.
         let ownSwitch = CockpitRuntimeSwitchTransactions.liveRequests[source.id] == transaction.intent.requestID
         let executing = ownSwitch ? source.id : CockpitRuntimeSwitchTransactions.executing
         try CockpitRuntimeSwitchTransactions.$executing.withValue(executing) {
@@ -99,6 +103,7 @@ extension CockpitRootView {
         if account.isAPI {
             try await accounts.requireAPIKey(account.id)
         } else {
+            // A fresh read through the shared login state names why the target is refused (TC#98).
             let status = await ClaudeAuth.status(
                 configurationDirectory: accounts.configurationDirectory(for: account.id),
                 environment: ClaudeSessionSupport.loginEnvironment(),

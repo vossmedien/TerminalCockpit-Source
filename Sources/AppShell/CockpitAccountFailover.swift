@@ -207,6 +207,10 @@ extension CockpitRootView {
         )
     }
 
+    /// A member that can take a source's sessions now: available, a model it can run, confirmed room
+    /// above its own reserve and, for an early switch, above the group's threshold. An API member has no
+    /// reading to prove that threshold: it takes work at the reserve or the hard limit, not early.
+    /// A member billed per use is never an automatic target (TC#117, `CockpitLimitSwitch.targetCanStart`).
     func groupMemberCanTakeOver(_ id: AccountID, in group: CockpitAccountFallbackGroup, early: Bool) -> Bool {
         !accountBillsPerUse(id) && targetQuotaIsAvailable(id) && targetAccountIsAvailable(id)
             && (!early || CockpitAccountFallbackGroups.hasRoom(
@@ -216,12 +220,16 @@ extension CockpitRootView {
     }
 
     func targetQuotaIsAvailable(_ accountID: AccountID) -> Bool {
+        // A refused subscription (payment past due) takes no work, whatever its window reads (TC#165).
         guard accountSubscriptionRefusal(accountID) == nil else { return false }
         let policy = CockpitAccountExhaustionFallbackPolicy.load(key: CockpitAccountExhaustionFallbackPolicy.globalKey)
         if policy?.targetAccountID == accountID, policy?.allowsExistingCredits == true,
            CockpitAccountWorkReserve.creditsAvailable(usageController.state(for: accountID)) {
             return true
         }
+        // An OpenCode account has no quota window the Cockpit could read: it takes the work in its
+        // group's order until its own last turn hit a limit, then the group passes on (ADR 0039,
+        // Nachtrag 2.11.2026). Its reserve still applies where the user set one.
         if OpenCodeSessionSupport.isOpenCodeAccount(accountID) {
             return CockpitAccountFallbackGroups.openCodeTargetHasRoom(
                 reservePercent: OpenCodeAccountsController.shared.account(accountID)?.workReservePercent,
@@ -239,6 +247,8 @@ extension CockpitRootView {
 
     func targetAccountIsAvailable(_ accountID: AccountID) -> Bool {
         if OpenCodeSessionSupport.isOpenCodeAccount(accountID) {
+            // Listed and signed in, from the cached login state: an unlisted account never takes
+            // work, and no login database is read on the main actor (ADR 0039, Nachtrag 3.11.2026).
             return OpenCodeWorkTargets.shared.isWorkTarget(accountID)
         }
         if ClaudeSessionSupport.isClaude(accountID) {

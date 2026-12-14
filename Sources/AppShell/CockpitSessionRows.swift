@@ -2,6 +2,20 @@ import CoreDomain
 import Foundation
 import Observation
 
+/// The per-session row models of the primary window (TC#79), one stable reference the regions hand
+/// their subtree. Not observable as a whole: a reader depends on the rows it read, never on the set.
+///
+/// Rows follow `CockpitSessionFactsStore`. Every computation there submits its facts here, so a key
+/// change found by a loop read reaches the rows as well; after a tracked change the store bumps its
+/// `revision`, and the rows read the facts themselves. Status floods commit together: the first
+/// change after a pause commits on the next main-actor turn, later ones within `floodWindow` of the
+/// last commit as one commit at its end (Orca applies agent status the same way). The facts keep
+/// their own window boundaries (`CockpitFactsClock`); the rows read again when the next one passes.
+///
+/// Inputs observation does not see change the store's key only: `CockpitSessionFactsInputs` wakes the
+/// following rows, and the root hands its view state with every `follow`.
+///
+/// Display only: acting gates (sleep, close, limit switch) read the exact store (ADR 0043 point 7).
 @MainActor
 final class CockpitSessionRows {
     typealias Facts = CockpitSessionPresentationFacts
@@ -14,6 +28,8 @@ final class CockpitSessionRows {
     }
 
     static let shared = CockpitSessionRows()
+    /// A status shows within 500 ms of its change (TC#79): one commit per window bounds the work of
+    /// a flood, and the first change after a pause does not wait at all.
     static let floodWindow: Duration = .milliseconds(250)
 
     let window: Duration
@@ -39,6 +55,7 @@ final class CockpitSessionRows {
         pending != nil || committed != nil
     }
 
+    /// Rows currently held; a session that left the facts gives its row up (TC#79 review).
     var modelCount: Int {
         models.count
     }
@@ -172,6 +189,8 @@ final class CockpitSessionRows {
 }
 
 extension [WorkspaceSession] {
+    /// The session with `id`, found by index: `first(where:)` iterates by value and copies every session it
+    /// passes (build 1909: ~45 main-thread samples of loop slots in such copies, TC#81 E5f).
     func session(_ id: SessionID) -> WorkspaceSession? {
         indices.first { self[$0].id == id }.map { self[$0] }
     }

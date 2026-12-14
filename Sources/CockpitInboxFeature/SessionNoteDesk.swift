@@ -20,7 +20,11 @@ public struct ExternalSessionNote: Codable, Equatable, Sendable {
     /// Explicit current project-lead information binding, never delegation or user authority.
     public let targetProjectID: String?
     public let targetLeadBindingID: String?
+    /// True only when the address was the lead binding alone: the helper resolved `targetThreadID` from
+    /// it, so delivery follows a thread change of the same bound lead (TC#231). An explicitly named
+    /// `target_thread_id` keeps the exact thread, with or without the lead pair.
     public let followsLeadThread: Bool?
+    /// Optional HMAC-SHA256 binding an orchestrator note to the user's control token (TC#206).
     public let controlProof: String?
 
     public init(
@@ -103,6 +107,8 @@ public struct ExternalSessionNote: Codable, Equatable, Sendable {
         return validated
     }
 
+    /// The agent's words quoted inside a `cockpit-relay` block, with its rule, TC#286 role notice and
+    /// optional verified TC#206 orchestrator header (`representsUser`). `marked: false` preserves earlier bindings.
     public func information(
         _ request: OrchestratorMessageRequest, fenceID: String? = nil, marked: Bool = true,
         representsUser: Bool = false, decisionLog: URL? = nil,
@@ -119,6 +125,7 @@ public struct ExternalSessionNote: Codable, Equatable, Sendable {
         header(request, marked: false, user: false, log: nil) + "\n" + quotedText
     }
 
+    /// No notice for a declared ID of TC#206: its role is the one the rules give that ID.
     private func roleNotice(_ request: OrchestratorMessageRequest) -> String? {
         let caller = request.caller
         if let agent = caller.externalAgentID, SessionNoteRoleClaim.orchestratorAgentIDs.contains(agent) {

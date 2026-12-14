@@ -3,6 +3,9 @@ import Foundation
 import OSLog
 import TerminalAPI
 
+/// Codex's program status (`OSC 7501` in the PTY output) as the tile's agent signal (TC#80 E4b,
+/// ADR 0060). The handler belongs to this runtime's own terminal, so a report reaches only its tile;
+/// Claude and OpenCode tiles keep their channels (hooks, screen) even if their output carried one.
 extension WorkspaceSessionRuntime {
     func bindProgramStatus(_ terminal: any TerminalSession, board: AgentSignalBoard = .shared) {
         signalBoard = board
@@ -36,6 +39,9 @@ extension WorkspaceSessionRuntime {
     }
 }
 
+/// The way back (TC#80 E4b): `defaults write de.exampleorg.TerminalCockpit cockpit.signals.codex-osc7501
+/// -bool false` ignores Codex's program status from its next report on, so Codex tiles are read from
+/// the screen again as before. On while the key is missing.
 enum CodexProgramStatusSignal {
     static let key = "cockpit.signals.codex-osc7501"
     /// One line per report (`log stream --level info --predicate 'category == "Performance"'`).

@@ -17,6 +17,7 @@ final class ClaudeActivityMonitor {
     private(set) var limited: Set<SessionID> = []
     /// Sessions the provider refuses for lack of credit: nothing goes on by itself (ADR 0055 point 21).
     private(set) var creditRefused: Set<SessionID> = []
+    /// Sessions whose subscription Claude Code refused (payment past due), with the message it refused (TC#165).
     private(set) var subscriptionRefusals: [SessionID: ClaudeTranscript.SubscriptionRefusal] = [:]
     /// `creditRefused` holds a real read, not just its start value.
     private(set) var hasRead = false
@@ -41,6 +42,8 @@ final class ClaudeActivityMonitor {
     /// The last few things Claude said per session, for the iPhone companion's feed.
     @ObservationIgnored var recentReplies: [SessionID: [ClaudeTranscript.Message]] = [:]
     @ObservationIgnored var replySources: [SessionID: ReplySource] = [:]
+    /// When the user last started a turn per session; a waiting answer from a card or the iPhone
+    /// is not typed once the question was answered in the tile (duplicate "nein …", 30.09.2026).
     @ObservationIgnored private(set) var latestUserTurn: [SessionID: Date] = [:] {
         didSet { CockpitSessionFactsInputs.changed(oldValue, latestUserTurn) }
     }
@@ -205,6 +208,7 @@ final class ClaudeActivityMonitor {
         }
     }
 
+    /// TC#165: each tile's refused subscription, and its account kept unusable until a turn there works.
     private func publishSubscriptionRefusals(_ reads: [(Target, ClaudeTranscript)]) {
         CockpitAccountUsability.observe(reads)
         let subscription = Dictionary(reads.compactMap { target, transcript in

@@ -2,6 +2,11 @@ import AutomationDomain
 import CryptoKit
 import Foundation
 
+/// A worker report that waits for something only a person changes gets one Inbox entry with its reason and
+/// what to do, instead of waiting silently behind a log line (TC#148, after the restart of build 2015:
+/// 91ebfc85 "Lead im Bereichsstopp", 040d4c98/b8b7d7f5 "addressed elsewhere than its captured parent",
+/// ed282de9 "acknowledgement failed"). Once per report and reason, across restarts (`key`); a reason that
+/// passes by itself (a tile loading, a lead waking) stays a log line.
 @MainActor
 enum CockpitInboxStuckReports {
     static let key = "cockpit.worker-report.stuck-notices"

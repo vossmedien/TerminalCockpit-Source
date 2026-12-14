@@ -31,6 +31,8 @@ public enum WorktreeAllowlist {
         }
     }
 
+    /// The nearest `.git` at or above `folder`, as Git finds it for a commit there: a session may sit in a
+    /// subfolder of its checkout (TC#383). Nil for a folder that does not exist.
     static func dotGit(above folder: URL) -> (url: URL, isDirectory: Bool)? {
         var current = folder.standardizedFileURL
         guard FileManager.default.fileExists(atPath: current.path) else { return nil }
@@ -91,6 +93,10 @@ public enum WorktreeAllowlist {
         return target
     }
 
+    /// TC#386: a worker may hand over a patch (a test patch) instead of the files. For the integration the patch
+    /// is one file, so its commit touched paths the allowlist never named and pre-commit refused them. An owned
+    /// `.patch`/`.diff` that exists in the worktree therefore also admits exactly the paths it touches; every
+    /// other path stays locked.
     static func withPatchPaths(_ owned: [String], in worktree: URL) -> [String] {
         var result = owned
         for entry in owned where entry.hasSuffix(".patch") || entry.hasSuffix(".diff") {
@@ -125,11 +131,16 @@ public enum WorktreeAllowlist {
         return paths
     }
 
+    /// Removes the allowlist only while it still names `delegationID` (TC#352): an ended delegation's file in
+    /// the main checkout kept refusing every later commit there. Another delegation's file stays. True when removed.
     @discardableResult
     public static func remove(delegationID: String, in worktree: URL) -> Bool {
         guard let gitDir = resolveGitDir(for: worktree) else { return false }
         let target = gitDir.appending(path: fileName)
         guard names(delegationID, at: target) else { return false }
+        // Another delegation may write its file between that read and the removal, and a parallel release
+        // may take it first (TC#383): move the file aside atomically, judge what was moved, and put a foreign
+        // one back unless a newer file already stands there.
         let aside = gitDir.appending(path: fileName + ".release-" + UUID().uuidString)
         guard rename(target.path, aside.path) == 0 else { return false }
         guard names(delegationID, at: aside) else {
@@ -149,6 +160,9 @@ public enum WorktreeAllowlist {
         return document.delegationID == delegationID
     }
 
+    /// A main checkout keeps its metadata in a `.git` folder every commit there reads; a linked worktree has
+    /// its own metadata directory, so its allowlist gates only that worktree. A subfolder belongs to the
+    /// checkout above it (TC#383).
     public static func isMainCheckout(_ worktree: URL) -> Bool {
         dotGit(above: worktree)?.isDirectory == true
     }

@@ -140,6 +140,7 @@ extension CockpitRootView {
                 doneToday: doneToday,
             ),
         )
+        // TC#421: the hourly report counts hung workers and tickets released from "In Arbeit".
         row.counts.hungWorkers = CockpitHungWorkers.current.values.count { $0 }
         row.counts.inWorkReleased = CockpitBoardIdleReleases.count(since: Date().addingTimeInterval(-3600))
         row.orchestrator = leitstandOrchestrator()

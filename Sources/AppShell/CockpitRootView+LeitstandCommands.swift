@@ -102,6 +102,9 @@ extension CockpitRootView {
         }
     }
 
+    /// The open question a command names. A dialog that keeps its id across pages (a Claude dialog's
+    /// tool use) is only the same target on the page the browser showed, as for the iPhone. An `eventID` (TC#179)
+    /// finds the question before its id does; one no open question's waiting entry carries finds none.
     func leitstandQuestion(
         _ id: String, session: String?, page: String?, event: String?, listed: [InboxDecisionEntry]? = nil,
     ) -> CockpitQuestion? {
@@ -118,6 +121,8 @@ extension CockpitRootView {
         return question
     }
 
+    /// TC#179: whether `event` is the entry the question row carries and waits in the list `decisions.json` was
+    /// last written with; an outdated or another decision names no question, never a guessed one.
     func leitstandNames(_ question: CockpitQuestion, event: String?, listed: [InboxDecisionEntry]? = nil) -> Bool {
         guard let event else { return true }
         let entries = listed ?? CockpitInboxHygieneClock.lastPublished ?? []
@@ -166,6 +171,8 @@ extension CockpitRootView {
         }
     }
 
+    /// An option of a terminal dialog, pressed like a click on the Mac's card — or delivered through the
+    /// bound project lead's input journal (`CockpitLeadAnswerJournal`) without terminal keystrokes (TC#331).
     private func leitstandChoose(
         _ question: CockpitQuestion, number: Int, page: String?, actionID: UUID,
     ) async -> LeitstandCommandResult {

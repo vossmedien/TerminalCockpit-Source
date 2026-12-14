@@ -1,6 +1,6 @@
 import Foundation
 
-/// Which CLI a remote session runs: Claude (stage 1) or OpenCode (delegation sample).
+/// Which CLI a remote session runs: Claude (stage 1) or OpenCode (delegation 3d7927fd).
 public enum RemoteRuntime: String, Codable, Equatable, Sendable {
     case claude
     case openCode
@@ -86,6 +86,7 @@ public struct RemotePlacementPolicy: Equatable, Sendable {
             guard state.opencodePath != nil else { return .local("opencode missing") }
         }
         guard state.accountSignedIn || !request.requiresLogin else { return .local(Self.notSignedIn) }
+        // The placement log names the tools; the worker goes to the next host or stays here (TC#256).
         guard state.missingTools.isEmpty else {
             return .local("tools missing: \(state.missingTools.joined(separator: ", "))")
         }

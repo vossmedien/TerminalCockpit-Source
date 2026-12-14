@@ -25,7 +25,7 @@ enum OrchestratorSessionMatch {
                 return one(byID)
             }
         }
-        // The Cockpit names twins "Projekt · Session · sample": the title picks the twins, the ID start one.
+        // The Cockpit names twins "Projekt · Session · 1A2B3C": the title picks the twins, the ID start one.
         if let suffix = text.range(of: #" · [0-9a-f]{6,}$"#, options: .regularExpression) {
             let title = String(text[..<suffix.lowerBound])
             let start = String(text[suffix].dropFirst(3))

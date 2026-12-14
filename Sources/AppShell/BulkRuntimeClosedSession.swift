@@ -98,6 +98,11 @@ enum BulkRuntimeHandoffScope {
         var goal = Goal.none
     }
 
+    /// A stopped tile without open work only takes the new binding (TC#152). Open work is a running
+    /// process, a goal (native or remembered), a task or package, a delegation, a waiting input, open
+    /// checklist steps or uncommitted changes; an unreadable goal or status counts as open. A model-only
+    /// change keeps its own inactive path; a lead whose conversation would not survive, and a sleeping
+    /// lead its watchdog must still wake, keep the live switch.
     static func takesBindingOnly(_ facts: Facts) -> Bool {
         guard !facts.running, !facts.changesPermissions, facts.kind == .account || facts.kind == .provider,
               !facts.boundLead || (facts.leadKeepsThread && !facts.sleeping),

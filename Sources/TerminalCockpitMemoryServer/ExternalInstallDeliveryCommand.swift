@@ -13,10 +13,10 @@ enum ExternalInstallDeliveryCommand {
     private static let expectedBundleID = "de.exampleorg.TerminalCockpit"
     private static let expectedTeamID = "XXXXXXXXXX"
     private static let expectedRemotes: Set<String> = [
-        "https://github.com/exampleorg/terminalcockpit.git",
-        "https://github.com/exampleorg/terminalcockpit",
-        "git@github.com:exampleorg/terminalcockpit.git",
-        "ssh://git@github.com/exampleorg/terminalcockpit.git",
+        "https://github.com/vossmedien/terminalcockpit.git",
+        "https://github.com/vossmedien/terminalcockpit",
+        "git@github.com:vossmedien/terminalcockpit.git",
+        "ssh://git@github.com/vossmedien/terminalcockpit.git",
     ]
 
     static let usage = "Aufruf: record-external-install --repo <TerminalCockpit-Checkout>"

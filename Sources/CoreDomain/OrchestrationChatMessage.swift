@@ -189,6 +189,8 @@ public struct OrchestrationChatMessage: Codable, Equatable, Identifiable, Sendab
         self.sessionStart = sessionStart
     }
 
+    /// Watchdog lines saved before 31.10.2026 count as events too: their history stays, they stop
+    /// reading as failed messages and leave the iPhone's conversation.
     public var isCockpitEvent: Bool {
         isEvent == true || isDeliveryWatchdogLine || isCockpitNoticeLine
     }

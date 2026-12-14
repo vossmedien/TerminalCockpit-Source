@@ -3,6 +3,9 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A worker's first brief proven never taken in, even after its one redelivery, goes once to a fresh session
+/// of the same tile: Claude stops, starts again with a new conversation, and the brief waits for its prompt
+/// (TC#153). Only a loss after that is a failed start (`CockpitReportFollowUp.failedStart`).
 @MainActor
 enum CockpitFreshSessionBriefs {
     /// Briefs whose fresh session is being started; another pass leaves them alone meanwhile.

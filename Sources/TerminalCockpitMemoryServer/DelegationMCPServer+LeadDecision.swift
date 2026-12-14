@@ -3,6 +3,9 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// `cockpit_lead_decision` (briefing #26): the bound project lead hands in its acceptance decision
+/// through the inbox desk; the app re-checks lead binding, revision and the merge-conflict gate.
+/// Only the lead tile itself may call it; an external agent never decides an acceptance.
 extension DelegationMCPServer {
     /// Tests set 0; the app works the desk every few seconds.
     nonisolated(unsafe) static var leadDecisionWait: TimeInterval = 12
@@ -16,7 +19,7 @@ extension DelegationMCPServer {
         let id = try requiredMessageText(arguments, "request_id")
         if arguments["source_revision"] == nil {
             // A decision without its revision is refused as such; before, it silently read a receipt and
-            // answered REQUEST_NOT_FOUND (sample at candidate 1873).
+            // answered REQUEST_NOT_FOUND (0d792e15 at candidate 1873).
             guard Self.decisionKeys.allSatisfy({ arguments[$0] == nil || arguments[$0] is NSNull }) else {
                 throw OrchestratorMessageError.invalid(
                     "source_revision fehlt; ohne sie liest der Aufruf nur die Quittung",
@@ -59,6 +62,7 @@ extension DelegationMCPServer {
         } catch InboxDecisionDeskError.invalid {
             throw OrchestratorMessageError.invalid(refusedField(arguments))
         }
+        // TC#258: a ticket verdict's `accepted` is the board's E2E proof itself; the app refuses it as well.
         guard !made.isTicketVerdict || made.outcome != .accepted || made.evidence.contains(where: namesVisibleCheck)
         else { throw OrchestratorMessageError.invalid(ticketVerdictNeedsVisibleCheck) }
         return made
@@ -87,6 +91,10 @@ extension DelegationMCPServer {
         )
     }
 
+    /// TC#202: `ticket` binds the decided delegation to that issue after the fact; only an issue number, since
+    /// the delegate's „kein Ticket“ escape has nothing to bind here. Which repository and whether the ticket may
+    /// bind, the app decides before it records the decision (`CockpitBoardLeadBindings.lateRefusal`). Without
+    /// `delegation_id` and `work_package` it is the lead's verdict on the ticket alone (TC#258).
     static func decisionTicket(_ value: Any?) throws -> Int? {
         guard let value, !(value is NSNull) else { return nil }
         guard let text = ticketText(value), case let .issue(number)? = boardTicket(text) else {
@@ -169,6 +177,7 @@ extension DelegationMCPServer {
         return result
     }
 
+    /// TC#258: a ticket verdict binds nothing; the slot lifts the ticket once its commit is merged and delivered.
     static func ticketHint(_ issue: Int, verdict: Bool) -> String {
         verdict
             ? "HINWEIS: Urteil zu Ticket #\(issue) erfasst; der Board-Slot hebt es binnen 60 s, sobald der Commit "
@@ -180,6 +189,10 @@ extension DelegationMCPServer {
         + "in „In Arbeit“; accepted braucht eine evidence-Zeile mit „E2E:“, „Sichtbeleg:“ oder „Sichtprüfung:“ "
         + "und bestandenem Ergebnis (nicht offen/ausstehend/fehlgeschlagen). Mit neuer request_id erneut entscheiden."
 
+    /// TC#185: the board moves a goal-less worker's ticket to "Abnahme" only on an `accepted` whose evidence names
+    /// a visible check (`CockpitBoardEvidenceSources.leadE2ECandidate`/`isVisibleCheck`, same prefixes here). Without
+    /// such a line on a board-bound delegation, or one the decision binds late (TC#202), the receipt warns; the
+    /// decision itself is never refused for it.
     func missingBoardEvidenceWarning(_ decision: InboxLeadDecision?) -> String? {
         guard let decision, decision.outcome == .accepted, decision.workPackageID == nil,
               let id = decision.delegationID,
@@ -192,6 +205,8 @@ extension DelegationMCPServer {
         BoardVisibleCheck.isExecuted(line)
     }
 
+    /// A board start's receipt (agent `board-start`), or a lead's order admitted with `ticket` (TC#169: the app's
+    /// book `board-lead-bindings.json` beside the inbox folder, read only for its delegation IDs).
     func boardBound(_ delegationID: String) -> Bool {
         if inbox.externalReceipt(id: delegationID)?.externalAgentID == DelegationInbox.boardStartAgentID {
             return true
@@ -217,6 +232,7 @@ enum LeadDecisionToolDefinitions {
             "type": "object", "additionalProperties": ["type": "string"],
             "description": "Keys commit/main/remote/installedDelivery/cleanup; only with accepted",
         ]
+        // The delegate's escape „kein Ticket“ has nothing to bind here (TC#202); alone it is the ticket's verdict.
         let ticket = DelegationMCPServer.ticketProperty.merging([
             "description": "Issue-Nr.: bindet nachträglich; ohne delegation_id Urteil zum Ticket (TC#258)",
         ]) { $1 }

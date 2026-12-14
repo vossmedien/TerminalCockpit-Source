@@ -39,6 +39,7 @@ enum DelegationReportTools {
         case replaced
         /// The app already bound the earlier version; the newer content is not a second report.
         case earlierVersionBound
+        /// TC#253: the lead asked for changes on the bound report; this is the report of that correction round.
         case correctionRound(Int)
     }
 
@@ -173,6 +174,7 @@ enum DelegationReportTools {
         let prefix = "report-\(id)-"
         let originals = names.filter { $0.hasPrefix(prefix) && $0.hasSuffix(".json") }
         let receipt = names.contains("delegation-\(id).json") ? inbox.externalReceipt(id: id) : nil
+        // A reopened worker's own report replaces the end report its stop wrote, once (TC#55).
         let replacesStop = receipt?.report?.isStopEndReport == true
             && !ExternalDelegationReceipt.isStopEndReport(canonical)
         // Once the app bound these bytes, they are final: no replacement and no second report, even
@@ -215,6 +217,7 @@ enum DelegationReportTools {
         return .recorded
     }
 
+    /// A report after the bound one: the same content, the open correction round's report (TC#253), else refused.
     private static func secondReport(
         _ report: DelegationReport, recorded: ExternalDelegationReceipt.Report,
         receipt: ExternalDelegationReceipt, in inbox: DelegationInbox,
@@ -274,6 +277,10 @@ enum DelegationReportTools {
 }
 
 extension DelegationReportTools {
+    /// TC#253: the round a lead's `changesRequested` opened on a session's reported delegation, until the app
+    /// takes the round's report over (`CockpitRootView.takeCorrectionReport` clears the decision). Not a Codex
+    /// worker's: its correction keeps its native handback; an external agent's, a board start's or a parentless
+    /// global worker's receipt has its own delivery. Each of those keeps the single report.
     static func openCorrectionRound(_ receipt: ExternalDelegationReceipt) -> Int? {
         guard receipt.externalAgentID.isEmpty, receipt.requesterSessionID != nil, !isCodexWorker(receipt),
               receipt.state == .reported, !receipt.isSuperseded,

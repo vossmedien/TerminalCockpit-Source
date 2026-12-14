@@ -38,6 +38,9 @@ enum CockpitBoardWaitingQuestions {
         }
     }
 
+    /// The same items as entries of `cockpit_inbox_decisions` (TC#179): the Mac lists what the web and the
+    /// iPhone list. Keyed by the mirrored question ID; nothing to answer there (the verdict and the board
+    /// have their own ways), no session (a worker must not take a ticket for its own question).
     static func decisionEntries(
         _ entries: [BoardOverviewEntry], excludingStopped stopped: Set<String> = [],
         firstSeen: (String) -> Date,
@@ -54,6 +57,7 @@ enum CockpitBoardWaitingQuestions {
         }
     }
 
+    /// Waiting board entries of active projects; projects stopped by the user stay on `/tickets` only (TC#320).
     static func waiting(
         _ entries: [BoardOverviewEntry],
         excludingStopped stopped: Set<String>,

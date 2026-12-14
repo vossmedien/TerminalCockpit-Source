@@ -1,6 +1,8 @@
 import CoreDomain
 import Foundation
 
+/// When each scope stop was taken. The origin alone left 423 locks without an age, 329 of them on closed
+/// tiles (17.11.2026, TC#117): nobody could tell an old leftover from a fresh stop.
 struct CockpitScopeStopTimes: Codable, Equatable, Sendable {
     var sessions: [SessionID: Date] = [:]
     var projects: [ProjectID: Date] = [:]
@@ -109,6 +111,8 @@ enum CockpitClosedTileStopSweep {
 }
 
 extension CockpitRootView {
+    /// Every ten minutes, and once early after start: closed tiles leave the stop latch (TC#117). Project stops,
+    /// open or running tiles and the user's own session stops stay.
     func releaseClosedTileStopLocks(now: Date = Date()) {
         guard isPrimaryWindow, didBootstrapWorkspace, !workspaceSessions.isEmpty,
               now.timeIntervalSince(CockpitClosedTileStopSweep.lastRun) >= CockpitClosedTileStopSweep.interval

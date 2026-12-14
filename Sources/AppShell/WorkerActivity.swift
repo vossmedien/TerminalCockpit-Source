@@ -229,6 +229,8 @@ enum WorkerActivity {
 }
 
 extension WorkerActivity.Entry {
+    /// Active exactly when the Sessions list's default filter shows its tile; a ready, limited or failed
+    /// worker is not. Counting those had the sidebar say "7 Worker" next to an empty list (TC#323).
     var isActiveWorker: Bool {
         kind == .worker && !status.hasEnded && sessionStatus.map {
             SessionActivitySelection.standard.selected.contains(SessionActivityFilter(status: $0))

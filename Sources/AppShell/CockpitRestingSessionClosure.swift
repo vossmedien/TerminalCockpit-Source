@@ -7,6 +7,13 @@ import PersistenceAPI
 import ProjectFeature
 import ReleaseChannelFeature
 
+/// Tiles without a worker contract that only rest (user decision 27.10.2026: many finished and orphaned
+/// tiles stayed open): a session whose work is done closes after the configured close delay, one that
+/// was opened but never got any input closes after `orphanAfter`. Workers keep their accepted contract
+/// (`CockpitFinishedWorkerClosure`; without a lead decision `CockpitUnansweredWorkers`), goal-less turns
+/// their own entry (`CockpitGoallessFinish`); leads, the orchestrator, focused tiles, questions, drafts
+/// and running work never close here. The rest is counted in memory from the first time this window
+/// saw it, so after a restart it starts anew.
 @MainActor
 enum CockpitRestingSessions {
     enum Kind: Equatable {

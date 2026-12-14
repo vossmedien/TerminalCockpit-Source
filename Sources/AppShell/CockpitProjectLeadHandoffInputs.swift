@@ -56,7 +56,7 @@ extension CockpitRootView {
     /// iPhone project-chat message are the same user intent. The live device permit cannot move with
     /// the lead, so the copy carries the device's durable grant (`CockpitForwardedDeviceGrants`): it is
     /// typed only while pair, level and STOP still allow it, and a recorded revocation refuses it
-    /// visibly. A restart alone revokes nothing, so the copy is not lost (sample).
+    /// visibly. A restart alone revokes nothing, so the copy is not lost (bbd176d8a).
     static func followsAnyLead(_ receipt: NativeInstructionReceipt) -> Bool {
         guard receipt.followsAccountTransfer, let lead = receipt.projectLead else { return false }
         if receipt.authorizationScope == ProjectLeadBinding.userInstructionScope {
@@ -74,6 +74,8 @@ extension CockpitRootView {
             guard case let .bound(current) = status else { return true }
             return projectLeadSession(current).map { !scopeStopped($0) } == true
         }()
+        // Campaign texts follow like any user message (#17 option 1, user decision 27.11.2026); the
+        // campaign adopts the copy at the new lead (`CockpitProjectLeadCampaignFollow`).
         return Self.projectLeadInputRoute(
             receipt, status: status,
             tileMovedOn: projectLeadSession(old) == nil

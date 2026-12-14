@@ -6,6 +6,9 @@ import PersistenceAPI
 
 /// Shared pieces of every worker start's account and launch binding.
 extension CockpitRootView {
+    /// A named account of the worker's own provider: Claude's list, OpenCode's listed accounts, else
+    /// the managed Codex/DeepSeek accounts. Never another provider's account. Codex review 18.10.2026:
+    /// the registry's OpenCode account went to the managed-account lookup and could not resolve.
     func workerAccountReference(_ reference: String, provider: WorkerProvider) throws -> AccountID {
         switch provider {
         case .claude:

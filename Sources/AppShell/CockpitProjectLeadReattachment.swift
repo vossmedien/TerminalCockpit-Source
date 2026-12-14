@@ -117,6 +117,10 @@ extension CockpitRootView {
         return availability == .gone
     }
 
+    /// A dormant lead may reattach only while nothing else drives its tile. A runtime switch is one
+    /// driver: it stopped the source and starts its target itself, so a second start here would
+    /// replace the switch's own process (`started` twice, 4.11.2026) and abort the switch with
+    /// "Die Eingabe wird nicht mehr gebraucht."
     static func permitsDormantProjectLeadReattachment(
         stopped: Bool, manuallyPaused: Bool, accountBlocked: Bool,
         alreadyRunning: Bool, restorationPending: Bool, switchInFlight: Bool,

@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// The tiles' agent signals (TC#80, ADR 0060): one port, fed by the provider adapters, read by the
+/// question loop's screen pass. Nothing here knows a provider; a channel replaces only its own
+/// entries. Not observable: only the loop reads it, so a report redraws nothing.
 @MainActor
 final class AgentSignalBoard: AgentSignalPort {
     static let shared = AgentSignalBoard()
@@ -22,6 +25,9 @@ final class AgentSignalBoard: AgentSignalPort {
         signals[tile] = signal
     }
 
+    /// A program status the tile's terminal read (`OSC 7501`, TC#80 E4b). `state=error` withdraws the
+    /// signal: the error (a usage limit) is only on screen, so the fallback reads it after the new
+    /// output. A status of another program or an unknown state says nothing.
     func receiveProgramStatus(_ payload: String, for tile: SessionID, at date: Date = Date()) {
         let fields = AgentSignal.programStatusFields(payload)
         guard fields["app"].map({ $0 == "codex" }) ?? true else { return }
@@ -45,6 +51,9 @@ final class AgentSignalBoard: AgentSignalPort {
     }
 }
 
+/// Screen reads of the periodic pass, for the minute's performance line (TC#80; the line itself
+/// belongs to E1). `periodic` counts reads under signal silence, `detail` reads of a blocked tile's
+/// dialog; on-demand reads (a card, an action) are not counted.
 @MainActor
 final class AgentScreenReadMeter {
     enum Kind {

@@ -11,6 +11,7 @@ struct SessionWaveBadge: View {
     var body: some View {
         let link = CockpitWorkerLinks.shared.links[sessionID]
         let mode = CockpitSessionAgentModes.shared.effectiveMode(for: sessionID, link: link)
+        // #353: a wave shows how many board tickets it carries, from the lead's ticket book.
         let tickets = link.map { CockpitBoardLeadBindings.shared.book.tickets(of: $0.delegationID).map(\.number) }
         let badges = Self.describeBadges(
             mode: mode, contract: link?.contract, tickets: tickets ?? [], providerTitle: providerTitle,

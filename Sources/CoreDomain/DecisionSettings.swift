@@ -30,6 +30,8 @@ public struct DecisionSettings: Codable, Equatable, Sendable {
     public var enabled: Bool
     /// Projects (by title) whose sessions may be sent to the decision model.
     public var projects: Set<String>
+    /// Every project, customer projects included, instead of the `projects` list (user decision
+    /// 26.10.2026), switched on in the settings; the list stays for switching back.
     public var allProjects: Bool
     /// Stops every call at once and falls back to today's behaviour, regardless of the other settings.
     public var emergencyStop: Bool

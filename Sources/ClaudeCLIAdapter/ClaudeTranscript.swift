@@ -28,6 +28,7 @@ public struct ClaudeTranscript: Equatable, Sendable {
     public var creditRefused = false
     /// When that refusal was written; nil for a record without a date. The account-level proof keeps it.
     public var creditRefusedAt: Date?
+    /// Claude Code may not use the account's subscription (payment past due) and did no work since (TC#165).
     public var subscriptionRefusal: SubscriptionRefusal?
     /// Claude reported a usage limit and did no work since.
     var usageLimitReported = false
@@ -231,6 +232,7 @@ public extension ClaudeTranscript {
         case "system" where record["subtype"] as? String == "turn_duration":
             nativeTurnEvents.append(.turnDuration(date: date))
             isWorking = false
+        // `/goal clear` is no user turn: the pause before it must not outlive the goal (F7E52D67, 19.11.2026).
         case "system" where record["content"] is String:
             let content = record["content"] as? String ?? ""
             goalPaused = content.hasPrefix("Goal paused")

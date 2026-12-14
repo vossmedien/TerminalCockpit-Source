@@ -105,11 +105,15 @@ public enum SessionNoteRules {
         return Admitted(sender: sender, target: target, text: text)
     }
 
+    /// A worker may always note the parent session recorded on its WorkerLink (TC#293).
     public static func isWorkerToParent(sender: SessionInsightEntry, target: SessionInsightEntry) -> Bool {
         guard let parent = sender.workerParentSessionID?.lowercased() else { return false }
         return target.id.lowercased() == parent
     }
 
+    /// Dependent projects need their leads to inform each other (MBC → PlaylistCurator had to be
+    /// relayed by hand, 17.10.2026): a project lead may note another project's lead. It stays
+    /// information only, never steering; the app logs every such note.
     public static func isLeadToLead(sender: SessionInsightEntry, target: SessionInsightEntry) -> Bool {
         sender.projectID != target.projectID && sender.projectLeadBindingID != nil
             && target.projectLeadBindingID != nil

@@ -2,6 +2,13 @@ import BoardFeature
 import CoreDomain
 import Foundation
 
+/// TC#358: the proofs `cockpit_board_set` reads before it moves a ticket a lead cannot otherwise reach.
+/// - „Abgenommen“: the existing acceptance proof only, a closed issue whose last journey verdict is
+///   „## Journey-Abnahme: bestanden“ (no new proof type).
+/// - „Umgesetzt“ → „Bereit“: a failed journey („Journey-Abnahme: durchgefallen“, „nicht bestanden“ or
+///   „fehlgeschlagen“, also as „Journey-Ergebnis: …“) after the latest move to „Umgesetzt“ the comments record.
+/// - „Bereit“: the housekeeping return's gate (`BoardBriefingReturn.gaps`), so whatever a lead sets there the
+///   next pass does not send back to „Briefing“: no status ping-pong.
 extension CockpitBoardStatusRequests {
     enum JourneyVerdict: Equatable { case passed, failed }
 

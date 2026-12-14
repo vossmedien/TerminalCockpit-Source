@@ -38,11 +38,11 @@ public struct RemoteHostProvisioner: Sendable {
         }
     }
 
-    /// `$1` the shim. Writes `~/bin/buildHost-run` and `~/bin/build-run` there, but never over a script
+    /// `$1` the shim. Writes `~/bin/inhouse-run` and `~/bin/build-run` there, but never over a script
     /// that is not this shim.
     static let buildShimScript = """
     mkdir -p "$HOME/bin"
-    for name in buildHost-run build-run; do
+    for name in inhouse-run build-run; do
       f="$HOME/bin/$name"
       if [ -e "$f" ] && ! grep -q 'Terminal Cockpit build shim' "$f" 2>/dev/null; then continue; fi
       printf '%s\\n' "$1" > "$f.next" && chmod 755 "$f.next" && mv -f "$f.next" "$f"

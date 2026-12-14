@@ -5,12 +5,12 @@ import RemoteSessionHostAdapter
 import TerminalAPI
 import TerminalSwiftTermAdapter
 
-/// OpenCode workers on lightHost or BuildHost (delegation sample). Every OpenCode launch, the app's own
+/// OpenCode workers on light-host or Inhouse (delegation 3d7927fd). Every OpenCode launch, the app's own
 /// lookups included, passes `OpenCodeSessionSupport.preparedConfiguration`, which asks here:
 /// - a tile recorded on a site gets that site's launch, and its lookups run there through a shim,
 ///   because session list, export, goal and service live in that Mac's OpenCode home;
-/// - a new worker of an enabled project tries lightHost first when its class is light (mechanical or
-///   Haiku), then BuildHost, else stays on this Mac; a `placement: local` worker stays here.
+/// - a new worker of an enabled project tries light-host first when its class is light (mechanical or
+///   Haiku), then Inhouse, else stays on this Mac; a `placement: local` worker stays here.
 /// The sign-in database never moves: a model that needs a sign-in runs only where the account has
 /// signed in itself; OpenCode's free models need none.
 extension CockpitRemoteWorkers {
@@ -133,11 +133,11 @@ extension CockpitRemoteWorkers {
         )
     }
 
-    nonisolated static func lightHostRefusalReason(
-        light: Bool, lightHost: Bool, requirements: RemoteTaskRequirements,
-        sites: [RemoteHostSite] = [.lightHost(), .buildHost()],
+    nonisolated static func light-hostRefusalReason(
+        light: Bool, light-host: Bool, requirements: RemoteTaskRequirements,
+        sites: [RemoteHostSite] = [.light-host(), .inhouse()],
     ) -> String? {
-        guard light, lightHost, let site = sites.first(where: { $0.name == RemoteHostSite.lightHost().name }) else {
+        guard light, light-host, let site = sites.first(where: { $0.name == RemoteHostSite.light-host().name }) else {
             return nil
         }
         return site.refusalReason(for: requirements)

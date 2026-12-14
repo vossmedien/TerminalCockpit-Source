@@ -2,6 +2,9 @@ import Foundation
 import OSLog
 import Synchronization
 
+/// One `perf-rates` line per minute in the Performance log category (TC#77): body evaluations per
+/// second for each region and the question loop's slot runs in the window. The cost is one timer
+/// wakeup a minute that reads the existing atomic counters; no sampling, nothing leaves the Mac.
 enum CockpitPerformanceLog {
     struct Reading: Equatable {
         var counts: [String: Int]
@@ -41,6 +44,7 @@ enum CockpitPerformanceLog {
             defer { last = now }
             return last
         }) else { return }
+        // The window's most expensive loop slots by summed wall time (TC#81), e.g. ` loop.slotMs=delegations:1234`.
         let text = line(previous: previous, current: now) + CockpitSlotTimings.windowField()
             + CockpitSessionArchive.windowField()
         logger.notice("\(text, privacy: .public)")

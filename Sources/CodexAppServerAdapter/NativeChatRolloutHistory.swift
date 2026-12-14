@@ -98,6 +98,8 @@ enum NativeChatRolloutHistory {
             }
             return (data, offset)
         }
+        // One record beyond the window is a tool payload, not a visible message (31.10.2026: it stopped a
+        // switch outright). The page ends empty in front of it, and the history goes on before it.
         return try (Data(), recordStart(handle, endingAt: end))
     }
 

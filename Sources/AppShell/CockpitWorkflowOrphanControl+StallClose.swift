@@ -2,6 +2,9 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// #75: a delegation that ended without a result, or whose worker rests stopped without one, stayed in
+/// `stalled_delegations` with nothing to close it (2011: eight `started` receipts of stopped workers since
+/// 17.11.). `cockpit_tasks close_stalled` closes each named one with the caller's reason.
 extension CockpitRootView {
     /// Checks every named delegation before anything closes: each must qualify (`stale`) and the caller
     /// must be its lead or requester (`unauthorized`).

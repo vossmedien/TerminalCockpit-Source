@@ -88,6 +88,8 @@ extension CockpitRootView {
         )
     }
 
+    /// The delivery's result instruction, read at the copy when it followed a lead change (#17 option 1);
+    /// nil while there is nothing to read. An unsent one is asked again while the section is parked.
     private func campaignResultRecord(
         _ campaign: ProjectLeadCampaign, delivery: ProjectLeadCampaign.Delivery, binding: ProjectLeadBinding,
     ) async -> NativeInstructionRecord? {

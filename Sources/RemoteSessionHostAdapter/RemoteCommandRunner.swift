@@ -85,6 +85,9 @@ public struct RemoteCommandRunner: Sendable {
     }
 }
 
+/// Ends a command that outlives its bound. Cancelling lets go of the process at once: a cancelled
+/// `asyncAfter` item kept it, and with it the open output pipe, until the whole bound had passed —
+/// one descriptor per command for 30 minutes, until the app had none left (TC#120).
 struct RemoteCommandWatchdog {
     private let timer: DispatchSourceTimer
 
@@ -105,6 +108,8 @@ struct RemoteCommandWatchdog {
 }
 
 extension Pipe {
+    /// False once the process has no descriptor left: `Pipe()` then comes back without handles, and
+    /// `write(contentsOf:)` on such a handle crashes inside Foundation instead of failing (TC#120).
     var hasHandles: Bool {
         value(forKey: "fileHandleForReading") != nil && value(forKey: "fileHandleForWriting") != nil
     }

@@ -2,6 +2,14 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#421: a `changesRequested` on the lead's own text worker was measured and answered `done`, and nothing
+/// reached the worker. 11.12.2026, 20:51 UTC: the lead returned f025aa43 (reported `fehler`) with "Korrektur im
+/// selben Thread"; the worker heard nothing, its CLI was stopped after the release grace at 21:01, and the lead
+/// waited until 22:10. After a successful report the correction now goes to the running worker tile through the
+/// instruction queue, and the worker's next `cockpit_report` is the correction round (TC#253). In every other
+/// case the receipt says what did not happen and the next step. It stays `done` with that text as its detail
+/// (a delivery is named there too): the board reads a decision from `done` receipts only
+/// (`CockpitBoardSlotHolders.verdict`, TC#41 briefing).
 @MainActor
 enum CockpitLeadOwnCorrection {
     enum Step: Equatable {
@@ -29,6 +37,10 @@ enum CockpitLeadOwnCorrection {
         return (worker, link)
     }
 
+    /// What the recorded decision does for the worker. `outcome`: the report the link carries, nil while none is
+    /// marked. A cancelled, failed or timed-out report ended the delegation, and its process ends after the
+    /// release grace whatever the lead decides (`CockpitReleasedWorkers.changeRequestHold`, 18.11.2026): that
+    /// worker is not woken, the lead continues with a follow-up order. Otherwise only a running tile takes it.
     nonisolated static func step(
         outcome: DelegationOutcome?, running: Bool, delegationID id: String, tile: String,
     ) -> Step {

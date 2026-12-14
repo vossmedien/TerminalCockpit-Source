@@ -6,6 +6,9 @@ import OrchestrationFeature
 import ProjectFeature
 import SessionFeature
 
+/// Project leads run on events (user decision 19.10.2026): a report, note, question or new order
+/// wakes the lead, it takes a short turn and goes back to sleep through the existing stage 3 path.
+/// Waiting itself — a `sleep`/`until` poll loop, running workers that will report anyway — is no duty.
 enum CockpitLeadSleepSettings {
     static let quietKey = "cockpit.sessions.lead-sleep-quiet-minutes"
     static let defaultQuietMinutes = 10

@@ -4,6 +4,13 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A goal session that waits for a named condition is parked, not left to the Stop hook and not handed to
+/// the user (TC#305): the adpilot worker 407D896F answered "Ich warte weiter auf die Freigabe des Leads" seven
+/// times in 26 s, the loop brake cleared its goal as a wait on the user, and the worker read the cleared goal
+/// as the user's decision. A named condition is an open `cockpit_wait_for` of the session (after the Stop hook
+/// drove it once more) or a worker's own words waiting on its lead (two rounds without tools). The parked goal
+/// is kept and set again once a note, a wake-up or another message reaches the session, its wait settles, or a
+/// park on the lead outlasts the longest `cockpit_wait_for`; no user card, no coordinator question.
 enum CockpitParkedGoals {
     /// `parkedOn` of a worker waiting on a note from its lead; otherwise the `cockpit_wait_for` ID.
     static let leadTarget = "lead"
@@ -107,6 +114,8 @@ extension CockpitRootView {
         return await Task.detached(priority: .utility) { inbox.openWaitConditions() }.value
     }
 
+    /// The brake takes the goal it decided to pause: stores the wait, ends the waiting turn, types `/goal clear`
+    /// and its notice (TC#305: the brake, not the user), then asks once; a parked goal only tells its lead.
     func takeLoopingGoal(_ wait: ClaudeGoalWait, session: WorkspaceSession, transcript: ClaudeTranscript) async {
         // No resume until its clear and notice are typed; no await lies between the park's check and here.
         let parks = wait.parkedOn != nil

@@ -5,6 +5,9 @@ public enum LeitstandVerdict: String, Sendable, Equatable {
 }
 
 public enum LeitstandCommandAction: Sendable, Equatable {
+    /// `page`: the dialog page the words were written for. `eventID` (TC#179): the decision the answer is for,
+    /// as `cockpit_inbox_decisions` lists it; when sent it goes before `questionID`, and one that does not name
+    /// that question's waiting entry is refused.
     case questionAnswer(questionID: String, sessionID: String?, text: String, page: String?, eventID: String? = nil)
     case questionChoose(questionID: String, sessionID: String?, number: Int, page: String?, eventID: String? = nil)
     case questionApprove(questionID: String, sessionID: String?, eventID: String? = nil)

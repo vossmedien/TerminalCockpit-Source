@@ -76,6 +76,9 @@ extension CockpitRootView {
         }
     }
 
+    /// A brief the socket took is done. One that left no trace in the fresh session within the
+    /// wait (no transcript either) did not start its turn and is typed with the header instead,
+    /// never silently (TC#268 P5): the chat says once why (`typeFirstMessageAsFallback`).
     private func deliverFirstMessage(_ text: String, to session: WorkspaceSession) {
         let id = session.id
         CockpitQuestionLoop.runDetached(Self.claudeTypingSlot(id)) {
@@ -135,6 +138,10 @@ extension CockpitRootView {
     }
 }
 
+/// Whether a Claude tile's screen shows the trust question, read again only after new output (TC#81
+/// E5d). The pass read every running Claude tile's viewport each tick (1909: 64 of the Claude slot's
+/// 223 main-thread samples), though the screen cannot change without output. A read holds for the same
+/// terminal, process and output sequence; a restart (new PID or terminal) or any output reads again.
 @MainActor
 enum CockpitClaudeTrustScreens {
     private struct Read {

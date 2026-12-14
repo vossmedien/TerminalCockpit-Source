@@ -50,6 +50,7 @@ final class LeitstandSyncService {
             UserDefaults.cockpit.set($0, forKey: LeitstandSyncService.completionsSentUntilKey)
         }
 
+        /// Rows of the `deploys` area (TC#420): the read-only SSH probe of the VPS rollout log.
         var deployRows: @MainActor (Date) async -> [any LeitstandRow] = { _ in [] }
         var calendar: Calendar = .current
     }

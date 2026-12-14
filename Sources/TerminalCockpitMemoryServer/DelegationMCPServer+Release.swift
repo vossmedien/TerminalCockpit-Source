@@ -80,6 +80,8 @@ extension DelegationMCPServer {
         return try releaseReply(store, actor: actor, note: queued + releaseGateStart(store: store, entryID: stored.id))
     }
 
+    /// With `gateCommand` the enqueue starts the Cockpit's own gate run at the queued commit and answers
+    /// at once (TC#241). Its receipt comes only from that run, never from the caller's arguments.
     private func releaseGateStart(store: ReleaseChannelStore, entryID: String) -> String {
         guard (try? ReleaseChannelConfiguration.load(projectRoot: store.projectRoot))?.requiresGate == true else {
             return ""

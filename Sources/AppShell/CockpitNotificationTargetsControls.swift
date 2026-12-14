@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// The toolbar bell (TC#127, concept in `docs/concepts/tc127-notification-switch`): one click switches
+/// the Mac's notifications on or off; its menu holds both targets and the way into the inbox.
 struct NotificationTargetsToolbarButton: View {
     let openInbox: () -> Void
     let inboxEnabled: Bool

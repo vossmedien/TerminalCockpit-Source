@@ -32,6 +32,9 @@ public final class OrchestrationChatQueue {
     @ObservationIgnored var chatBusy = ChatBusyWait()
 
     static let chatBusyRetries = 6
+    /// The user's own message outlasts a restart or a reconnect, on every provider: five minutes, as
+    /// long as a command stays valid on its way from the iPhone. It ended `failed` 25 s after an app
+    /// start although the coordinator was connecting (31.10.2026, 17:09).
     static let userChatBusyRetries = 30
     /// Once one message waited all that out, the next ones of the same outage only look in: each
     /// holds the queue, the evaluation and a coordinator change behind it.
@@ -199,6 +202,10 @@ public final class OrchestrationChatQueue {
         chatBusy.outageNotedAt = nil
     }
 
+    /// A Claude or OpenCode coordinator answers "unavailable" while a cancelled run ends or its start
+    /// is still open. For a chat that was final: an agent's accepted message ended `failed` with
+    /// "nicht verbunden" although the next run worked (31.10.2026). The evaluation path retries on its
+    /// next pass; a chat has none, so it waits here. The turn's own checks run again on every try.
     func retryingBusyCoordinator<Value>(
         forUser: Bool,
         usesClaudeCoordinator: Bool,

@@ -34,6 +34,16 @@ struct MissingWorktree: Equatable {
     var reason = ""
 }
 
+/// A reported worker whose worktree was removed while its tile stayed open (projectx 2C1E15 and 93CFEC,
+/// 24.10.2026: "Fehler" with "kein Git-Stand"). Nothing failed: the work was handed back and its folder
+/// integrated or cleaned up. The tile counts as finished and closes through the existing tile lifecycle;
+/// history and goal stay, as for a worktree found missing at restore (`workingDirectoryRemoved`).
+///
+/// A worker that integrates and removes its worktree and branch itself stays alive in the deleted folder
+/// (build 1768: every such tile "fertig" for hours), so a running CLI cannot hold the tile: once it
+/// rests, the close delay ends it like any finished worker. Git decides only what could still be lost:
+/// a branch of its own that never reached the default branch. A missing branch in a readable repository
+/// is the cleanup itself, an unreadable repository proves nothing.
 @MainActor
 enum CockpitRemovedWorktrees {
     enum Result: Equatable {
@@ -49,6 +59,9 @@ enum CockpitRemovedWorktrees {
 
     /// Of those, the tiles that never reported and whose work Git does not prove integrated.
     static var missing: [SessionID: MissingWorktree] = [:]
+    /// Of those, the ones that reported: their work is done, so a CLI still running there is no failure.
+    /// Without this the six PS5ModBridge/Mind-Body-Compass tiles stood on "Fehler" (25.10.2026), never
+    /// counted as quiet for idle deactivation and so never stopped and closed.
     static var reported: Set<SessionID> = [] {
         didSet { CockpitSessionFactsInputs.changed(oldValue, reported) } // a session facts input
     }
@@ -60,6 +73,9 @@ enum CockpitRemovedWorktrees {
             == URL(fileURLWithPath: session.path).standardizedFileURL
     }
 
+    /// An external agent's worker has no link (PS5ModBridge and Mind-Body-Compass, 25.10.2026: six reported
+    /// tiles stayed open on removed worktrees). Its worktree is named after the delegation,
+    /// `<repo>-<provider>-<id>` or with a collision suffix `-<n>` (`GitWorktrees.plan`).
     static func delegationID(ofWorktree path: String) -> String? {
         var parts = URL(fileURLWithPath: path).lastPathComponent.split(separator: "-").map(String.init)
         if parts.count > 1, let last = parts.last, !last.isEmpty, last.count < 4, last.allSatisfy(\.isNumber) {

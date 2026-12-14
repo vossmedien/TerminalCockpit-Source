@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import DesignSystem
 import SwiftUI
 
+/// The general history (Signal README, Entscheidung 1–3; artboard `Verlauf`): key figures, filter by kind,
+/// project, period and text, the rows by day and the selected row's chain. Jev's automatic decisions are a
+/// kind of their own with their own chip, shown by default (user decision 21.11.2026). A reading view: no
+/// coral, "Zusammenfassen" is a capsule in the summary card.
 struct CockpitHistoryTimeline: View {
     /// Read here, not in the root: a refresh re-evaluates only this view.
     let store: CockpitHistoryTimelineStore

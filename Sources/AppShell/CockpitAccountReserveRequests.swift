@@ -170,6 +170,8 @@ extension CockpitRootView {
         )
     }
 
+    /// Every model week Claude reported that still applies, by name as Claude prints it; nil when
+    /// none does. Beside `remainingPercent`, never folded into it (lead decision TC#54).
     nonisolated static func claudeModelWindows(
         _ usage: ClaudeUsageSnapshot?, now: Date,
     ) -> [AccountModelWindowEntry]? {

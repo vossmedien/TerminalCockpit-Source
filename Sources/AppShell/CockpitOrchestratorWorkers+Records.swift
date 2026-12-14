@@ -8,6 +8,8 @@ struct WorkerHandoffBinding: Codable, Equatable {
     var goalConfigured: Bool?
 }
 
+/// A worker the orchestrator started itself, without a session to report back to. Its report goes
+/// into the orchestrator's chat; without this record it was dropped as a repeat (470841e6, 29.09.).
 struct OrchestratorWorker: Codable, Equatable {
     let provider: String
     let worktree: String
@@ -27,6 +29,7 @@ struct OrchestratorWorker: Codable, Equatable {
     var retainsPendingReportHistory: Bool?
     /// The applied task class of an unlinked worker; it keeps its compaction window after a restart.
     var taskClass: DelegationTaskClass?
+    /// The delegator's placement wish; kept across runtime switches and app restarts (TC#205).
     var placement: DelegationPlacement?
 
     init(provider: String, worktree: String, branch: String?, tile: SessionID? = nil, startedAt: Date = Date()) {

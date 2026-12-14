@@ -3,8 +3,13 @@ import DesignSystem
 import InboxFeature
 import SwiftUI
 
+/// One question as a compact card: who asks and the ask, the answer controls, and the session and
+/// snooze as small icons in the header instead of a row of their own (13.10.2026: two cards filled
+/// half the window).
 struct CockpitQuestionCard: View {
     let question: CockpitQuestion
+    /// Preserve an answer whose delivery is not confirmed; it may already be in the terminal. One a lead's
+    /// journal took is delivered and stays away (`shownUnsent`, TC#329).
     var unsent: String?
     let answer: (String) -> Void
     let open: () -> Void
@@ -89,6 +94,7 @@ struct CockpitQuestionCard: View {
         Self.unsentShown(unsent, for: question)
     }
 
+    /// The unsent words the card offers again: none the lead's journal already took (TC#329).
     static func unsentShown(_ unsent: String?, for question: CockpitQuestion) -> String? {
         guard let unsent, !CockpitLeadAnswerJournal.took(unsent, for: question) else { return nil }
         return unsent
@@ -115,6 +121,7 @@ struct CockpitQuestionCard: View {
             }
             Spacer(minLength: CockpitSpacing.xSmall)
             if let shortID = CockpitQuestionShortIDs.shared.label(for: question.id) {
+                // Data, not costume: tabular digits, the card's secondary ink (TC#226); copied, not selected (TC#397).
                 InboxShortIDText(shortID: shortID)
             }
             if let impact = InboxImpact

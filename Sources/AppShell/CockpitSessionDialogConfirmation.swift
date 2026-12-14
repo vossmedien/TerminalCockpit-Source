@@ -18,10 +18,14 @@ enum DialogAnswerConfirmation {
     static var timeout: Duration = .seconds(20)
     /// Tests take the typed reply of a text-listed option here; nil types it into the session.
     static var textDelivery: (@MainActor (CockpitQuestion, String) async -> Bool)?
+    /// Tests take a lead's note (intent, text) here; nil enqueues it in the lead's input journal (TC#147).
     static var leadDelivery: (@MainActor (String, String) async -> Bool)?
     static let idRequiredCode = "DIALOG_ID_REQUIRED"
+    /// Questions whose answer may have left unconfirmed (`answerLockKeys`): never answered again, on any way (TC#220).
     static var sentTexts = Set<String>()
+    /// When each of those keys was set; a lock lapses after `retryAfter` (TC#343). A key without a time never does.
     static var lockedAt: [String: Date] = [:]
+    /// The questions a request without dialog id found open when it was put off (TC#220), by request id.
     static var deferredQuestions: [String: Set<String>] = [:]
     /// A key the CLI did not confirm may still be read late; the same dialog is not pressed again before.
     static var retryAfter: TimeInterval = 60
@@ -46,6 +50,10 @@ extension CockpitRootView {
         return !question.choices.isEmpty
     }
 
+    /// A Claude dialog its transcript holds open and the tile shows, though the question list has no single
+    /// entry for it (TC#63, 4A93B1: the receipt listed "1 Jetzt signieren / 2 Nicht signieren" and still said
+    /// "keine eindeutige offene Auswahlfrage"). Only one declared single-choice page whose labels the screen
+    /// shows at their numbers counts; the answer is then confirmed by the transcript alone.
     func visibleClaudeDialog(_ session: WorkspaceSession) -> CockpitQuestion? {
         guard session.isClaudeSession, let attention = ClaudeActivityMonitor.shared.attention[session.id],
               attention.dialog != nil, let occurrence = attention.dialogOccurrenceID,
@@ -75,6 +83,8 @@ extension CockpitRootView {
         }
     }
 
+    /// Polls until the CLI took the answer or the confirmation time is up; a remote tile's transcript is
+    /// pulled here meanwhile (`TranscriptPulls`, TC#256).
     func confirmDialogAnswer(_ question: CockpitQuestion, token: String?) async -> Bool {
         let wait = TranscriptPulls(question.sessionID)
         while ContinuousClock.now < wait.deadline {
@@ -113,6 +123,11 @@ extension CockpitRootView {
     }
 }
 
+/// A decision a session asked in its own words ("❓ Entscheidung … 1) … 4)") with no selection on screen: the
+/// inbox offers its options (`answerOptions`), so `cockpit_session_answer` takes them too, numbered as listed, and
+/// types the chosen one as the session's reply the way the inbox does (TC#147 follow-up). The dialog id a receipt
+/// named binds the instance and the options shown; without it only the one dialog open, asked before the request,
+/// takes it (TC#207), so a request never lands in a later question as typed words.
 extension CockpitRootView {
     /// The session's one waiting question, if it is such a decision and the tile shows no selection.
     func openTextChoiceQuestion(_ sessionID: SessionID) -> CockpitQuestion? {
@@ -151,6 +166,7 @@ extension CockpitRootView {
     ) async -> DialogAnswerOutcome {
         let token = textChoiceToken(question)
         let summary = SessionGoalInputHold.describe(textChoiceSummary(question.sessionID))
+        // Without an id only the one open dialog asked before the request, no user turn since (TC#207, TC#147).
         if let token, Self.needsExplicitDialogID(
             question,
             request: request,
@@ -195,6 +211,8 @@ extension CockpitRootView {
     private func deliverTextChoice(
         _ question: CockpitQuestion, text: String, request: SessionDialogAnswerRequest,
     ) async -> (Bool, Bool) {
+        // A lead's prose question takes no keys: the option goes through its journal, never typed into its
+        // tile (TC#147 review); nothing typed may have left.
         if leadBindingTakingNote(question) != nil {
             guard CockpitQuestionInFlight.ids.insert(question.id).inserted else { return (false, false) }
             defer { CockpitQuestionInFlight.ids.remove(question.id) }
@@ -246,6 +264,9 @@ extension CockpitRootView {
     }
 }
 
+/// A dialog of several open questions (52ee4ddf) takes one option per open question, in order, as the card's whole
+/// answer (`wholeDialogAnswers`); a list leaving one open chooses nothing (TC#207), nor do approvals and prose. Without
+/// the dialog id only a dialog asked before the request takes it; a walk that may have pressed steps never repeats.
 extension CockpitRootView {
     static let optionListRefusal = "Eine Optionsliste beantwortet nur einen Dialog mit mehreren offenen Fragen, "
         + "je offene Frage genau eine ihrer Optionen; nichts gewählt."

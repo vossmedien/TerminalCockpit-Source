@@ -49,6 +49,7 @@ extension CockpitRootView {
         }
         questionCenter.beginDelivery(question)
         defer { questionCenter.endDelivery(question, unsentText: nil); refreshQuestionsSoon() }
+        // While Claude's hook waits on this dialog, its answer or nothing: no key goes out (TC#267).
         if let request = ClaudePermissionApprovals.shared.waitingRequest(for: question) {
             return submitHookAnswer(question, answers: answers, request: request) ?? false
         }
@@ -65,6 +66,9 @@ extension CockpitRootView {
         return true
     }
 
+    /// TC#267: an answer to Claude's AskUserQuestion while its PermissionRequest hook waits goes as ONE hook
+    /// answer (`allow` + `updatedInput.answers`), never as keys into the menu. Nil when no hook waits on this
+    /// dialog, so the screen's ways stay. A pick for one of several questions waits for the others' picks.
     func answerDialogThroughHook(_ question: CockpitQuestion, text: String, actionID: UUID) -> Bool? {
         guard question.route == .openOnly, !isAPIQuestion(question), let dialog = question.dialog,
               let request = ClaudePermissionApprovals.shared.waitingRequest(for: question) else { return nil }
@@ -78,6 +82,7 @@ extension CockpitRootView {
             return false
         }
         guard case let .complete(answers) = collected else {
+            // Kept, not delivered: an inbox attempt reads it as kept (TC#288); the question stays open.
             if case let .partial(open) = collected {
                 CockpitInboxAnswerQueue.keptPick?.open = open
             }
@@ -148,6 +153,8 @@ extension CockpitRootView {
         return outcome == .submitted
     }
 
+    /// An answer reached the session. One page of a dialog with more to come keeps its question: its
+    /// next page or review with the submit must still show (13.10.2026); the dialog's closing ends it.
     func settleAnswered(_ question: CockpitQuestion) {
         if question.dialogContinues {
             questionCenter.noteInput(to: question.sessionID)

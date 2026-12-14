@@ -184,6 +184,12 @@ extension CockpitRootView {
         return (turnless, unread)
     }
 
+    /// Ends the reserved scope's retained session backend first (a no-op when absent), so no
+    /// in-flight thread/start can still create a thread after this read. A Claude lead has no such
+    /// backend: its CLI writes a conversation file into the account's project folder once it starts,
+    /// so a folder without one from the window, with no tile, runtime or hosted process, proves nothing started.
+    /// SUDE Shop (26.10.2026) stayed "Lead-Start offen" for good after a Claude start without a tile.
+    /// Any other provider stays unresolved (fail closed).
     private func unknownLeadLaunchThreads(_ receipt: NativeInstructionReceipt) async throws -> [String]? {
         if receipt.target.engineIdentifier == "claude", let plan = receipt.launchPlan,
            let window = CockpitProjectLeadLaunchResolution.window(receipt) {

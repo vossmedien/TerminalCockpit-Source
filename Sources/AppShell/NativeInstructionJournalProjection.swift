@@ -58,6 +58,8 @@ extension NativeInstructionJournal {
         return Dictionary(all.map { ($0.receipt.intentID, $0) }, uniquingKeysWith: { $1 })
     }
 
+    /// The one retention rule for worker reports: only an open report pins its launch, and the report
+    /// itself ranks like any other receipt. `keyed` applies it and `wouldPrune` predicts it (TC#173).
     static func pinnedLaunch(of receipt: NativeInstructionReceipt) -> String? {
         guard receipt.authorizationScope == "worker-report",
               [.waiting, .sending, .submitted, .unknown].contains(receipt.phase) else { return nil }
@@ -80,6 +82,8 @@ extension NativeInstructionJournal {
 
     private static func wouldPrune(_ record: NativeInstructionRecord, kept: Bool, index: PruneIndex) -> Bool {
         let receipt = record.receipt
+        // A settled worker report is not exempt: `keyed` neither keeps it nor pins its launch, so the
+        // exemption rebuilt the projection on every lookup only to drop the report again (TC#173).
         guard !kept, !receipt.isUnresolved else { return false }
         // workerReportHandoff only accepts this namespace; other receipts cannot be pinned launches.
         if receipt.intentID.hasPrefix("worker-handoff:"), index.reportLaunches.contains(receipt.intentID) {
@@ -92,6 +96,8 @@ extension NativeInstructionJournal {
     /// lookup of an older receipt walked all records and decoded each report's authorization
     /// (1711 Time Profiler: ~900 samples, lookups by lead handbacks and ended workers).
     struct PruneIndex {
+        /// One kept settled receipt in `pruneProjection`'s retention order: newest `queuedAt` first,
+        /// ties by the larger receiptID (TC#178).
         struct SettledKey: Comparable {
             let queuedAt: Date
             let receiptID: String

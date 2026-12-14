@@ -1,12 +1,19 @@
 import Foundation
 import ProjectFeature
 
+/// TC#212: integrated commits that no delivery contains. „Installed“ is the `builtHead` of the channel's last
+/// delivered candidate (else its `deliveredRevision`); counted are the commits on that candidate's base ref which
+/// the head does not reach. The channel keeps only its latest candidate, so the app remembers the last delivery
+/// it saw and passes it once a newer candidate is open or rejected. Without any delivery, or when Git cannot
+/// resolve either side, the answer is nil: the view then shows no backlog instead of an estimate.
 public enum ReleaseUndeliveredCommits {
     /// One delivered candidate: its label, the revision it built and the base ref it started from.
     public struct Delivery: Codable, Equatable, Sendable {
         public var label: String
         public var head: String
         public var baseRef: String
+        /// TC#424: an explicit installation may differ from the build. Old cached build heads
+        /// do not prove installation and stay useful only for the TC#212 backlog.
         public var installedRevision: String?
 
         public init(label: String, head: String, baseRef: String) {

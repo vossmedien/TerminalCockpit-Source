@@ -173,6 +173,10 @@ extension CockpitRootView {
         }
     }
 
+    /// No lead yet, or its earlier start was released (SUDE Shop, 26.10.2026: messages to a lead whose
+    /// start never produced a tile waited in silence): a dormant assignment starts with the first
+    /// waiting message as its request. The message stays until that lead is bound, so a start that
+    /// ends unknown and is released later starts again with it; at most one attempt a minute.
     private func startProjectLead(
         with message: CockpitProjectLeadPendingMessages.Message, store: CockpitProjectLeadPendingMessages,
     ) async {

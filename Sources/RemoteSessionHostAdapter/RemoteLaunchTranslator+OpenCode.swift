@@ -1,7 +1,7 @@
 import Foundation
 import TerminalAPI
 
-/// An OpenCode launch for the other Mac (delegation sample). OpenCode keeps everything in its
+/// An OpenCode launch for the other Mac (delegation 3d7927fd). OpenCode keeps everything in its
 /// account home and tile folders, which have the same paths there; so the home, `XDG_*` and
 /// `OPENCODE_*` values of the local launch go along, still without any name that marks a secret.
 /// The Cockpit's MCP server in the inline configuration runs here behind a relay, as for Claude.

@@ -48,6 +48,11 @@ final class ClaudePermissionApprovals {
         }
     }
 
+    /// The open requests the inbox lists. An AskUserQuestion fires the hook too: no permission (#76); the question
+    /// the desk reads stands for it. One older than its session's last answer from the Cockpit is answered: Claude
+    /// closed that dialog and ended the hook, whose request file stays for minutes. Listed, it stood anew as a
+    /// waiting `tile-dialog` entry that no answer reached (TC#179). Until its file date is read, such a question
+    /// waits for the next pass rather than standing as a ghost entry.
     func open(_ questions: CockpitQuestionCenter) -> [SessionID: ClaudePermissionRequest] {
         let asking = Set(questions.desk.map(\.sessionID))
         return pending.filter { id, request in
@@ -67,6 +72,9 @@ final class ClaudePermissionApprovals {
         return request
     }
 
+    /// Writes the decision and its journal line. The answer itself is only in the hook response,
+    /// never in the journal, a log or argv. A question's answer goes only to its call still open in the
+    /// transcript (`toolUseID` where the card knows it): one answered meanwhile in the tile takes none (TC#267).
     @discardableResult
     func respond(
         _ request: ClaudePermissionRequest, for session: SessionID, decision: ClaudePermissionRequest.Decision,
@@ -136,6 +144,8 @@ final class ClaudePermissionApprovals {
     }
 }
 
+/// The dialogs a PermissionRequest hook waits on, by session, as their questions; `CockpitQuestion.answerOptions`
+/// reads it off the main actor (TC#267).
 enum ClaudeQuestionHooks {
     private static let waiting = Mutex<[SessionID: [String]]>([:])
 

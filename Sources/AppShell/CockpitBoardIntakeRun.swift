@@ -3,6 +3,16 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// #32: issues in „Eingang“ start a short intake/briefing pass without a click (plan §5.2, §9.3). No start
+/// logic of its own: one batch is one delegation through the inbox `cockpit_delegate` uses, so automatic
+/// approval, global STOP, project stop, launch hold, account choice and Jev routing (class `routine`) stay
+/// with the existing delegation path, as for `CockpitBoardStart`. Each issue goes into one pass; it is
+/// offered again only after `retryAfter` while it still waits in „Eingang“. Repositories outside the
+/// allowlist (ASF/Sixt, `Websites-Shops/*`) never go into a pass. A pass holds one repository's issues and
+/// runs in that project's folder, so its report and `LEAD` lines reach that project's lead
+/// (board-intake-71eda5fc4c38668d reached the Cockpit's lead with BetterIPTV#390). It stays on this Mac and
+/// writes no board status: it reports one exit per issue and the Cockpit writes the status with its own
+/// adapter (`exits`, BetterIPTV#390: `gh` on Inhouse/light-host lacks the project scope or is invalid).
 enum CockpitBoardIntakeRun {
     /// The declared identity of the receipt; it grants nothing (`ExternalDelegationReceipt`).
     static let agentID = "board-intake"
@@ -20,17 +30,22 @@ enum CockpitBoardIntakeRun {
 
     /// What the passes have taken so far; one small file beside `board.json`.
     struct Ledger: Codable, Equatable {
+        /// A submitted pass until its `LEAD` lines are handled (TC#175, `CockpitBoardIntakeLeadEvents`).
         struct Pass: Codable, Equatable {
             var issues: [BoardIssueReference]
             var submittedAt: Date
+            /// `owner/repo#12` whose lead was woken, or whose issue left „Briefing“ before.
             var settled: [String] = []
+            /// `owner/repo#12` whose reported exit status the Cockpit wrote (or found already set); nil before.
             var applied: [String]?
             /// Failed status writes: their backoff and those given up (`CockpitBoardIntakeLeadEvents`); nil before.
             var failedWrites: WriteFailures?
         }
 
         var lastRunAt: Date?
+        /// `owner/repo#12` → when its pass was submitted.
         var dispatched: [String: Date] = [:]
+        /// Pass (delegation) ID → its issues; missing in ledgers written before TC#175.
         var passes: [String: Pass] = [:]
 
         init() {}
@@ -93,6 +108,8 @@ enum CockpitBoardIntakeRun {
         return "board-intake-\(String(hash, radix: 16))"
     }
 
+    /// Only references: the issue text stays on GitHub (privacy), the pass reads it there. Four exits
+    /// (plan §5.2): „Bereit“, a user question, „Briefing“ with a `LEAD` line for the lead (TC#175), a duplicate.
     static func task(for batch: [BoardItem]) -> String {
         let links = batch.map { "- https://github.com/\($0.reference.repository)/issues/\($0.reference.number)" }
         return """
@@ -173,7 +190,9 @@ enum CockpitBoardIntakeRun {
     }
 }
 
+/// Board intake fault (1), BetterIPTV#390: the pass reports an exit per issue, the Cockpit writes its status.
 extension CockpitBoardIntakeRun {
+    /// The pass's per-issue exit line, `AUSGANG owner/repo#12: bereit`; a `LEAD` line counts as `briefing`.
     static let exitLineMark = "AUSGANG"
     @MainActor private static var failedWrites: Set<String> = []
 
@@ -256,6 +275,10 @@ extension CockpitRootView {
         } == true && !isProjectLeadTile(id)
     }
 
+    /// One intake pass per board slot when something waits, then the lead events of reported passes (TC#175);
+    /// nothing under global STOP or the launch hold,
+    /// without automatic approval (the delegation path would only decline it) or on a stale listing, so an
+    /// issue is only marked taken when its pass could really start.
     func runBoardIntakePass() async {
         startBoardStatusRequests() // TC#208: before the holds below; it starts with the first full board pass
         guard !CockpitGlobalStopPolicy.shared.isStopped, !recoveryDecisionGate.holdsAutomaticWork,

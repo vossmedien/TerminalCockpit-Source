@@ -5,6 +5,10 @@ import CoreDomain
 import CryptoKit
 import Foundation
 
+/// A tool permission held open by a Claude `PermissionRequest` hook (`ClaudePermissionApprovals.pending`)
+/// or a live Codex app-server approval request (`CodexNativePendingApproval`), answered through
+/// `cockpit_session_answer` with `perm-…` and zero terminal keystrokes (TC#270).
+/// Claude's own terminal-only dialog, AskUserQuestion, plan approvals and the usage-limit menu are not.
 struct PermissionDialog {
     enum Source {
         case claudeHook(ClaudePermissionRequest)
@@ -32,7 +36,7 @@ struct PermissionDialog {
     /// Claude Code's usage-limit menu ("What do you want to do?": stop and wait, wait and continue
     /// automatically, switch to usage credits). Option 1 ends the continuation, option 3 costs money.
     /// Any one of its options suffices, as a narrow tile may cut the others (merge with
-    /// `ClaudeUsageLimitMenu` once sample is on main).
+    /// `ClaudeUsageLimitMenu` once 92fa834c is on main).
     static func isUsageLimitMenu(prompt: String?, choices: [TerminalChoice]) -> Bool {
         let labels = choices.map { $0.label.lowercased() }
         return IndependentHandoffContext.isQuotaChoice(labels.joined(separator: " "))

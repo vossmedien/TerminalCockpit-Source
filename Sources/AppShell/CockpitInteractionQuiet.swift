@@ -51,7 +51,7 @@ enum CockpitInteractionQuiet {
 
     /// A quiet moment and a run-loop turn of its own (`CockpitLoopTurns`). An interaction that
     /// began while the slot waited for its turn sends it back to waiting (Codex review of
-    /// sample: queued slots started during a new scroll); `maximumDelay` counts from the first
+    /// 97fc6820: queued slots started during a new scroll); `maximumDelay` counts from the first
     /// wait, so the bound stays as before.
     static func quietTurn(interacting: @MainActor () -> Bool = { isInteracting() }) async {
         let start = Date()
@@ -79,7 +79,7 @@ enum CockpitLoopTurns {
         nextStart = start + gap
         try? await Task.sleep(until: start)
         // Timers that came due while a long slot held the main actor all fire together and would
-        // resume back to back (Codex review of sample). The gap holds between actual starts.
+        // resume back to back (Codex review of 97fc6820). The gap holds between actual starts.
         while let lastStart, ContinuousClock.now < lastStart + gap {
             try? await Task.sleep(until: lastStart + gap)
         }

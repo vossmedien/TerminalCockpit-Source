@@ -4,11 +4,20 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// The Cockpit's own proofs before a lead decision is booked.
+///
+/// TC#400: an `accepted` after a `changesRequested` needs the Git proof that the revision is integrated.
+/// TC#344 point 3: a lead's `Live: https://… enthält <Text>` line is run by the Cockpit itself before an `accepted`
+/// is booked (`LiveAssertionCheck`); only its own passing read counts, and the line then carries the Cockpit's
+/// result with time and HTTP status. A failing read refuses the decision, nothing is booked. A page behind access
+/// protection keeps the lead's line and is marked as not readable by the Cockpit (the credential source is a
+/// lead/user decision). Free-text `Live:` lines keep the judgement of `LiveEndState`.
 extension CockpitRootView {
     static let maxLiveChecks = 3
 
     /// Nil when recorded or already recorded with the same outcome; otherwise why not.
     func executeLeadDecision(_ checked: InboxLeadDecision, caller: String) async -> String? {
+        // TC#344 point 3: executable live lines are read by the Cockpit itself before anything is booked.
         let (input, liveRefusal) = await Self.liveChecked(checked)
         if let liveRefusal {
             return liveRefusal
@@ -16,6 +25,7 @@ extension CockpitRootView {
         return await executeCheckedLeadDecision(input, caller: caller)
     }
 
+    /// The lead-side check of a tool decision with the Cockpit's integration proof where it is needed (TC#400).
     static func decided(
         _ input: InboxLeadDecision, receipt: LeadHandbackReceipt, caller: UUID, lead: ProjectLeadBinding,
     ) async throws -> LeadHandbackDecision? {
@@ -97,6 +107,8 @@ extension CockpitRootView {
         return (evidence, nil)
     }
 
+    /// TC#400: only an `accepted` after a `changesRequested` needs the Cockpit's ancestor proof; it is read in
+    /// the lead's project folder first, then in the worker's checkout (often removed after integration).
     static func correctionIntegration(
         _ input: InboxLeadDecision, receipt: LeadHandbackReceipt,
     ) async -> IntegratedRevision.Check? {

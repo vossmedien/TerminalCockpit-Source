@@ -1,6 +1,12 @@
 import CoreDomain
 import Foundation
 
+/// TC#148: leads have no goal of their own, so the sweep never saw one that stood still with work waiting
+/// (22.11.2026: the Terminal Cockpit lead idle for hours with acceptances open). A lead counts only with
+/// open work it never reacted to, older than the idle limit: a worker report claimed for it and newer than
+/// its own last activity, or an input still waiting while it was idle for the limit. Leads of resting
+/// projects without such work stay asleep; one wake per piece of work (the episode is the newest open
+/// work, not the lead's activity), a second sweep on the same work only reports it.
 extension CockpitStallGuard {
     struct Lead: Equatable, Sendable {
         var id: SessionID

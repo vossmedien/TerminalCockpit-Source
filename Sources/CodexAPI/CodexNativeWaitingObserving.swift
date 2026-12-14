@@ -21,6 +21,7 @@ public struct CodexNativeWaitingOccurrence: Equatable, Sendable {
     }
 }
 
+/// One live Codex approval server request observed on the bound native app-server connection (TC#270).
 public struct CodexNativePendingApproval: Equatable, Sendable {
     public let occurrenceID: String
     public let threadID: String
@@ -89,6 +90,7 @@ public struct CodexNativeWaitingSnapshot: Equatable, Sendable {
     public let hasTurnActivityEvidence: Bool
     /// Explicit status from the same native thread read; an absent question never implies idle.
     public let nativeThreadStatus: CodexSessionStatus?
+    /// Live approval server requests received on the currently bound native connection (TC#270).
     public let liveApprovals: [CodexNativePendingApproval]
     public let capturedAt: Date
 
@@ -144,6 +146,7 @@ public protocol CodexNativeWaitingObserving: Sendable {
     func nativeWaitingSnapshot(threadID: String) async throws -> CodexNativeWaitingSnapshot
 }
 
+/// Replies directly to a live Codex approval server request over the app-server protocol (TC#270).
 public protocol CodexNativeApprovalAnswering: Sendable {
     func answerNativeApproval(
         threadID: String, occurrenceID: String, connectionID: String, allow: Bool,

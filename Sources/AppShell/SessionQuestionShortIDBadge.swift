@@ -2,6 +2,8 @@ import CoreDomain
 import DesignSystem
 import SwiftUI
 
+/// The tile header's open `Q<n>` (TC#226 slice A / TC#232): the lowest number, "+N" for more, all of them
+/// in help and VoiceOver. Nothing when the tile asks nothing; the numbers come from `CockpitQuestionShortIDs`.
 struct SessionQuestionShortIDBadge: View {
     let sessionID: SessionID
 

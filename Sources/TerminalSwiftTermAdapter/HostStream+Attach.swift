@@ -2,6 +2,9 @@ import Darwin
 import Foundation
 import TerminalHostProtocol
 
+/// Attaching a stream: synchronously for the attach-client era's callers and tests, or on the
+/// attach queue off the main actor (TC#84). Either way the reply must name the process the
+/// tile verified, before any input is written to it.
 extension HostStream {
     struct ReconnectMetadata: Sendable {
         let paths: HostPaths
@@ -85,6 +88,11 @@ extension HostStream {
         lock.withLock { detached }
     }
 
+    /// Off the main actor when called from the attach queue: reads the deferred replay, connects
+    /// and attaches. Throws without touching the stream; the caller then ends it. A stream its
+    /// tile let go (a restart or reopen while the job waited) ends without an attach request:
+    /// the host would hand the session over and close the tile's newer stream. With a replay,
+    /// returns once the tile queued it, so the attach queue bounds the replays in memory (TC#84).
     func connect(_ attachment: Attachment) throws {
         configureReconnect(.init(
             paths: attachment.paths, key: attachment.key, expectedProcess: attachment.expectedProcess,

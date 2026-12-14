@@ -53,6 +53,50 @@ extension CodexScaleBenchmark {
     }
 }
 
+extension CodexScaleBenchmark {
+    func footprintEvidence(
+        samples: [BenchmarkIdleProcessSample],
+        state: BenchmarkScaleRunState,
+    ) -> BenchmarkFootprintEvidence? {
+        .summarize(
+            samples: samples.map(\.processMemory),
+            benchmarkPID: ProcessInfo.processInfo.processIdentifier,
+            rootIdentifiers: state.rootIdentifiers,
+        )
+    }
+
+    /// Returns when the echo was complete. Codex 0.177.4 sometimes draws it in two frames ("M", then
+    /// "04_0_0"), so the byte stream never holds the marker in one piece although the screen shows it.
+    /// Reading the screen costs milliseconds and would distort the latency. It therefore happens only once
+    /// output has paused without a marker, and the time of the last output counts.
+    static func waitForMarker(
+        _ marker: String,
+        in session: SwiftTermSession,
+        clock: ContinuousClock,
+        timeout: Duration = .seconds(5),
+    ) async throws -> ContinuousClock.Instant {
+        let deadline = clock.now.advanced(by: timeout)
+        var sequence = session.diagnosticOutputSequence
+        var uninspectedOutput: ContinuousClock.Instant?
+        while clock.now < deadline {
+            if session.didSeeDiagnosticOutputMarker {
+                return clock.now
+            }
+            if session.diagnosticOutputSequence != sequence {
+                sequence = session.diagnosticOutputSequence
+                uninspectedOutput = clock.now
+            } else if let output = uninspectedOutput, clock.now - output >= .milliseconds(100) {
+                if session.liveScreenText().contains(marker) {
+                    return output
+                }
+                uninspectedOutput = nil
+            }
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        throw BenchmarkMeasurementError.markerTimedOut
+    }
+}
+
 private extension CodexScaleBenchmark {
     func measureInput(
         session: SwiftTermSession,
@@ -67,27 +111,16 @@ private extension CodexScaleBenchmark {
         do {
             session.setDiagnosticOutputMarker(marker)
             try session.send(Data(marker.utf8))
-            try await waitForMarker(in: session, clock: clock)
-            latencies.append(milliseconds(clock.now - sent))
+            let echoed = try await Self.waitForMarker(marker, in: session, clock: clock)
+            latencies.append(milliseconds(echoed - sent))
             try session.send(Data([0x15]))
             try await Task.sleep(for: .milliseconds(25))
         } catch {
             issues.append(BenchmarkIssue(.inputFailed, sessionIndex: index, iteration: iteration))
         }
     }
-
-    func waitForMarker(in session: SwiftTermSession, clock: ContinuousClock) async throws {
-        let deadline = clock.now.advanced(by: .seconds(5))
-        while clock.now < deadline {
-            if session.didSeeDiagnosticOutputMarker {
-                return
-            }
-            try await Task.sleep(for: .milliseconds(2))
-        }
-        throw BenchmarkMeasurementError.markerTimedOut
-    }
 }
 
-private enum BenchmarkMeasurementError: Error {
+enum BenchmarkMeasurementError: Error {
     case markerTimedOut
 }

@@ -96,6 +96,15 @@ extension CockpitRootView {
     }
 }
 
+/// A lead's own worker that was stopped before it reported. Nothing ended its delegation: the receipt
+/// stayed `started`, its files stayed claimed and its tile could not be closed (vsmBooking 46FA28DA,
+/// 9.11.2026). The automatic end report (`CockpitUnansweredWorkers`) never came for a worker that had
+/// been asked for its report: that request counts as input still owed to it, for good once it is stopped.
+/// The lead's confirmed stop or close is the decision, so it writes the worker's one end report into the
+/// normal report path. Workers stopped before this rule are settled by their lead's next stop or close, or
+/// by the receipt pass once the tiles are restored (`CockpitDelegationStates`, TC#125), never by a sweep at
+/// launch: a launch knows no process state yet. Only a confirmed session stop counts there; an inactivity,
+/// project or global stop ends nothing.
 enum CockpitStoppedWorkerReceipt {
     /// What the worker's branch holds that no other local branch has, and whether its worktree is dirty.
     struct OwnWork: Equatable {
@@ -120,6 +129,10 @@ enum CockpitStoppedWorkerReceipt {
             .contains(worker)
     }
 
+    /// Whether the lead still gets this report from its linked worker: a link that has not reported, or
+    /// one whose stop's end report reached the lead and then gave way to the reopened worker's own report
+    /// on the receipt (TC#55). That report was recorded after the link was marked, and only once: its
+    /// delivery marks the link again. Any other report of a reported link stays held, as before.
     static func reportStillOwed(
         _ report: DelegationReport, link: WorkerLink, receipt: ExternalDelegationReceipt?,
     ) -> Bool {
@@ -238,12 +251,15 @@ extension CockpitRootView {
         return true
     }
 
+    /// A reported link reads its receipt: a stop's end report may have given way to the worker's own (TC#55).
     func reportStillOwed(_ report: DelegationReport, link: WorkerLink, in inbox: DelegationInbox) -> Bool {
         CockpitStoppedWorkerReceipt.reportStillOwed(
             report, link: link, receipt: link.reported ? inbox.sessionReceipt(id: report.delegationID) : nil,
         )
     }
 
+    /// Whether a linked worker's report is claimed for its lead. A stop's end report the reopened worker's
+    /// own report superseded is settled instead: nothing to deliver (TC#55).
     func owesClaim(_ pending: PendingDelegationReport, _ link: WorkerLink, _ inbox: DelegationInbox) -> Bool {
         guard !supersededStopReport(pending.report, in: inbox) else {
             acknowledgeOrLog(pending, in: inbox)

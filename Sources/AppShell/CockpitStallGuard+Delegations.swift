@@ -2,6 +2,9 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// Delegations nothing moves: a forward whose lead cannot work, a `started` worker without process. The
+/// delegation reconciliation keeps expiring and ending them (TC#117); the watchdog only reopens a tile that
+/// merely lacks its process, and names the rest.
 extension CockpitRootView {
     func stallGuardForwarded(_ receipt: ExternalDelegationReceipt) -> CockpitStallGuard.Delegation? {
         let project = stallGuardProject(receipt)
@@ -32,6 +35,7 @@ extension CockpitRootView {
            CockpitScopeStopLatch.shared.isStopped(project: project) {
             return nil
         }
+        // A goal the user paused, stopped or set to wait is no stall, as for a goal tile (TC#320).
         if let session, scopeStopped(session) || userPausedGoal(session)
             || CockpitClaudeGoalWaits.wait(for: session.id) != nil {
             return nil
@@ -74,6 +78,8 @@ extension CockpitRootView {
         return stallGuardAccountEmpty(session.accountID, session: session.id)
     }
 
+    /// The same holds as for a goal tile: an unsent text, the typing lock, and a Claude worker the
+    /// limited-goal resume takes (TC#117) are not the watchdog's to reopen.
     private func stallGuardWorkerOwner(_ session: WorkspaceSession) -> String? {
         if let owner = stallGuardOwner(session) {
             return owner

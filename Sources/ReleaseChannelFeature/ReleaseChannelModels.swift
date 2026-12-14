@@ -74,7 +74,11 @@ public struct ReleaseQueueEntry: Codable, Equatable, Sendable, Identifiable {
     public var candidateID: String?
     /// Why the last candidate that contained this entry was rejected; the entry stays queued.
     public var lastRejection: String?
+    /// The Cockpit's quick-gate result; it counts only while `gate.commit == commit` (TC#240). Optional,
+    /// so a `state.json` without it still decodes and older readers ignore it.
     public var gate: ReleaseGateReceipt?
+    /// Last non-conclusive gate attempt (running, Exit 75 infrastructure wait, or crash/abort) so the status
+    /// never falls back to silent `pending` (TC#251). Optional for backward-compatible decoding.
     public var lastGateAttempt: ReleaseGateAttempt?
 
     public init(
@@ -118,6 +122,7 @@ public struct ReleaseCandidate: Codable, Equatable, Sendable, Identifiable {
     public var reason: String?
     public var build: ReleaseBuildRecord?
     public var deliveredRevision: String?
+    /// Queued entries this candidate left out because no green gate receipt binds their commit (TC#240).
     public var skipped: [ReleaseCandidateSkip]?
 
     public init(

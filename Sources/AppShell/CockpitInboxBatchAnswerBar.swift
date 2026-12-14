@@ -2,6 +2,8 @@ import CockpitInboxFeature
 import DesignSystem
 import SwiftUI
 
+/// Tracks batch request IDs submitted by the local Mac user in memory so `attemptInboxAnswer`
+/// admits them without widening file-based permissions for external processes (TC#233).
 @MainActor
 final class CockpitInboxBatchReceipts {
     static let shared = CockpitInboxBatchReceipts()
@@ -25,6 +27,7 @@ final class CockpitInboxBatchReceipts {
     }
 }
 
+/// One line's live receipt row in `CockpitInboxBatchAnswerBar` (TC#233).
 struct CockpitInboxBatchRow: Identifiable, Equatable {
     enum State: Equatable { case waiting, done, failed(String) }
 
@@ -61,6 +64,7 @@ struct CockpitInboxBatchRow: Identifiable, Equatable {
     }
 }
 
+/// Compact Signal bar to answer multiple open questions in one line (`Q33 ja, Q35 A, Q39 2`; TC#233).
 struct CockpitInboxBatchAnswerBar: View {
     let submit: @MainActor (String) async -> InboxBatchAnswerResult
     var desk = InboxDecisionDesk(inbox: .standard)
@@ -241,6 +245,8 @@ struct CockpitInboxBatchAnswerBar: View {
 
 @MainActor
 extension CockpitInboxBatchAnswerBar {
+    /// Submits a Mac UI batch answer line (`Q33 ja, Q35 A, Q39 2`; TC#233) via `InboxDecisionDesk`,
+    /// pre-registering local request IDs before disk write and waking the inbox action loop.
     static func submitLocally(
         _ raw: String, desk: InboxDecisionDesk = InboxDecisionDesk(inbox: .standard),
     ) async -> InboxBatchAnswerResult {

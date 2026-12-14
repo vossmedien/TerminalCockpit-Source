@@ -3,6 +3,10 @@ import CoreDomain
 import Foundation
 import GitHubBoardAdapter
 
+/// TC#358: the housekeeping pass's briefing check. Each "Bereit" ticket is read once per ready period (keyed like
+/// the escalation, `CockpitBoardHousekeeping.escalationKey`); one the delegation's briefing gate refuses goes back
+/// to "Briefing" with the gaps on the ticket, and its lead hears of it (`BoardBriefingReturn`). A start refused by
+/// the gate clears the key, so the next pass looks again. Stopped projects are left as they are (TC#300).
 extension CockpitBoardHousekeeping {
     @MainActor static var briefingChecked: Set<String> = []
     /// Tickets whose body could not be read; they come last, so they never crowd out the others.

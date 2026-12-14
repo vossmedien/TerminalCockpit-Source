@@ -61,7 +61,7 @@ extension CockpitRootView {
                 return .init(objective: cleared, state: "cleared")
             }
             guard let objective = history.goalCondition else { return nil }
-            // Refused credit stops the goal like a limit does: another account carries it on (sample).
+            // Refused credit stops the goal like a limit does: another account carries it on (2a9f6c31).
             let state = history.isUsageLimited || history.creditRefused ? "usageLimited"
                 : history.isGoalPaused ? "paused"
                 : history.hasActiveGoal ? "active" : "unknown"

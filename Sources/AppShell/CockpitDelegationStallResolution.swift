@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// Two delegation states nothing moved on (TC#117, 17.11.2026): a `forwarded` request whose lead never took
+/// it up (six, the oldest 319 h, behind a lead without credit), and a `started` worker whose tile is visible
+/// but held by the Cockpit's own scope stop for days (0c36da57, 63 h). The first expires with its reason, the
+/// second ends like a closed tile; it comes back once the stop is lifted or the tile runs.
 @MainActor
 enum CockpitDelegationStallResolution {
     /// A lead that works answers within a day; one that cannot work for two hours gets two hours.

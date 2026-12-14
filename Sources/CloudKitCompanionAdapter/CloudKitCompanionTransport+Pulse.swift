@@ -49,6 +49,17 @@ public struct CloudKitCompanionProtection: Sendable {
     }
 }
 
+/// The Mac's heartbeat changes every minute. In the state zone, whose silent subscription wakes the
+/// iPhone, it spent the few background pushes iOS grants an app, so a question answered on the Mac
+/// stayed on the phone until the app was opened (audit 30.09.2026). It lives in a zone of its own
+/// without subscription; reading the state zone reads it along under one token, so neither app
+/// sees a difference.
+///
+/// A phone of an earlier version reads only the state zone: without a heartbeat there it showed the
+/// Mac as offline and refused every voice turn. The Mac therefore still writes a copy there, under
+/// the same record name (`records`), until every phone reads the heartbeat's zone. That copy is only
+/// left to go stale, never deleted: a phone of this version reads both zones, and the removal of one
+/// copy would take the other along.
 extension CloudKitCompanionTransport {
     static let pulseZoneName = "CompanionPulse"
 

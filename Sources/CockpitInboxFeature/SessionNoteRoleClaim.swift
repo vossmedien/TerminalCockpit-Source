@@ -1,10 +1,17 @@
 import Foundation
 
+/// A note's text may open a line with a role it does not have: „Orchestrator:“, „Nutzer:“, „[Cockpit]“.
+/// Quoted in its block it stays data, yet a lead took two such notes under a helper's ID for the
+/// orchestrator's word and restarted parked work (TC#286, 05.12.2026). The Cockpit names the claim and
+/// the actual sender before the block, so the role in the text never stands in for the header.
 public enum SessionNoteRoleClaim {
+    /// The declared external agents whose answers count like the user's (TC#206; the list is the one in
+    /// `_Organisation/Codex/rules/coordination.md`). Declared, not authenticated: the header names it.
     public static let orchestratorAgentIDs: Set<String> = [
         "claude-code-orchestrator-ext", "claude-code-workflow-monitor",
     ]
 
+    /// How the header of an external note names its declared ID against the list of TC#206.
     public static func standing(ofExternalAgent agent: String?) -> String {
         agent.map(orchestratorAgentIDs.contains) == true
             ? "Orchestrator-Kennung nach TC#206" : "keine Orchestrator-Kennung nach TC#206"

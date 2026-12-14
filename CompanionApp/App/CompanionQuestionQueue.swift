@@ -44,6 +44,7 @@ extension CompanionQuestion {
         acceptsDecision || offersChoices || !(textOptions ?? []).isEmpty || acceptsBoardVerdict || kind == .goalWait
     }
 
+    /// The issue on GitHub, from `owner/repo#123`.
     var boardIssueURL: URL? {
         guard let boardIssue, CompanionBoardVerdict(issue: boardIssue, fits: true).isValid,
               let hash = boardIssue.lastIndex(of: "#") else { return nil }
@@ -52,6 +53,7 @@ extension CompanionQuestion {
         )
     }
 
+    /// `#123` of the board issue.
     var boardIssueNumber: String? {
         boardIssue.flatMap { issue in issue.lastIndex(of: "#").map { String(issue[$0...]) } }
     }

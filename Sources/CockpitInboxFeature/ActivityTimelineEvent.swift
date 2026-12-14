@@ -7,6 +7,7 @@ public enum ActivityTimelineKind: String, CaseIterable, Codable, Hashable, Senda
     case task = "delegation_started"
     /// A lead's acceptance decision (`LeadHandbackReceipt.decisions`).
     case decision
+    /// An automatic Jev verdict that acted (user decision 21.11.2026: own kind and filter, shown by default).
     case jevDecision = "decision_jev"
     /// A worker finished: its completion record, or its report while no record exists yet.
     case completion

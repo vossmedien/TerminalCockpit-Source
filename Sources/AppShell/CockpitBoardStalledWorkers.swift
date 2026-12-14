@@ -2,6 +2,15 @@ import BoardFeature
 import CoreDomain
 import Foundation
 
+/// TC#290: the housekeeping pass for tickets in "In Arbeit" that hold a WIP slot without a working worker. A
+/// ticket whose reported commit is already on `origin/<default>` moves to "Abnahme" (rule 3, first: merged work
+/// is never sent back to "Bereit"); otherwise a worker limited for 30 minutes on an exhausted account (rule 1) or
+/// a binding older than a day whose worker is gone or idle (rule 2) goes back to "Bereit" through the TC#188
+/// release (`BoardWorkflow.releaseLostWorker`, comment, lead event). The rules are `BoardWorkerStall`'s.
+///
+/// Not wired yet (TC#290 slice b): `runBoardHousekeeping` calls `run` with the slot's `items`, the unbound lead
+/// starts, a cursor it keeps, the tile and quota reading per binding and `CockpitBoardEvidenceCollector`, and
+/// hands each event to `reportBoardEvent`.
 enum CockpitBoardStalledWorkers {
     /// One lead event: the ticket's repository and the text for its lead (the orchestrator without one).
     struct Event: Equatable, Sendable {
@@ -13,6 +22,7 @@ enum CockpitBoardStalledWorkers {
         var events: [Event] = []
         /// How many tickets the pass examined; the caller advances its cursor by it.
         var examined = 0
+        /// Tickets sent back to "Bereit" (TC#421 hourly count).
         var released = 0
     }
 

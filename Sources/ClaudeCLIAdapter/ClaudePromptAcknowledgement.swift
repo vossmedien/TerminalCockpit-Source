@@ -1,6 +1,15 @@
 import CryptoKit
 import Foundation
 
+/// Claude Code's own receipt for a submitted prompt. The Cockpit hook runs on `UserPromptSubmit`, which
+/// fires within a second of the Return, also for a prompt queued behind a running turn (PTY probe with
+/// Claude Code 2.1.304, 20.10.2026), long before the transcript names it. It appends one line per prompt:
+/// the time, a digest of the prompt and Claude's `prompt_id`; never the text.
+///
+/// The digest ignores ASCII whitespace and the `<pasted_content id="…">` frame Claude puts around a long
+/// paste, so the Cockpit can recompute it from the text it sent. A receipt proves that the prompt arrived,
+/// not which turn took it in: Claude gives a prompt queued behind a running turn that turn's `prompt_id`,
+/// and results are read by transcript record, so only the transcript binds a turn.
 public struct ClaudePromptAcknowledgement: Equatable, Sendable {
     public let date: Date
     public let digest: String

@@ -4,6 +4,8 @@ import CoreDomain
 import Foundation
 import GitHubBoardAdapter
 
+/// Connects the overview to a valid board.json, including live configuration changes (TC#168).
+/// The board file never contains the keychain token.
 @MainActor
 final class CockpitBoardComposition {
     static let shared = CockpitBoardComposition.configured()
@@ -18,6 +20,7 @@ final class CockpitBoardComposition {
     private let tokenFile: URL?
     private let source: CockpitBoardOverviewSource
     private let makeAdapter: @Sendable (GitHubBoardConfiguration) -> GitHubBoardAdapter
+    /// The transport's rate limit readings: an empty limit is shown with its reset (TC#198).
     private let rateLimits: BoardRateLimitMeter
     private let now: () -> Date
     private var adapter: GitHubBoardAdapter? {
@@ -67,7 +70,7 @@ final class CockpitBoardComposition {
         self.now = now
     }
 
-    /// Missing, unreadable or invalid files and an empty allowlist (CustomerA/CustomerB and customer repositories
+    /// Missing, unreadable or invalid files and an empty allowlist (ASF/Sixt and customer repositories
     /// are dropped by it) yield nil: the adapter is then not configured.
     nonisolated static func configuration(from data: Data) -> GitHubBoardConfiguration? {
         guard let content = try? JSONDecoder().decode(FileContent.self, from: data) else { return nil }
@@ -98,6 +101,8 @@ final class CockpitBoardComposition {
         }
     }
 
+    /// TC#95: retry with a newer private token file or the user's gh login (at most once per 5 min).
+    /// Only a second 401 or no replacement marks the token invalid. Never logs the token.
     private func recoverRejectedToken(_ adapter: GitHubBoardAdapter) async {
         guard let file = tokenFile else { return noteTokenRejected(replaced: false) }
         guard !recoveringToken else { return }
@@ -127,6 +132,7 @@ final class CockpitBoardComposition {
         }
     }
 
+    /// TC#198: an empty GitHub rate limit shows with the reset of the refusing answer, logged once per spell.
     private func noteRateLimited() {
         let resetAt = rateLimits.resetAfterRefusal(now: now())
         if !source.rateLimited {

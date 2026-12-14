@@ -19,6 +19,12 @@ struct NativeChannelAuthority {
     }
 }
 
+/// Channel inputs a check declined keep the queue's order for a minute, so a lasting wait never holds
+/// the user's text (review 25.10.2026); then the channel tries again. Declined for good, a report to
+/// the vsmBooking lead lost the channel to a passing journal update and waited behind a user text
+/// held by a stale draft (build 1678, 25.10.2026). A decline lapses only once the queue's head had
+/// its turn since: four reports that keep waiting would otherwise take the channel in turn, each
+/// decline lapsing before the user's earlier text came up (review of build 1679).
 @MainActor
 enum NativeChannelDeclines {
     struct Decline {

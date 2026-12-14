@@ -1,6 +1,8 @@
 import AutomationDomain
 import Foundation
 
+/// Live decision metadata handed into `InboxView` by AppShell (TC#226 / TC#235): short numbers `Q<n>`,
+/// blocking-impact counts per inbox event ID and the open waiting total for „N warten auf dich“.
 public struct InboxDecisionOverlay: Equatable, Sendable {
     public var shortIDs: [String: String]
     public var blockedCounts: [String: Int]

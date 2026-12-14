@@ -99,6 +99,8 @@ extension CockpitRootView {
         }
     }
 
+    /// The original worker tile is gone: nothing can be forwarded, so a recorded decision settles its
+    /// package instead of failing the full authority as `conflict` on every pass (#26).
     private func settledWithoutWorker(_ receipt: LeadHandbackReceipt) async -> Bool {
         guard receipt.decision != nil,
               !isWorkspaceSession(receipt.origin.identity.sessionID) else { return false }
@@ -176,6 +178,8 @@ extension CockpitRootView {
         try await applyLeadHandbackDecision(decision, receipt: receipt)
     }
 
+    /// A proven conflict, rechecked against a moved target, or a failing live read (TC#344) refuses `accepted`.
+    /// The lead gets one concrete rejection; a repeated accepted stays an owner task.
     private func refuseConflictingAcceptance(
         _ decision: LeadHandbackDecision, receipt: LeadHandbackReceipt, delivery: Bool, repaired: Bool,
     ) async throws {

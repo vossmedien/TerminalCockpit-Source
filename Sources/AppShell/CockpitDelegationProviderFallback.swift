@@ -7,6 +7,14 @@ import OrchestrationFeature
 import PersistenceAPI
 import SessionFeature
 
+/// A delegation that leaves the provider to the Cockpit (`provider` none or `auto`, no named account,
+/// no justified model) never ends on the first provider's refusal (TC#139, user rule 20.11.2026
+/// "Stillstand ist nie still"). The fixed table runs first; when its provider has no admitted account,
+/// the next provider takes the work in the lead's order Claude, OpenCode, Codex. A provider the project
+/// does not admit is listed, not tried (OpenCode never in a customer project, so no free model there;
+/// providers that run only when named). Every chosen account still passes the reserve and the user's stop
+/// (`requireWork`). Only when no admitted provider takes it is the delegation declined, naming each
+/// provider and its reason. A global stop or any other error ends the chain unchanged.
 enum DelegationProviderFallback {
     struct Refusal: Equatable {
         /// nil: the table's own choice failed before it named a provider.
@@ -100,6 +108,9 @@ enum DelegationProviderFallback {
         throw refusal(refusals)
     }
 
+    /// Within a provider an account without a running worker or service comes first (TC#139); a busy one
+    /// only when no idle one is admitted. `ranked` is the balancer's order; `peer` keeps the idle account
+    /// within the first one's quota tier, so credits or an unconfirmed rest never beat confirmed quota.
     static func preferringIdle<Account>(
         _ ranked: [Account], load: (Account) -> Int, peer: (Account, Account) -> Bool = { _, _ in true },
     ) -> Account? {

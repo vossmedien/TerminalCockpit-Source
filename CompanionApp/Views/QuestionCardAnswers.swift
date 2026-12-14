@@ -129,6 +129,7 @@ struct QuestionAnswerRows: View {
                     Image(systemName: symbol).font(.subheadline.weight(.bold)).fixedSymbol().frame(width: 24)
                         .accessibilityHidden(true)
                 }
+                // The whole option, wrapped: three lines cut a lead's written-out options (TC#147).
                 Text(verbatim: title).font(.body.weight(.bold)).multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: key == nil && symbol == nil ? .center : .leading)

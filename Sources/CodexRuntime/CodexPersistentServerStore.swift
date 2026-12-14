@@ -53,6 +53,10 @@ struct CodexPersistentServerStore: Sendable {
                     seconds: record.identity.seconds, microseconds: record.identity.microseconds,
                 ))
             }
+            // A receipt that outlived its process (crash, reboot, killed host) is no retained
+            // backend. Without a host session and without an active controller its absence is
+            // proven; anything else stays unknown. A stale receipt kept every account switch of a
+            // parked session refused for good (19.10.2026, five Zweit sessions at 0 %).
             guard hostPID == nil, CodexManagedProcessIdentity.isGone(record.identity) else { return .unknown }
             let descriptor = try lockExistingController()
             if let descriptor {

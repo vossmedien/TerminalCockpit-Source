@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// Spreads workers over all accounts of a provider (user decision 17.10.2026): first quota that
+/// is unused and expires soon, else the largest rest; accounts close to their reserve come last and
+/// API-billed accounts never, unless the request names one (the caller then passes only that one).
+/// An account at or below its switch threshold takes no automatic start at all (19.10.2026).
 public enum AccountBalancer {
     /// Resets within this horizon count as "expires soon".
     public static let horizon: TimeInterval = 24 * 3600

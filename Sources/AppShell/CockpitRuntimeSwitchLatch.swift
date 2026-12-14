@@ -3,6 +3,9 @@ import CoreDomain
 import Foundation
 import ProjectFeature
 
+/// A runtime switch into a stopped tile failed deep inside the handoff with "CockpitScopeStopError 0"
+/// and an "unconfirmed" result (c0e0c001, Codex lead without quota, 17.10.2026). The latch is now
+/// decided before any effect: refused with its reason, or released once on explicit request.
 enum RuntimeSwitchLatchDecision: Equatable {
     case proceed
     case release
@@ -38,6 +41,7 @@ enum RuntimeSwitchLatchDecision: Equatable {
         return .release
     }
 
+    /// The one answer a lead gets for its stopped worker, with or without release_session_latch (TC#99).
     static var leadRefusal: String {
         String(
             localized: """

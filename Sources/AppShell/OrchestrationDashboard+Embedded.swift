@@ -5,6 +5,8 @@ import OrchestrationFeature
 import SwiftUI
 
 extension OrchestrationDashboard {
+    /// The Agents page (TC#134): the dashboard only hands its data to `AgentsPage`, which lays out the
+    /// conversation and the situation rail.
     func embeddedContent(_ state: OrchestrationDashboardState) -> some View {
         let settings = controller.state.settings
         return AgentsPage(

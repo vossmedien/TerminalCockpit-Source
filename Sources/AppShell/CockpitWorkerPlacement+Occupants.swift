@@ -7,6 +7,9 @@ import PersistenceAPI
 import ProjectFeature
 
 extension CockpitWorkerPlacements {
+    /// Live sessions in the main checkout other than the delegating lead (#194): a reported worker whose tile still
+    /// works there holds no writer claim, and neither does a reopened or hand-started tile; each shares the
+    /// checkout's index and HEAD all the same. A worker tile is named by its delegation, so it counts once.
     static func mainCheckoutOccupants(
         _ sessions: [WorkspaceSession], root: URL, parent: SessionID, live: (SessionID) -> Bool,
         delegation: (SessionID) -> String?,
@@ -15,6 +18,8 @@ extension CockpitWorkerPlacements {
             .map { delegation($0.id) ?? "session:" + $0.id.rawValue.uuidString })
     }
 
+    /// Lead workers whose parent lead runs on this Mac (`#214`): `placement: auto` keeps them in the Mac
+    /// git directory unless remote overflow is required. Thread-safe mirror for off-MainActor launch paths.
     private nonisolated static let macLeadStore = MacLeadPlacementStore()
 
     nonisolated static func noteMacLeadPlacement(

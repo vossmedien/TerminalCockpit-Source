@@ -4,6 +4,10 @@ import CoreDomain
 import Foundation
 import GitHubBoardAdapter
 
+/// TC#344: follow-up steps a worker's report names (`Folgeschritt: … | wenn: …`) become board tickets with their
+/// trigger condition, and the board slot starts each one itself once its condition holds (`BoardFollowUpService`).
+/// The report's commit adds them to a ledger kept over restarts; the slot's full pass works it. A reachability
+/// condition is probed by `BoardFollowUpReachability` (read-only, no cookies, no credentials).
 @MainActor
 enum CockpitBoardFollowUps {
     static let ledgerKey = "board.followUps"
@@ -17,6 +21,8 @@ enum CockpitBoardFollowUps {
         defaults.set(try? JSONEncoder().encode(ledger), forKey: ledgerKey)
     }
 
+    /// The report's follow-ups for `project`, at most `BoardFollowUps.perReport`; a bare `#12` refers to the
+    /// project's board repository.
     static func followUps(
         of report: DelegationReport, project: ProjectID, repository: String?, ownedFiles: [String], now: Date,
     ) -> [BoardFollowUp] {
@@ -73,6 +79,8 @@ extension CockpitRootView {
         )
     }
 
+    /// One pass of the board slot: create, check, fire and start (TC#344). Not under STOP; a stopped project's
+    /// follow-ups wait.
     func runBoardFollowUps(items: [BoardItem], projects: [CockpitBoardProject], adapter: GitHubBoardAdapter) async {
         guard !CockpitGlobalStopPolicy.shared.isStopped else { return }
         var ledger = CockpitBoardFollowUps.load()
@@ -85,6 +93,8 @@ extension CockpitRootView {
         let repository: (String) -> String? = { project in
             repositories[project].flatMap { self.isBoardRepositoryStopped($0) ? nil : $0 }
         }
+        // TC#414: lead decisions, status upkeep, steps waiting on an open ticket and covered steps never become
+        // a ticket. A held step skips the service this pass and stays in the store (outside its snapshot).
         let triage = await BoardFollowUpTriage.run(
             &ledger, items: items, repository: repository, board: adapter, now: Date(),
             body: { try? await adapter.body(of: $0) },
@@ -113,6 +123,8 @@ extension CockpitRootView {
         }
     }
 
+    /// TC#414: a follow-up step that became no ticket goes to its project's lead over the session channel; false
+    /// without a bound lead (the step is held and tried again).
     private func noteFollowUpLead(_ followUp: BoardFollowUp, text: String) -> Bool {
         guard let uuid = UUID(uuidString: followUp.projectID),
               let lead = orchestration?.projectLead(for: ProjectID(rawValue: uuid)).flatMap(projectLeadSession)

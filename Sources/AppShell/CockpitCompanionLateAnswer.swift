@@ -4,6 +4,9 @@ import CoreDomain
 import CryptoKit
 import Foundation
 
+/// An iPhone answer whose question is no longer open at the Mac (answered, changed, gone) goes to the
+/// session as a plain message instead of being thrown away: on 24./25.10.2026 25 of about 55 answers
+/// ("Ja Go", "Zweitaccount !!", "Du hast hiermit die Freigabe") ended as "nicht mehr offen" and were lost.
 @MainActor
 enum CockpitCompanionLateAnswer {
     /// The message the session receives, naming the question it answers.
@@ -49,6 +52,10 @@ enum CockpitCompanionLateAnswer {
         }
     }
 
+    /// The native binding each mirrored question was asked in: a tile that switched thread or account
+    /// meanwhile keeps its ID, and an old answer must not reach the new conversation. Kept across
+    /// restarts: a question the phone still showed from before one was otherwise refused (FBA3B671,
+    /// 25.10.2026, after the restart at 16:32).
     struct Binding: Equatable {
         let projectID: ProjectID, accountID: AccountID, threadID: String?
 

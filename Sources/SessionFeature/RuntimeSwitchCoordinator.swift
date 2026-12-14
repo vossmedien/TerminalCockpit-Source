@@ -74,6 +74,10 @@ public final class RuntimeSwitchCoordinator {
         return state.record
     }
 
+    /// A switch whose tile no longer exists, or was rebound to neither its source nor its target while
+    /// stopped: no writer of it can run in that tile, so it closes as rolled back without a native step.
+    /// The caller proves both; nothing here stops, starts or rebinds (12.11.2026: 13 such journals held
+    /// since 3.11., and one blocked every restore of its tile).
     public func closeSuperseded(
         _ intent: RuntimeSwitchIntent, reason: String,
     ) async throws -> RuntimeSwitchTransaction {

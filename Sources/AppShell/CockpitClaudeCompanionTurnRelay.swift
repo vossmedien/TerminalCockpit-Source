@@ -4,6 +4,11 @@ import CoreDomain
 import Foundation
 import ReleaseChannelFeature
 
+/// The user's iPhone instruction to a Claude tile in its turn. Typed, it waited for the turn's end
+/// (24.10.2026: "Wie ist die url?" to a seifenkistenrennen-nbg worker went in after 54 minutes,
+/// rosenhof-nuernberg after 17). Codex steers the active turn natively; Claude takes it over the tile's
+/// own socket in the running turn. A tile out of view is never typed into while it works: an invisible
+/// permission prompt would take the paste's Return as consent.
 @MainActor
 enum CockpitClaudeCompanionTurnRelay {
     static let header = "[iPhone-Nachricht des Nutzers, vom Cockpit weitergereicht] "

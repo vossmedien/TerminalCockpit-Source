@@ -1,5 +1,8 @@
 import Foundation
 
+/// Deterministic hourly efficiency and progress report served by the relay at `/api/report` (TC#322).
+/// Shared by both the macOS app and the iOS Companion app; read-only. The numbers cost 0 LLM tokens; the
+/// optional `narrative` (TC#339) is prose the relay derives from the hour's `cockpit_report` summaries.
 public struct LeitstandHourlyReport: Codable, Equatable, Sendable {
     public struct Progress: Codable, Equatable, Sendable {
         public var done: Int
@@ -140,6 +143,7 @@ public struct LeitstandHourlyReport: Codable, Equatable, Sendable {
     public var projects: [ProjectRow]
     public var warnings: [Warning]
     public var narrative: Narrative?
+    /// VPS deploys of the last hour and day (TC#420); optional so older relays keep decoding.
     public var deploys: Deploys?
 
     public var sampledAt: Date? {

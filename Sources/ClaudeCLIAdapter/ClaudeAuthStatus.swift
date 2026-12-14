@@ -11,6 +11,8 @@ public struct ClaudeAuthStatus: Decodable, Equatable, Sendable {
     public let email: String?
     public let subscriptionType: String?
     public let authMethod: String?
+    /// When a subscription login ends for good (about 30 days after the browser sign-in). The CLI
+    /// keeps reporting `loggedIn` past it, so only this date tells an expired login (TC#98).
     public let loginExpiresAt: Date?
     public let planTier: String?
     public let orgName: String?

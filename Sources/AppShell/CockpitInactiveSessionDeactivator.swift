@@ -237,6 +237,8 @@ extension CockpitRootView {
 
     func waitsForUser(_ sessionID: SessionID) -> Bool {
         let attention = ClaudeActivityMonitor.shared.attention[sessionID]
+        // A request in prose counts here though not as a question (TC#142): nothing closes a session
+        // that may still wait for an answer.
         return attention?.dialog != nil || attention?.question != nil || ClaudeActivityMonitor.shared
             .asksInProse(sessionID)
             || questionCenter.all.contains { $0.sessionID == sessionID }

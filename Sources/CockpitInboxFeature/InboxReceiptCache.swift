@@ -72,6 +72,12 @@ public final class InboxReceiptCache: @unchecked Sendable {
     }
 }
 
+/// One receipt kind's whole listing while the inbox directory is unchanged. The control cycles
+/// listed the shared inbox (~7,000 files, 18.10.2026) and checked every receipt of their kind each
+/// five-second tick (sample of build 1603: `SessionStopInbox.receipts` ~1.8 %, the workflow-task
+/// listing ~1.3 % of the main thread). Adding, removing or renaming an entry changes the directory's
+/// modification time, and every inbox write publishes by rename, so an unchanged directory holds the
+/// same receipts. A listing is kept only when the directory did not change while it was read.
 public final class InboxListingCache: @unchecked Sendable {
     public static let shared = InboxListingCache()
 
@@ -128,6 +134,12 @@ public final class InboxListingCache: @unchecked Sendable {
         return value
     }
 
+    /// The entry names of `directory` (as `contentsOfDirectory(atPath:)`), listed again only after it
+    /// changed. Every receipt kind and report poll listed the shared inbox itself each tick
+    /// (19.10.2026, build 1612: `getattrlistbulk` under eight listings); a changed file content
+    /// is the reader's own concern, as before. Readers that miss together after a write wait for one
+    /// listing of the folder, and that listing reads names only (`readdir`, no attributes): with
+    /// ~12,000 files build 2016 spent 488 of a 30 s sample in about 16 attribute listings of ~32 ms.
     public func names(in directory: URL) throws -> [String] {
         let path = directory.path
         guard let before = Token(directory) else { return try Self.entryNames(atPath: path) }

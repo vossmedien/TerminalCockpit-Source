@@ -12,6 +12,9 @@ extension LeadHandbackReceipt {
     }
 }
 
+/// TC#196, part 2: the watch state per repository (`BoardLeadWatchState`), kept in the Cockpit defaults so a
+/// restart neither wakes a lead again before its pause nor loses the count of wakes without activity.
+/// Unreadable reads empty.
 enum CockpitBoardLeadWatch {
     static let stateKey = "board.leadWatch.state"
 

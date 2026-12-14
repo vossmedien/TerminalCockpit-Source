@@ -1,6 +1,9 @@
 import Darwin
 import Foundation
 
+/// File I/O of the worker tools (TC#122): reads and writes the shim and the startup blocks. `sync` is
+/// the entry from the main actor and runs the whole write detached; the other helpers are synchronous
+/// and only run inside it (or in tests).
 enum CockpitWorkerToolFiles {
     /// Locates `gh` and writes the shim and startup blocks off the main actor; nil without `gh`.
     static func sync(homes: [URL], shimDirectory: URL) async -> CockpitGitHubCLIAccess.Outcome? {

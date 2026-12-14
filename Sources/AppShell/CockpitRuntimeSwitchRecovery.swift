@@ -121,6 +121,9 @@ extension CockpitRootView {
         _ transaction: RuntimeSwitchTransaction, adapter: CockpitRuntimeSwitchAdapter,
     ) async throws {
         let source = adapter.source
+        // A failed switch never leaves its tile stopped (TC#123): a source at its reserve, why most
+        // switches leave the limit, starts again with its goal paused and its turn not continued. The
+        // reserve's input block holds, and the limit switch may still move it (`pausedAtReserve`).
         let reserveFree = CockpitAccountWorkReserve.shared.blocked[source.accountID] == nil
         let live = (try? adapter.check()) != nil
         let gate = { @MainActor @Sendable in

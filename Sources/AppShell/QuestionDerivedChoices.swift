@@ -3,6 +3,11 @@ import CompanionAPI
 import CoreDomain
 import Foundation
 
+/// Answers read from a question that lists no options: a lead in `dontAsk` mode has no AskUserQuestion
+/// and asks in prose (ADR 0037), so its "Wartet auf dich" came without anything to click (TC#147,
+/// 22.11.2026). Jev only classifies (`DecisionCatalog.questionKind`); the words come from the text: the
+/// alternatives it names ("… oder …?"), a bulleted list after the ask, otherwise yes and no for a
+/// yes/no question. The recommended answer goes first; free text always stays.
 enum QuestionDerivedChoices {
     static func options(in text: String, kind: DecisionCatalog.QuestionKind? = nil) -> [String] {
         guard ![.open, .credentials].contains(kind), let ask = lastAsk(in: text) else { return [] }

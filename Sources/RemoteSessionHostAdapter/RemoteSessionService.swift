@@ -35,9 +35,9 @@ public final class RemoteSessionService: @unchecked Sendable {
         }
     }
 
-    public static let buildHost = RemoteSessionService(site: .buildHost(), registry: .standard)
-    public static let lightHost = RemoteSessionService(site: .lightHost(), registry: .standard)
-    public static let all = [buildHost, lightHost]
+    public static let inhouse = RemoteSessionService(site: .inhouse(), registry: .standard)
+    public static let light-host = RemoteSessionService(site: .light-host(), registry: .standard)
+    public static let all = [inhouse, light-host]
 
     /// The service of the site a tile is recorded on. A record of a site this build does not know
     /// throws: the tile then starts nowhere rather than on the wrong Mac.
@@ -124,7 +124,7 @@ public final class RemoteSessionService: @unchecked Sendable {
         while current.path != "/" {
             let rules = current.appending(path: "_Organisation/Codex/rules")
             if FileManager.default.fileExists(atPath: rules.path) {
-                // Skills carry the build scripts the rules name (`buildHost-run`, `build-run`).
+                // Skills carry the build scripts the rules name (`inhouse-run`, `build-run`).
                 let skills = current.appending(path: "_Organisation/Codex/skills").path
                 return [rules.path] + (FileManager.default.fileExists(atPath: skills) ? [skills] : [])
             }
@@ -231,6 +231,9 @@ extension RemoteSessionService {
         guard (record.runtime ?? .claude) == launch.runtime else {
             throw RemoteCommandError(command: "resume \(launch.runtime.rawValue) on \(record.key)", status: 2)
         }
+        // ADR 0063, stage 2: the process there may have outlived this app. Its relay comes back first,
+        // before anything below can fail on an unreachable Mac, and maintenance rebuilds the tunnel
+        // every 20 seconds even when this resume throws (TC#52, cause B).
         restoreRelay(local, record: record)
         startMaintenance()
         // Before anything can fail on an unreachable Mac: maintenance then mirrors the new conversation too.
@@ -248,6 +251,10 @@ extension RemoteSessionService {
         return configuration
     }
 
+    /// The record with the folders of the conversation this launch starts (a runtime switch: another
+    /// session, often another account folder, TC#167), saved on the maintenance queue so a concurrent
+    /// `note` cannot write the earlier folders back. It waits for a running maintenance round. A record
+    /// retired meanwhile is not written again.
     func following(_ launch: Launch, record: RemoteSessionRecord) throws -> RemoteSessionRecord {
         try maintenance.sync {
             guard let current = registry.record(for: record.tileID) else {

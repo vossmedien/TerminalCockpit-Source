@@ -28,6 +28,7 @@ public struct OrchestrationState: Codable, Equatable, Sendable {
     public var orchestratorThreadBreakdown: [String: TokenUsage]?
     /// Ordered direct-user project work. Nil retains documents written before project campaigns.
     public var projectLeadCampaigns: [ProjectLeadCampaign]?
+    /// Settled packages moved out of `workPackages` (TC#132), oldest first. Nil in states without any.
     public var archivedWorkPackages: [OrchestrationWorkPackage]?
 
     public init(

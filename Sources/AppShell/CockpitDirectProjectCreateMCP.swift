@@ -34,6 +34,7 @@ extension CockpitRootView {
             await finishDirectProjectCreate(creating, phase: .failed, error: error, store: store)
             return
         }
+        // Before and after (TC#168): only a project this request registered counts as new for the board list.
         await CockpitBoardProjectListing.take(projectController)
         let action = OrchestratorAction(
             kind: .createProject, path: creating.request.path, registerExisting: creating.request.registerExisting,

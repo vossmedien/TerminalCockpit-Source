@@ -4,6 +4,11 @@ import Foundation
 import ProjectFeature
 import ReleaseChannelFeature
 
+/// An external agent reads its worker's result from the receipt; the target project's lead owns
+/// acceptance and integration and gets the same result once as a Cockpit message (4bafdd04, 25.10.:
+/// only the external agent heard of commit 79bc66fc). One journal intent per delegation keeps a
+/// retried report from reaching the lead twice; without a bound lead the coordinator takes the report
+/// (`handExternalReportToCoordinator`).
 enum ExternalReportLeadNotice {
     enum Outcome: Equatable {
         case sent
@@ -79,6 +84,7 @@ enum ExternalReportLeadNotice {
         guard let lead else { return .noLead }
         let intent = intentID(report.delegationID)
         do {
+            // TC#398: the same content under any intent variant (moved, closed tile) counts as sent.
             if try await sent(intent) || ledger.delivered(report) {
                 return .alreadySent
             }
@@ -93,7 +99,7 @@ enum ExternalReportLeadNotice {
 
     /// The lead gets exactly one acceptance request. A worker with a native Goal binding gets the
     /// structured lead handback review; this notice stands in only where that package cannot be built
-    /// (e.g. a Claude worker without one, sample), never for a transient failure. Once sent, the
+    /// (e.g. a Claude worker without one, 4bafdd04), never for a transient failure. Once sent, the
     /// notice stands and no review follows; a persisted package keeps its own review retry. A delivered
     /// notice settles the report file.
     @MainActor
@@ -154,6 +160,9 @@ extension CockpitRootView {
         }
     }
 
+    /// A waiting notice was never typed and its report file is already settled, so rejecting it with the
+    /// old binding would lose the report (31.10.2026: three reports, when a lead returned to its source
+    /// thread). It moves to the project's current lead; the caller then closes the old intent.
     func movesExternalReportNotice(_ record: NativeInstructionRecord) async -> Bool {
         guard record.receipt.authorizationScope == ExternalReportLeadNotice.scope,
               let id = record.receipt.authorizationID, let old = record.receipt.projectLead,

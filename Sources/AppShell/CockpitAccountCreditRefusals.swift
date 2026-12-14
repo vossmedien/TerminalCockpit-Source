@@ -2,6 +2,11 @@ import ClaudeCLIAdapter
 import CoreDomain
 import Foundation
 
+/// The account-level proof that a provider refused work for lack of credit ("Credit balance is too low"):
+/// the time of the last real refusal per account, persisted. A tile's own read ends with its binding, so
+/// a rollback or an app restart lost the proof and the next episode chose the same empty account again
+/// (lead 2BFD4C58, 3.11. 17:15 and 4.11.2026 01:17). Candidate selection, the start check before the
+/// source stops and the group's still-wanted check all read it through `accountOutOfCredit`.
 enum CockpitAccountCreditRefusals {
     static let key = "cockpit.account-credit-refusals"
 
@@ -21,6 +26,9 @@ enum CockpitAccountCreditRefusals {
         return refused
     }
 
+    /// The reads of one activity pass; each was taken while its tile was bound to `target.accountID`. Only an
+    /// account billed per use is read by `accountOutOfCredit`, so a subscription gets no marks, and what one
+    /// got before (answer marks until 4.11.2026) goes with its next read.
     static func observe(
         _ reads: [(ClaudeActivityMonitor.Target, ClaudeTranscript)], defaults: UserDefaults = .cockpit,
     ) {

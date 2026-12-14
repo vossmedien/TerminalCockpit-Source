@@ -1,6 +1,10 @@
 import AppKit
 import Foundation
 
+/// A demand for the question loop's periodic upkeep (TC#81, analysis §4.6): an area that needs a slot's
+/// result holds a lease of its kind. A leased slot keeps its cadence only while one of its leases is held;
+/// without one it runs on the safety net (`CockpitSlotPolicy.safetyNet`). Questions, approvals, delivery,
+/// stop control and the launch hold take no lease: they run every tick.
 enum CockpitLoopLease: String, CaseIterable, Sendable {
     /// A Cockpit window is on screen: not minimized, not hidden, not fully covered.
     case visible
@@ -57,6 +61,7 @@ enum CockpitLoopDemand {
         let windows = NSApp?.windows ?? []
         leases.observe(.visible, needed: windows.contains(where: isOnScreen), now: now)
         leases.observe(.focused, needed: NSApp?.isActive == true, now: now)
+        // A fresh subscription refusal (TC#165) owes its sender a switch and an answer within a minute.
         let refused = ClaudeActivityMonitor.shared.subscriptionRefusals.values.contains {
             ($0.at ?? .distantPast) > now.addingTimeInterval(-120)
         }

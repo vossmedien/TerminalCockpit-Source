@@ -44,6 +44,8 @@ public struct ProjectDataClassification: Codable, Equatable, Sendable {
     }
 }
 
+/// The default class when a project has no recorded entry. Customer projects keep the existing rule
+/// (ADR 0039); MessingNo is private by the user's decision; everything else starts locked.
 public enum ProjectDataClassRule {
     /// Projects the user named as private up front (D2).
     public static let privateProjectNames: Set<String> = ["messingno", "messing no"]

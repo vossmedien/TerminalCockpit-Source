@@ -1,6 +1,10 @@
 import CompanionFeature
 import Foundation
 
+/// How often the Mac reads the iPhone's command zone (TC#59, ADR 0022). At rest the question loop's
+/// tick reads it, as before. Every second only while the phone's presence lease holds or a command was
+/// read in the last `commandWindow`; a CloudKit refusal for load sends it back to the tick for at least
+/// `refusalRest`, or as long as CloudKit asked.
 @MainActor
 final class CockpitCompanionReceivePacer {
     enum Pace: Equatable {

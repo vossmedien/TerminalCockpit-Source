@@ -180,6 +180,7 @@ extension CockpitRootView {
         in inbox: DelegationInbox,
     ) async {
         do {
+            // An approved start read back from the inbox is a board start only as this run's own click (TC#36).
             guard !CockpitBoardStart.isUnclicked(request) else {
                 throw ExternalDelegationRefusal(String(localized: "Die external_agent_id ist ungültig.", bundle: .main))
             }

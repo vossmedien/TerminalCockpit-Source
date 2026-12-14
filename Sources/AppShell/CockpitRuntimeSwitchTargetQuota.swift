@@ -4,6 +4,10 @@ import Foundation
 import SessionFeature
 import UsageFeature
 
+/// A switch onto an account its own reading proves used up is refused in prepare, before the source is
+/// quiesced: the tile stays as it is, nothing restarts, and the refusal names the account and its reset.
+/// #162 (E2E 2012, 26.11.2026): a switch of C9ECA7B2 onto Claude account d9608562 at 0 % stopped the
+/// tile twice, met Claude's limit menu and rolled back with only "Ergebnis unbestätigt".
 extension CockpitRootView {
     func requireRuntimeSwitchTargetQuota(_ target: SessionRuntimeTarget, now: Date = Date()) throws {
         let account = target.accountID, usage = usageController.state(for: account)

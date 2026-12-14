@@ -1,3 +1,7 @@
+/// Where an inbox answer goes, decided per question (TC#141, ADR 0065): its own question, named by its
+/// request ID (the question's inbox event ID), takes it while open; closed, the answer goes as a note,
+/// held only by the note rule every `cockpit_note` follows. An answer that waited for any newer question
+/// deadlocked when that question itself waited for the answer.
 public enum InboxAnswerRoute: Equatable, Sendable {
     /// Its own question is open: the answer is typed into it.
     case answer

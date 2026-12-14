@@ -5,6 +5,7 @@ public extension BoardWorkerLoss {
     static let orphanedGrace: TimeInterval = 5 * 60
     static let missingReceiptOrphanGrace: TimeInterval = 10 * 60
 
+    /// True when a bound ticket in "In Arbeit" has no open tile/launch and its receipt is missing or stale (TC#318).
     static func isOrphanedBinding(
         _ item: BoardItem, fact: BoardWorkerFact, receiptUpdatedAt: Date?,
         tileOpen: Bool, hasPendingLaunch: Bool = false, now: Date = Date(),
@@ -22,6 +23,7 @@ public extension BoardWorkerLoss {
         }
     }
 
+    /// Unbound tickets in "In Arbeit" without an active reservation, in-flight start, or accepted verdict (TC#318).
     static func unboundInProgressCandidates(
         _ items: [BoardItem], starting: [BoardIssueReference], inFlight: Set<BoardIssueReference>,
         decidedTickets: Set<Int> = [], now: Date = Date(),
@@ -42,6 +44,7 @@ public extension BoardWorkerLoss {
 }
 
 public extension BoardWorkflow {
+    /// Returns an unbound ticket stuck in "In Arbeit" to "Bereit" with a comment (TC#318).
     @discardableResult
     func releaseUnboundInProgress(_ reference: BoardIssueReference) async throws -> BoardItem? {
         var released = false

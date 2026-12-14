@@ -11,6 +11,7 @@ struct CockpitQuestionPopups: View {
     var choose: (CockpitQuestion, TerminalChoice) -> Bool = { _, _ in false }
     /// The orchestration dashboard lists every question and approval itself under "Braucht dich".
     var hidesCoordinatorQuestions = false
+    /// Submits a comma-separated batch answer (`Q33 ja, Q35 A`; TC#233); nil uses `submitLocally` on `batchDesk`.
     var submitBatch: (@MainActor (String) async -> InboxBatchAnswerResult)?
     var batchDesk = InboxDecisionDesk(inbox: .standard)
 
@@ -24,6 +25,8 @@ struct CockpitQuestionPopups: View {
         return marks.frozen == nil ? CockpitQuestionShortIDs.shared.sorted(items) : items
     }
 
+    /// The questions shown when the user folded the stack away; a question not among them unfolds it again,
+    /// so the stack covers no tiles while nothing new asks (16.11.2026: five cards stood over the tiles).
     @State private var collapsedIDs: Set<String>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -150,6 +153,11 @@ struct CockpitQuestionPopups: View {
     }
 }
 
+/// What the stack keeps itself while the pointer is over the cards; forgotten once it leaves them. A card
+/// put off leaves through the center alone (`isPresentationSnoozed`), and one put off when the cards froze
+/// joins them again at the end once it comes back: hidden by a mark of its own and missing from the frozen
+/// cards, it stayed away after "Zurückholen" or its return until the pointer left the stack, which an
+/// accessibility press or a click that stays over the stack never does (#161, build 2014).
 @MainActor
 struct CockpitQuestionStackMarks {
     /// Answered here: it leaves at once, the user expects that move; words that did not go out keep it.

@@ -197,6 +197,13 @@ enum OrchestrationPrompt {
     """
 }
 
+/// A coordinator prompt from `OrchestrationPrompt.make` in two parts: the rules before the boundary repeat
+/// byte for byte between rounds, so a runtime that starts a fresh process per call (Claude) sends them as
+/// its cached system prompt; the message holds task data, the live counts and the chat (TC#155: only the
+/// 2 501-token system prompt was cached, 4 % of 1.24 M input tokens). The boundary is a per-launch nonce
+/// that task data cannot forge, so `stable` never holds task data; a prompt without it is all message.
+/// TC#155c: the controller adds one control line (also a per-launch nonce) with the call's trigger and
+/// whether a persistent coordinator session must start afresh; it is removed from `message` and `joined`.
 public struct OrchestrationPromptLayout: Equatable, Sendable {
     static let boundary = "\n<<STABLE_COORDINATOR_RULES_END " + UUID().uuidString + ">>\n"
     static let controlMarker = "\n<<COORDINATOR_CONTROL " + UUID().uuidString + ">> "

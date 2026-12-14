@@ -5,6 +5,10 @@ import PersistenceAPI
 import ProjectFeature
 import SessionInsightFeature
 
+/// Reversibly archives or restores tasks whose session tile is closed or deleted (finding #24).
+/// Only the saved projection changes; native Goals, history and acceptance stay untouched.
+/// `close_stalled` names delegations instead of tasks: each one listed in `stalled_delegations` without a
+/// result ends with the caller's reason (#75), on the same durable request and receipt.
 public struct WorkflowOrphanControlRequest: WorkflowControlIntent, Identifiable {
     public enum Action: String, Codable, Sendable {
         case archiveOrphaned = "archive_orphaned"
@@ -83,6 +87,11 @@ public struct WorkflowOrphanControlRequest: WorkflowControlIntent, Identifiable 
             && projectID == other.projectID && taskIDs == other.taskIDs && reason == other.reason
     }
 
+    /// A tile may act only in its own project; an external operator needs the user's control setting.
+    /// `controlToken`: the token this process holds (helper: tool field or environment; app: its
+    /// keychain). An external request must carry a proof the helper made from the caller's token for
+    /// exactly this request; the app checks it with its own copy, so a hand-written file or a rotated
+    /// token archives nothing (as `CockpitControlGate`; review of f6ed64ff4, 12.11.2026).
     public func authorize(in snapshot: SessionInsightSnapshot, controlToken: String? = nil) throws {
         guard version == Self.currentVersion, snapshot.freshness() == .current else {
             throw WorkflowTaskControlError.invalid("version_or_snapshot")

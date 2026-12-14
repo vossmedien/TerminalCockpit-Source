@@ -18,6 +18,9 @@ struct TerminalRendererReveal: Sendable {
     var path: Path = .intact
 }
 
+/// Performance log points of the renderer pool (TC#83): reveal time until the first complete
+/// frame, renderer rebuilds and parks. Read with
+/// `log stream --predicate 'subsystem == "de.exampleorg.TerminalCockpit" && category == "Performance"'`.
 @MainActor
 enum TerminalRendererMetrics {
     nonisolated static let logger = Logger(subsystem: "de.exampleorg.TerminalCockpit", category: "Performance")

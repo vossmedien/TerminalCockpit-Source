@@ -4,6 +4,14 @@ import Foundation
 import OrchestrationFeature
 import SessionFeature
 
+/// Marked fallback (TC#270): Claude Code's app grant for Computer Use ("Computer Use wants to control
+/// these apps"). Verified on Claude Code 2.1.337 (06.12.2026) and docs (code.claude.com/docs/en/computer-use):
+/// Claude asks once per app and session, also in bypass mode, and no pre-configuration or CLI setting
+/// grants apps ahead. Therefore key confirmation remains a marked fallback in the ratchet allowlist.
+/// Unlike a permission prompt it draws its two options without numbers, ignores digits and starts on "Deny".
+/// Screen and keys observed in a real terminal on 2.1.325 (16.11.2026): ↓ moves to "Allow for this session
+/// (N apps)", Return grants, Esc denies. The card numbers the rows in screen order, so "Deny" stays option 1
+/// and the Cockpit's yes/no YOLO, which takes an agreeing first option, never grants an app.
 enum ClaudeComputerUsePrompt {
     static let deny = 1
     static let allow = 2

@@ -143,6 +143,8 @@ enum CockpitFinishedWork {
     static let presentation = CompletionPresentationGate()
 }
 
+/// Goals whose finish went into the chat, kept across restarts: a session that worked on after its
+/// goal and rested again reported the same goal five times (Location Guru, 30.09.2026).
 @MainActor
 enum CockpitFinishedGoals {
     static let key = "cockpit.finished-goals.noted"

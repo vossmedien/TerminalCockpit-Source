@@ -1,6 +1,11 @@
 import Foundation
 import ProjectFeature
 
+/// TC#400: the Cockpit's own proof that a commit is already integrated: it is an ancestor of the repository's
+/// integration target (`GitParallelWork.integrationTarget`, origin/<default> when it includes the local one).
+/// Only Git read commands run; the lead's text never counts as the proof. Used where a lead closes work whose
+/// content landed on the default branch another way: `accepted` after `changesRequested` on the same revision,
+/// and the `superseded` end of `cockpit_delegate_cancel`.
 public enum IntegratedRevision {
     public struct Check: Equatable, Sendable {
         /// "origin/main@<12 hex>" when proven; nil otherwise.

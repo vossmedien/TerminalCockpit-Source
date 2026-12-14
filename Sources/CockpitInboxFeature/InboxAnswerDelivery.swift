@@ -1,5 +1,9 @@
 import Foundation
 
+/// Where an inbox answer stands between attempts (TC#133). Stored in its receipt; older readers ignore it.
+/// An answer that could not go in yet waits durably for its session and over restarts, instead of failing
+/// after five minutes. Only an attempt that typed nothing waits again, and only up to
+/// `InboxAnswerPolicy.deliveryLimit` of one app run: then it fails with its reason (TC#405).
 public struct InboxAnswerDelivery: Codable, Equatable, Sendable {
     public enum State: String, Codable, Sendable {
         /// Queued again: the next attempt is due at `nextAttemptAt`.
@@ -35,6 +39,8 @@ public struct InboxAnswerDelivery: Codable, Equatable, Sendable {
 public enum InboxAnswerAttempt: Equatable, Sendable {
     /// The session took the answer for its question.
     case delivered
+    /// The pick for one of several questions whose hook waits is kept; nothing went to the session yet
+    /// (TC#288). The words name the questions still open.
     case kept(String)
     /// Nothing was typed: the session is busy, its dialog not readable, its question is not recognized
     /// again yet after a start, or an input request of the session holds notes (`InboxAnswerRoute.holdNote`).
@@ -44,6 +50,8 @@ public enum InboxAnswerAttempt: Equatable, Sendable {
     case stuck(String)
     /// The answered question is no longer open (answered, changed, closed): the answer becomes a note.
     case questionClosed
+    /// The note carrying the answer was handed to the session's durable input journal; `questionOpen`
+    /// where it answers a lead's open prose question (TC#147) rather than a closed one.
     case noteQueued(intentID: String, questionOpen: Bool = false)
     /// Cannot be delivered and must not be retried (session gone, no right, words partly typed).
     case failed(String)
@@ -52,6 +60,7 @@ public enum InboxAnswerAttempt: Equatable, Sendable {
 /// The next step for an answer after an attempt.
 public enum InboxAnswerStep: Equatable, Sendable {
     case done(String?)
+    /// Kept as a pick, not delivered: the receipt ends, its detail names the open questions (TC#288).
     case kept(String)
     case wait(InboxAnswerDelivery)
     case trackNote(InboxAnswerDelivery)
@@ -64,7 +73,11 @@ public enum InboxAnswerPolicy {
     /// About half an hour of retries for a stuck answer (20 s, 40 s, 80 s, then every two minutes); within one
     /// app run `deliveryLimit` ends it first.
     public static let stuckLimit = 15
+    /// TC#405: an answer that typed nothing waits at most this long in one app run, then fails with its last
+    /// reason. Without it a waiting answer stayed `queued` for hours (Q608: 418 attempts in 16 hours).
     public static let deliveryLimit: TimeInterval = 15 * 60
+    /// TC#405: a note handed to the session's journal and still unaccepted after this long is withdrawn while
+    /// it still waits, else left unconfirmed; a lead's turn may run long, so it gets more time than an attempt.
     public static let noteLimit: TimeInterval = 60 * 60
 
     /// However often the app restarts, an answer ends at the latest this long after its entry.
@@ -168,6 +181,8 @@ public enum InboxAnswerPolicy {
 }
 
 public extension InboxDecisionDesk {
+    /// An answer the app handed to its session's journal itself (a lead's prose question, TC#147): the
+    /// claim comes before the receipt, so no pass runs it as an answer, and it is followed like a note.
     func followNote(_ request: InboxActionRequest, delivery: InboxAnswerDelivery) throws {
         try write(request.id, to: Self.claimName(request.id), exclusive: true)
         try trackNote(

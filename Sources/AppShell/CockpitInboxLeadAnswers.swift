@@ -6,6 +6,11 @@ import Foundation
 import OrchestrationFeature
 
 extension CockpitRootView {
+    /// The registered lead of a worker's project answers the worker's question by text too (TC#76, user line
+    /// 26.11.2026: what is not critical, lead or YOLO answer). Never a tool approval (`toolApprovalOpen`: no
+    /// agent's own question form, a Codex approval, or a hook approval or plan waiting in the tile), never what
+    /// YOLO leaves to the user (`CockpitYoloAnswerPolicy.criticalReason`, wider than protected ground; the
+    /// entry's body is bounded, the question's whole text and the dialog on screen count). Only a question.
     static func leadMayAnswerWorker(
         _ caller: String, on event: InboxEvent, workerLead: SessionID?, toolApprovalOpen: Bool,
         questionTexts: [String],
@@ -106,6 +111,7 @@ extension CockpitRootView {
         )
     }
 
+    /// Answers a live Codex approval request directly over the app-server protocol (zero keystrokes, TC#270).
     func answerCodexProtocolPermission(
         _ approval: CodexNativePendingApproval, session: WorkspaceSession, choice: TerminalChoice, label: String,
     ) async -> DialogAnswerOutcome {

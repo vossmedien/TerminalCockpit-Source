@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// The wait before a switch: names the step, shows how long it has been waiting and, while it waits for
+/// a running source turn, offers to continue without waiting instead of blocking for five minutes
+/// (29.10.2026).
+///
+/// The elapsed time is not polled: a few one-shot updates mark the milestones. A periodic redraw in the
+/// app shell is reserved for the usage freshness row (ADR 0043, `check-ui-thread-io.sh`).
 struct PreviewWaitStatus: View {
     let startedAt: Date
     let waitsForSourceTurn: Bool

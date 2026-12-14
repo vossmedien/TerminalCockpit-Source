@@ -1,6 +1,9 @@
 import Foundation
 
 public extension ClaudeTranscript {
+    /// The `revision` a `read` would return now, from one `stat` and without parsing: a poller that
+    /// only watches for writes parsed every Claude tail each ten seconds for it (19.10.2026, build
+    /// 1612: `ClaudeOrchestrationWorkers.pollOnce` ~40 % of one worker thread).
     static func currentRevision(sessionID: UUID, workingDirectory: URL, configurationDirectory: URL?) -> String? {
         let url = ClaudeTranscriptStore.transcriptURL(
             sessionID: sessionID, workingDirectory: workingDirectory, configurationDirectory: configurationDirectory,

@@ -20,6 +20,13 @@ public struct CockpitBoardAcceptance: Sendable {
         foundationHome: URL(filePath: NSHomeDirectory(), directoryHint: .isDirectory),
     )
 
+    /// The throwaway control token `Scripts/perf-lab/run.sh` writes per start; nil outside the lab (TC#429).
+    static let labControlTokenFile = controlTokenFile(
+        environment: ProcessInfo.processInfo.environment,
+        bundleID: Bundle.main.bundleIdentifier,
+        foundationHome: URL(filePath: NSHomeDirectory(), directoryHint: .isDirectory),
+    )
+
     static let simulatedRateLimitResetAt = simulatedRateLimitReset(
         arguments: CommandLine.arguments,
         environment: ProcessInfo.processInfo.environment,
@@ -58,6 +65,16 @@ public struct CockpitBoardAcceptance: Sendable {
               seconds.isFinite, (1 ... 900).contains(seconds)
         else { return nil }
         return now.addingTimeInterval(seconds)
+    }
+
+    /// The ad-hoc signed lab reaches no keychain, so it reads its control token from its own home. Any other
+    /// process, the installed app above all, gets no path here, whatever file or environment it finds.
+    static func controlTokenFile(
+        environment: [String: String], bundleID: String?, foundationHome: URL,
+    ) -> URL? {
+        guard isIsolatedLab(environment: environment, bundleID: bundleID, foundationHome: foundationHome)
+        else { return nil }
+        return foundationHome.appending(path: ".perf-lab/control-token")
     }
 
     private static func isIsolatedLab(

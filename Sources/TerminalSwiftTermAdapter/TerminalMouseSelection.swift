@@ -1,5 +1,9 @@
 import Foundation
 
+/// A selection the CLI made itself from the mouse reports it got (Claude Code with mouse
+/// tracking): a drag or a double or triple click, which the CLI answers by copying the text with
+/// OSC 52. Only then is it armed. Any other byte sent to the CLI, and any new press, ends it;
+/// Claude drops its selection on the same keys and clicks (replay on 2.1.284, 29.09.2026).
 struct TerminalMouseSelection {
     struct Armed: Equatable {
         /// What the CLI copied.

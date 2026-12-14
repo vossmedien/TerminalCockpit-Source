@@ -6,7 +6,7 @@ import OrchestrationFeature
 /// `CockpitSessionPresentationFacts` computed once per change of what they read, and exact on every
 /// read: an acting gate (sleep, close, limit switch, CLI restart) gets what a computation at that very
 /// moment yields. There is no TTL; the 0.5 s loop copy it replaces let gates act on a turn that had
-/// already begun (codex review P1 on sample). An entry serves while
+/// already begun (codex review P1 on 0b00a609). An entry serves while
 /// 1. no tracked observable input changed (`withObservationTracking`; `onChange` only marks it stale),
 /// 2. its `Key` is equal: owner, view state, `CockpitSessionFactsInputs.untrackedRevision` (statics and
 ///    `@ObservationIgnored` fields), `stateChangeCount` and the runtime fingerprint (`isRunning` and the
@@ -80,6 +80,7 @@ final class CockpitSessionFactsStore {
     @ObservationIgnored private(set) var computations = 0
     @ObservationIgnored private(set) var shadowMismatches = 0
     @ObservationIgnored var counts = CockpitSessionFactsCounts()
+    /// Every computed value goes to the per-session rows the views read (TC#79); gates read here.
     @ObservationIgnored let rows: CockpitSessionRows?
 
     init(shadowCheck: Bool = CockpitSessionFactsShadow.isEnabled, rows: CockpitSessionRows? = nil) {
@@ -144,6 +145,11 @@ final class CockpitSessionFactsStore {
         return computed.value
     }
 
+    /// Bumps the reset pulse at most once per main-actor turn. Nested tracking hands the pulse to the
+    /// enclosing reader, so a view body that computed here is evaluated again by the next bump. Facts
+    /// that are not served (volatile) are computed by every reader: with a bump per computation two
+    /// bodies of one SwiftUI transaction invalidated each other without end (TC#69). Registrations of
+    /// this turn end with the next turn's first computation; until then they fire into nothing.
     private func endEarlierRegistrations() {
         guard !resetThisTurn else { return }
         resetThisTurn = true

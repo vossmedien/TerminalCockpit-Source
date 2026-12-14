@@ -18,6 +18,8 @@ struct CompanionLanePacket: Codable, Equatable {
     }
 }
 
+/// A frame as read: its packets and, from senders since TC#57/#60, their numbers and the cursors it
+/// carries. Older senders leave the numbers out; older readers ignore them.
 struct CompanionLaneContents: Equatable {
     var packets: [CompanionLanePacket]
     /// The sender's run and the numbers of the first and last packet. An answer leaves out older

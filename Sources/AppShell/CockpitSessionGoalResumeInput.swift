@@ -27,6 +27,8 @@ struct SessionGoalResumeUnsent: LocalizedError {
 /// resume port calls it, while holding the tile's typing lock and its durable opening fence.
 enum SessionGoalResumeInput {
     static let command = "/goal resume"
+    /// Measured on codex-cli 0.174.0 (TC#268 P7, 06.12.2026): a retained CLI owns the thread writer,
+    /// so a second app-server client is refused with `already has an active writer`; typing stays marked.
     static let fallbackReason = "gehaltener Codex-CLI-Prozess besitzt den Thread-Writer"
 
     @MainActor

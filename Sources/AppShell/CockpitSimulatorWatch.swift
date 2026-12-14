@@ -2,6 +2,10 @@ import CodexRuntime
 import CoreDomain
 import Foundation
 
+/// A worker that boots a simulator shuts it down when it finishes (worker role). A booted simulator
+/// whose owner ended keeps hundreds of processes alive (16.11.2026: "Pling Live Timeline 96373" with its
+/// creator gone, two simulators over 320 processes). Who booted it is not provable, and the user may
+/// use one by hand, so the Cockpit only reports: once per booted set, while no session works.
 struct CockpitBootedSimulator: Equatable, Sendable {
     let udid: String
     let name: String

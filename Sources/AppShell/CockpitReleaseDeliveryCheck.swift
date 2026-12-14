@@ -4,6 +4,12 @@ import Foundation
 import ProjectFeature
 import ReleaseChannelFeature
 
+/// The one read of "does this tile deliver a release right now?" (SPAR-AC-9). Control stop, close, pause
+/// and runtime switch each take down only their own tile, so only that tile's own delivery refuses them:
+/// it holds its project's release lease, or it created the candidate whose build really runs.
+/// 26.11.2026 (#159, E2E 2012): any lease in the project refused every stop, and lead FBA3B6 could not
+/// stop its worker 5F62AC6F while EC33C3 held the lease for candidate 2013. The runtime switch had the
+/// same narrowing since 16.11.2026 (085).
 extension CockpitRootView {
     /// A session knows its worktree, not always its project: both map to the same release channel. A
     /// candidate left `building` by a killed helper (`kill -9`) has no living build process and binds

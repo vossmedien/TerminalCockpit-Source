@@ -26,6 +26,8 @@ public struct ExternalDelegationReceipt: Codable, Equatable, Sendable {
         /// exist, so never send the same work again blindly. A reopened session or a late report still
         /// settles it (`mayStillReport`).
         case ended
+        /// The worker ran but provably never took its brief in, also not after the Cockpit's own retries;
+        /// nothing was worked on, so sending the work again is safe. `reason` says why (TC#153).
         case failedStart = "failed_start"
     }
 
@@ -35,6 +37,7 @@ public struct ExternalDelegationReceipt: Codable, Equatable, Sendable {
         public var summary: String
         public var path: String?
         public var nextStep: String?
+        /// TC#376: `completes_ticket` of the report; nil when not given and in older receipts.
         public var completesTicket: Bool?
         public var reportedAt: Date
 
@@ -67,13 +70,27 @@ public struct ExternalDelegationReceipt: Codable, Equatable, Sendable {
     /// Why a `received` request has not been planned yet, as the Cockpit last decided. Nil in older
     /// receipts; a separate field, since `reason` on `received` means the request was decided.
     public var waitingFor: String?
+    /// TC#230: the reason passed via `allow_overlap` when the lead explicitly overrode a file overlap;
+    /// nil otherwise (and in older receipts).
     public var allowOverlap: String?
     /// What the Cockpit noticed about a still `started` worker (ready without a report); never ends it.
     public var attention: String?
+    /// When and why a lead closed this delegation without a result (`cockpit_tasks close_stalled`, #75). It
+    /// leaves `stalled_delegations` until the receipt changes again; a later report still records.
     public var stallClosedAt: Date?
     public var stallClosure: String?
+    /// TC#243: the delegation that replaced this one (`continues`, or the same board ticket of the same lead
+    /// outside a shared plan). Set once, never cleared; it makes the delegation settled for good: no
+    /// relaunch, reopen or account switch continues it. A late original report of its worker still records,
+    /// the end state stays. Nil in older receipts and for every delegation nobody replaced.
     public var supersededBy: String?
+    /// #348: when the delegation's owner withdrew it before its start (`cockpit_delegate_cancel`, only from
+    /// `received` or `approved`). The receipt ends as `declined`, `reason` carries the owner's reason. Set
+    /// once; the app frees file claims and the ticket binding from it (`CockpitDelegationWithdrawal`).
     public var withdrawnAt: Date?
+    /// TC#400: the proof a `superseded` end carried (`cockpit_delegate_cancel` with `superseded_commit` or
+    /// `superseded_ticket`): the delegation's content is done on the default branch another way. Set with
+    /// `withdrawnAt`; nil for every other end and in older receipts.
     public var supersededProof: String?
     /// The one request to report, kept here so a restart does not repeat it.
     public var reportNudgedAt: Date?
@@ -83,6 +100,8 @@ public struct ExternalDelegationReceipt: Codable, Equatable, Sendable {
     public var sessionID: String?
     /// The tile that asked for this delegation (the helper's tile ID); nil from agents and in older receipts.
     public var requesterSessionID: String?
+    /// The external agent accepts and integrates the result itself (`keep_acceptance`, TC#64): the
+    /// project's lead is not asked. Nil: the lead accepts, or without one the coordinator.
     public var requesterAccepts: Bool?
     /// The project's lead got this report for acceptance as text, without a handback package; its
     /// `cockpit_lead_decision` is then recorded on this receipt (`leadDecidesWithoutRequester`).
@@ -132,6 +151,9 @@ public struct ExternalDelegationReceipt: Codable, Equatable, Sendable {
         updatedAt = now
     }
 
+    /// Whether the project's lead alone decides this delegation without a handback package and without a
+    /// requesting tile: a board start of a Claude or OpenCode worker (TC#34), or an external agent's report
+    /// the Cockpit handed to the lead as text (`leadAskedAt`, TC#64). No other agent's receipt opens.
     public var leadDecidesWithoutRequester: Bool {
         guard requesterSessionID == nil, !externalAgentID.isEmpty else { return false }
         return leadAskedAt != nil || (externalAgentID == DelegationInbox.boardStartAgentID
@@ -148,6 +170,8 @@ public struct ExternalDelegationReceipt: Codable, Equatable, Sendable {
         report == nil && [.started, .ended, .failedStart].contains(state)
     }
 
+    /// Records the worker's report once: a later one leaves the first in place. A stop's end report only
+    /// stands in for it: the reopened worker's own report replaces it (TC#55).
     @discardableResult
     public mutating func record(_ report: DelegationReport, now: Date = Date()) -> Bool {
         guard self.report == nil || self.report?.isStopEndReport == true && !Self.isStopEndReport(report)

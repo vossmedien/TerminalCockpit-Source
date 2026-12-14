@@ -4,6 +4,10 @@ import OpenCodeAdapter
 import PersistenceAPI
 import UserNotifications
 
+/// The free OpenCode models, refreshed at app start and then daily off the main thread
+/// (`OpenCodeFreeModelCatalog` decides when a fetch is due). A new free model becomes selectable as
+/// soon as the bundled policy table records its data policy; one without stays blocked and the user
+/// gets one info note per newly blocked model (user decision 17.10.2026).
 @MainActor
 final class OpenCodeFreeModels {
     static let shared = OpenCodeFreeModels()

@@ -84,6 +84,7 @@ extension CockpitBoardLeadStart {
         }
     }
 
+    /// In work, unmirrored reservations and in-flight starts; project-limit refusals name them (TC#201, TC#312).
     static func requireWIPLimit(
         _ reference: BoardIssueReference, repository: String, board: CockpitBoardLeadView,
         bindings: CockpitBoardLeadBindings, inFlight: Set<BoardIssueReference> = CockpitBoardStart.inFlight,

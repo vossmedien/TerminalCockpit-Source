@@ -4,6 +4,10 @@ import Foundation
 import OrchestrationFeature
 import Synchronization
 
+/// The in-memory archive of closed, ended tiles (perf-1981 fix 3, decision 20.11.2026): they leave the
+/// hot `workspaceSessions` every slot, projection and view iterates, and stay persisted, listed under
+/// closed tiles and reopenable. The rule is `SessionArchiveRule`; this file gathers its inputs once per
+/// pass, plans the moves and keeps the counts for the `perf-rates` line.
 enum CockpitSessionArchive {
     /// What one pass knows; every set is read once, never per session.
     struct Inputs {

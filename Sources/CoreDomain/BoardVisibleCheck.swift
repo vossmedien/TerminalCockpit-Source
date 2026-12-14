@@ -1,5 +1,7 @@
 import Foundation
 
+/// TC#330: judges whether an evidence line reports an executed, passing visible/E2E check rather than
+/// only carrying the prefix while stating that E2E is still open, pending, skipped or failed.
 public enum BoardVisibleCheck {
     private static let prefixes = ["sichtbeleg:", "sichtprüfung:", "e2e:"]
 

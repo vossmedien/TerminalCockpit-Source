@@ -16,11 +16,14 @@ public struct OpenCodeAccountIdentity: Codable, Equatable, Identifiable, Sendabl
     }
 }
 
+/// The one stored list of OpenCode accounts. Every account is one the user added: there is no
+/// built-in account any more, so the list may be empty (ADR 0039, Nachtrag 3.11.2026). Reading is
+/// synchronous and cheap; the app's controller mirrors the list for the UI.
 public enum OpenCodeAccountStore {
     public static let storageKey = "cockpit.opencode.accounts"
     /// Set once the legacy entry was retired or kept (`retireLegacyAccount`).
     public static let legacyRetiredKey = "cockpit.opencode.legacy-account-retired"
-    /// `sample-0000-4000-8000-000000000001`, the account earlier builds put into every list. It is
+    /// `0C0DE000-0000-4000-8000-000000000001`, the account earlier builds put into every list. It is
     /// no longer injected; tiles, receipts and restores bound to it still count as OpenCode.
     public static let legacyAccountID = AccountID(rawValue: UUID(uuid: (
         0x0C, 0x0D, 0xE0, 0x00, 0x00, 0x00, 0x40, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,

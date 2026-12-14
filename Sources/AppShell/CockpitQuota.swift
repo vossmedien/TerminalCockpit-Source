@@ -2,6 +2,8 @@ import ClaudeCLIAdapter
 import Foundation
 import UsageFeature
 
+/// What a session may still use of its account, 0…100: the tightest window that holds it.
+/// Every window is its own limit; none is added to or averaged with another (19.10.2026).
 enum CockpitQuota {
     /// Claude's five-hour window and week hold every model; a model with a week of its own
     /// ("Current week (Fable)") is held by that week too. Its name is matched inside the session's
@@ -26,6 +28,10 @@ enum CockpitQuota {
         )
     }
 
+    /// The reading that admits automatic work on a Claude account before its model is chosen: the plan's
+    /// windows, and any model week used up before its reset holds the whole account, since the worker may
+    /// run that model (TC#247). A partly used model week still holds only its model; after its reset it is
+    /// unknown like every window. The account's number elsewhere stays `claudeRemaining(model: "")`.
     static func claudeAutomaticRemaining(_ usage: ClaudeUsageSnapshot?, now: Date) -> Double? {
         let exhaustedModelWeek = usage?.modelWeeks.values
             .contains { $0.applies(at: now) && $0.remainingPercent <= 0 } == true

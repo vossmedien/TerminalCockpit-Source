@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// Project leads and the orchestrator never carry a native goal: not their role, not their first and
+/// not any later concrete request (user rule 18.10.2026). Their instructions say what they do; an
+/// ended or cleared lead goal set again by the Cockpit looped lead and stop hook endlessly (capcom
+/// 83C388, sixt D7BFD1, 17.10.2026). Workers keep their goals.
 @MainActor
 enum CockpitGoalFreeRoles {
     /// Refreshed from the orchestration settings by the root view; `CockpitClaudeGoals.set` reads it.

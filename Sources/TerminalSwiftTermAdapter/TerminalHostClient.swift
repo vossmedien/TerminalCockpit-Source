@@ -15,6 +15,8 @@ public struct TerminalHostClient: Sendable {
         public let reattached: Bool
         public let offset: UInt64
         public let replay: [UInt8]
+        /// The replay still on the answering connection, for a background reader (TC#84); then
+        /// `replay` is empty. Not part of the equality: it is a transport, not a result.
         let pendingReplay: HostPendingReplay?
 
         init(
@@ -34,7 +36,14 @@ public struct TerminalHostClient: Sendable {
         }
     }
 
+    /// The protocol-v2 socket attachment (ADR 0038, Stufe 5), read by `bundled()`: on while the
+    /// key is missing (TC#83); `defaults write de.exampleorg.TerminalCockpit
+    /// cockpit.terminal.host-direct-stream -bool false` runs the attach client again from the
+    /// next tile start. The output scheduler, keystroke path and total limit of TC#82 apply only
+    /// to the direct stream.
     public static let directStreamKey = "cockpit.terminal.host-direct-stream"
+    /// Reattaching off the main actor (TC#84), read by `bundled()`: on while the key is missing;
+    /// `-bool false` connects, attaches and parses the replay on the main actor again.
     public static let backgroundAttachKey = "cockpit.terminal.background-attach"
 
     public let executable: URL
@@ -42,6 +51,7 @@ public struct TerminalHostClient: Sendable {
     let timeout: TimeInterval
     /// Tiles subscribe over the host socket instead of running the attach client in a second PTY.
     public let usesDirectStream: Bool
+    /// A direct stream or a remote tile attaches and receives its replay off the main actor (TC#84).
     public let attachesInBackground: Bool
     /// Tests give a host their own attach queue; nil uses `TerminalAttachQueue.shared`.
     var attachQueue: TerminalAttachQueue?
@@ -167,6 +177,8 @@ public struct TerminalHostClient: Sendable {
             if let ticket = response.startTicket, ticket.state == .waiting {
                 throw HostClientError.startWaiting(ticket)
             }
+            // The same no-spawn answer with a reservation that expired before its begin (15 s, under load):
+            // the host started nothing, so this is no unclear start (TC#97: 8141ae66 stayed unknown).
             if let ticket = response.startTicket, ticket.state == .cancelled, error == Self.noSpawnAnswer {
                 throw HostClientError.startCancelled(ticket)
             }

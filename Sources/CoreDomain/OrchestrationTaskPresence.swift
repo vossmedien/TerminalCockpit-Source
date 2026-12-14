@@ -1,5 +1,8 @@
 import Foundation
 
+/// Why a task left the default list after its session tile was closed or deleted (finding #24,
+/// 18.10.2026: 219 of 229 tasks pointed at tiles that no longer existed). Unlike the confirmed
+/// completion archive this one is reversible: unarchiving restores the task unchanged.
 public struct OrchestrationOrphanArchive: Codable, Equatable, Sendable {
     public var reason: String
     /// Who archived it: `migration`, `tile-close`, `mcp` or `user`.

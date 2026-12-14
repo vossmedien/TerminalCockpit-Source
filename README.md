@@ -1,36 +1,49 @@
 # Terminal Cockpit
 
-Terminal Cockpit is a native macOS workspace for supervising and coordinating CLI agent sessions. It uses the runtimes' documented protocols where available.
+Terminal Cockpit is a native macOS workspace for supervising and coordinating CLI agent sessions (Claude Code, Codex, OpenCode, Antigravity and compatible runtimes) using their documented protocols.
 
-## Scope
+## Download (macOS)
 
-The app offers project and session views, agent status, account-aware runtime controls, and release-oriented workflows. It can integrate with local and remote runtimes that the operator configures. This source distribution contains no credentials, account profiles, session transcripts, customer projects, diagnostic exports, or runtime databases.
+Ready-to-run, Apple Developer ID signed and notarized `.dmg` installers are published under **[GitHub Releases](https://github.com/vossmedien/TerminalCockpit-Source/releases/latest)**:
+
+1. Download `TerminalCockpit-<version>-macOS-arm64.dmg` (check `SHA256SUMS.txt` if desired).
+2. Open the DMG and drag **Terminal Cockpit.app** into **Applications**.
+3. Launch Terminal Cockpit. The public release starts with a clean local state and contains no preconfigured accounts, servers, credentials, or personal workspace data.
 
 ## Requirements
 
-- macOS 26 or later
-- Xcode 27.1 or later
-- Swift 6
-- XcodeGen for regenerating the Xcode project from `project.yml`
+- macOS 26 or later (Apple Silicon)
+- For building from source: Xcode 27.1+, Swift 6, and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 
-## Inspect the source and generate the projects
-
-The source archive intentionally omits organization-specific build and deployment scripts. It is suitable for code review and package-level validation:
+## Build from source
 
 ```sh
-swift package dump-package
+git clone https://github.com/vossmedien/TerminalCockpit-Source.git
+cd TerminalCockpit-Source
 xcodegen generate --spec project.yml
+xcodebuild -project TerminalCockpit.xcodeproj -scheme TerminalCockpit \
+  -configuration Release -destination 'platform=macOS' \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=YES DEVELOPMENT_TEAM= build
+```
+
+For the optional iOS companion project:
+
+```sh
 (cd CompanionApp && xcodegen generate --spec project.yml)
 ```
 
-Open the generated TerminalCockpit project in Xcode and choose the TerminalCockpit scheme. The optional iOS companion has a separate project. Replace the sample team identifier (XXXXXXXXXX), bundle IDs, app groups and CloudKit settings with your own before signing. Mail accounts, host names and workspace paths are examples. Review them before connecting a runtime. The issue link opens a public tracker. Keep diagnostic data private.
+Replace the placeholder team identifier (`XXXXXXXXXX`), bundle IDs (`de.exampleorg.*`), app groups and CloudKit identifiers with your own before signing with Apple capabilities.
 
-This source snapshot includes the legacy PTY helper script. Internal test suites, signing profiles, deployment tools and session evidence are omitted. No compiled release or complete build verification is provided.
+## Scope & Privacy
 
-## Privacy and security
+This public repository is synchronized continuously from the development repository through an automated allowlist and secret/privacy gate. Private Git history, personal workspace paths, credentials, internal session transcripts, and organization-only deployment scripts are excluded.
 
-Read [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) before using the app with real accounts or projects. Keep access tokens in the system keychain or in the runtime's own credential store. Do not add credentials, exports, runtime state, or customer files to this repository.
+Read [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) before connecting real accounts or projects.
+
+## Contributing & Forks
+
+Forks, issues, and pull requests are welcome under the terms of the GPL-3.0-or-later license. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Terminal Cockpit is licensed under GPL-3.0-or-later. See [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Terminal Cockpit is licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -173,6 +173,9 @@ struct ProjectSidebarRow: View {
     }
 }
 
+/// Under load the root rebuilds the sidebar several times a second with new closures, and every row
+/// ran its body with it (TC#39, build 1881: 27–32 row bodies per root body). Only the row's own data
+/// decides now; `select` and `actions` forward into the root's shared state, so an older one stays valid.
 extension ProjectSidebarRow: Equatable {
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         MainActor.assumeIsolated {

@@ -141,6 +141,13 @@ public extension DelegationInbox {
     /// The declared agent ID a board start writes on its receipt (`CockpitBoardStart.agentID`); it grants nothing.
     static let boardStartAgentID = "board-start"
 
+    /// A lead's decision on a reported delegation without a handback receipt (a Claude or OpenCode
+    /// worker has no native Goal binding): only measured, nothing is forwarded or integrated. The
+    /// caller has checked that the deciding session is the requester and the project's lead. With a
+    /// `requester` only a session's own receipt counts (`sessionReceipt`), as before. A nil `requester`
+    /// is only a receipt its project's lead alone decides (`leadDecidesWithoutRequester`): a board start
+    /// (TC#34) or a report the Cockpit handed to the lead as text (TC#64). No other agent's receipt opens.
+    /// Each decision request counts once, a technical retry of the same request never reaches here again.
     @discardableResult
     func noteSessionLeadDecision(
         id: String, outcome: LeadHandbackDecision.Outcome, requester: String?, now: Date = Date(),

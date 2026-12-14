@@ -2,6 +2,11 @@ import CoreDomain
 import Foundation
 
 public extension OrchestrationController {
+    /// Tiles that no longer exist leave supervision: a finished task or one without an order is
+    /// archived and compacts with the finished history, so ended workers cannot grow the persisted
+    /// document without bound. Unfinished user work stays listed after its tile is gone: on
+    /// 17.10.2026 archiving every task of an absent tile dropped blocked and paused native goals.
+    /// Connected sessions, the coordinator and work-package parents are never released here.
     func releaseAbsentSessions(present: Set<SessionID>) async {
         await bootstrap()
         guard didLoad, !present.isEmpty else { return }

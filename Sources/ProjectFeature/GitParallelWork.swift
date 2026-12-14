@@ -35,6 +35,11 @@ public enum GitParallelWork {
         } catch { return nil }
     }
 
+    /// The newest common ancestor a checkout has with the lines it may have branched from: the main
+    /// checkout's HEAD together with the default-branch tips. Only a session's own commits count; the
+    /// distance to a mainline that moved on is not its work (#109: release commits and other sessions'
+    /// files were named to throwaway probes that changed nothing, because the main checkout sat on a
+    /// side branch and a probe started from a newer origin/main).
     static func branchPoint(
         _ checkout: GitCheckoutSnapshot, primary: GitPrimaryCheckout, service: GitWorkspaceService,
     ) async throws -> String? {
@@ -108,6 +113,9 @@ public enum GitParallelWork {
         return checkout.isClean && checkout.branch == branch
     }
 
+    /// Read the actual remote ref, not a stale tracking branch, and retain the accepted revision if supplied.
+    /// `requiresPublication` false: a result the lead accepted need not be pushed yet, the push is the
+    /// lead's (bmos 3f9e555c, 26.10.2026: accepted, merged into the local main, its tile stayed open).
     public static func worktreeIsCleanAndPushed(
         _ directory: URL, onBranch branch: String, atRevision revision: String? = nil,
         requiresPublication: Bool = true, executor: any GitCommandExecuting,

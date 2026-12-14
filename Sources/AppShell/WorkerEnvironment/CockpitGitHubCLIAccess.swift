@@ -1,6 +1,16 @@
 import Darwin
 import Foundation
 
+/// TC#122: Codex and OpenCode tiles run with the account's own HOME (`CodexHome`, `OpenCodeHome`). `gh`
+/// then finds neither its configuration nor the user's login keychain, whose search list macOS derives
+/// from HOME, so `GH_CONFIG_DIR` alone answers HTTP 401 and agents asked the user for `gh auth login`,
+/// which replaced the keyring token and dropped its `project` scope (18.11.2026).
+///
+/// The Cockpit therefore keeps one `gh` shim that runs the real CLI with the user's HOME and
+/// configuration directory, and a marked block in the zsh startup files of every managed home that puts
+/// the shim first on PATH. `.zprofile` runs after `/etc/zprofile`, whose `path_helper` would put
+/// `/usr/local/bin` back in front; `.zshenv` covers shells that are no login shells. The user's own
+/// home and the token stay untouched; nothing here reads or writes a credential.
 enum CockpitGitHubCLIAccess {
     static let beginMarker = "# >>> Terminal Cockpit: gh mit der Anmeldung des Nutzers (TC#122) >>>"
     static let endMarker = "# <<< Terminal Cockpit: gh mit der Anmeldung des Nutzers (TC#122) <<<"

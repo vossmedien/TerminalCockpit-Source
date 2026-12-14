@@ -98,6 +98,8 @@ extension SessionStatus {
     }
 }
 
+/// Hands every view the same status for a session, wherever it is drawn. With `rows`, a reader
+/// depends only on its own session's row (TC#79); the value stays equal while the rows change.
 struct SessionStatusProvider: Equatable {
     let statuses: [SessionID: SessionStatus]
     var rows: CockpitSessionRowLookup?

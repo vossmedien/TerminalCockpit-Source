@@ -57,6 +57,10 @@ enum CockpitReportFollowUp {
             + "Er arbeitet nicht; neu delegieren ist sicher."
     }
 
+    /// Why a started, unreported delegation failed to start, or nil: its first brief proven never taken in after
+    /// its one redelivery (`CockpitUndeliveredBriefs.lost`), or refused before it was taken in while the worker
+    /// ran. Nine workers started on a substitute account sat empty that way (TC#153). Merely unproven or still
+    /// on its way is no failed start.
     @MainActor static func failedStart(
         _ receipt: ExternalDelegationReceipt, records: [String: NativeInstructionRecord], lost: Set<String>,
         pendingReports: Set<String> = [], silentAntigravity: Set<String> = [], now: Date = Date(),
@@ -64,6 +68,7 @@ enum CockpitReportFollowUp {
         let intent = CockpitFirstBriefWait.intentPrefix + receipt.id
         guard receipt.state == .started, receipt.report == nil, !pendingReports.contains(receipt.id),
               let brief = records[intent]?.receipt else { return nil }
+        // `agy` took the brief as start prompt, yet shows neither thread nor work (TC#326).
         if silentAntigravity.contains(receipt.id), brief.phase == .submitted,
            now.timeIntervalSince(brief.updatedAt) >= AntigravitySilentStarts.wait {
             return AntigravitySilentStarts.reason
@@ -115,6 +120,7 @@ extension CockpitRootView {
             )
             await notifyDelegationOwner(receipt, "[Cockpit] Auftrag \(receipt.id): \(CockpitFirstBriefWait.reason)")
         }
+        // TC#211: a brief held in a connected tile was only in the receipt; its lead never heard of it.
         for receipt in receipts where FirstBriefHolds.owesOwnerNotice(receipt) {
             CockpitOrchestrationLog.logger
                 .notice("delegation \(receipt.id, privacy: .public) owner told: first brief held")
@@ -191,6 +197,10 @@ extension CockpitRootView {
         }
     }
 
+    /// A first brief the worker's CLI never took in is a failed start (TC#101, TC#153): the delegation
+    /// leaves `started` for `failed_start`, which `cockpit_delegation_status` shows, and its requester hears
+    /// it once instead of a request to report.
+    /// Returns the silent `agy` starts it ended (TC#326).
     private func endFailedStarts(
         _ receipts: [ExternalDelegationReceipt], records: [String: NativeInstructionRecord],
         pendingReports: Set<String>, in inbox: DelegationInbox, now: Date,

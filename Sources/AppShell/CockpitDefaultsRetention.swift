@@ -32,6 +32,8 @@ enum CockpitDefaultsRetention {
         var projectRoots: [ProjectID: String] = [:]
         /// Leads whose open campaign still needs a finished worker's report as evidence.
         var campaignParents: Set<SessionID> = []
+        /// Delegations whose report file still waits for delivery: their worker binding is its recipient
+        /// proof, so it stays until the report went out (48 reports waited since 13.11.2026 without one).
         var pendingReports: Set<String> = []
         /// Workers whose tile is gone but whose relaunch is still to come (`CockpitWorkerRecovery`):
         /// their restart entry is what marks them lost, so it stays until the relaunch ran out.

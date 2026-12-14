@@ -168,6 +168,7 @@ extension CockpitRootView {
         )
         let delegation = try await admitWorkerStart(action, id: delegationID, project: project, account: account)
         let base = chatHome?.path ?? workerBase(parent: parent, project: project)
+        // A Claude API account the delegation named explicitly may start this worker (27.10.2026).
         let named = ClaudeAPISessionSupport.takeExplicitStart(delegation: delegation, account: account)
         let inChat = chatHome != nil
         return try await ClaudeAPISessionSupport.$authorizedStart.withValue(named) {
@@ -212,6 +213,7 @@ extension CockpitRootView {
         guard try admitWorker(action, parent: parent, project: project, delegation: delegation) else {
             return (base, nil)
         }
+        // #104: predecessor's worktree, main checkout or a new worktree from the default branch.
         let placed = await placedDelegatedWorker(action, parent: parent, project: project, base: base, id: delegation)
         if let existing = placed?.existing {
             WorktreeAllowlist.write(

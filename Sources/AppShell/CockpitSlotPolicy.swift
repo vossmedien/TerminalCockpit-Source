@@ -1,5 +1,15 @@
 import Foundation
 
+/// When a leased upkeep slot of the question loop is due (TC#81, analysis §4.6). Pure value logic; the loop
+/// supplies the held leases, the inbox revision and the time.
+///
+/// - Demand: the slot keeps its cadence while one of its leases is held (or, with `wakesOnInbox`, after an
+///   inbox change); without demand it runs only on the 60 s safety net.
+/// - Adaptive pause: after a run the slot rests at least `pauseFactor` times that run's duration (T3), at
+///   most the safety net, so a slow read lengthens its own pause instead of occupying the main thread.
+/// - Order: `ordered` lists due slots by their measured cost, the most expensive first.
+/// - A slot whose run has not finished stays due: `CockpitQuestionLoop.runDetached` then logs its stall or
+///   abandons the hung run, as before.
 struct CockpitSlotPolicy {
     static let safetyNet: TimeInterval = 60
     static let pauseFactor: Double = 4

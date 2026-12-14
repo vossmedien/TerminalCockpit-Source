@@ -160,6 +160,9 @@ extension CockpitRootView {
         return userChannelName(session, pid: pid) != nil
     }
 
+    /// The user's answer to a question in the tile's conversation, without a journal record of its own.
+    /// A dialog on screen takes its choice in the terminal, and an automatic answer is not the user's.
+    /// The user's typed answer is a marked fallback: the chat says once why (TC#268 P5).
     func relayUserAnswer(
         _ text: String, to sessionID: SessionID, stillWanted: (() -> Bool)?,
     ) async -> UserChannelOutcome {

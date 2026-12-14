@@ -3,6 +3,9 @@ import Foundation
 import OpenCodeAdapter
 import SessionFeature
 
+/// Reads the turn outcome of a running OpenCode tile and hands a provider limit to the existing
+/// limit switch. Until 3.11.2026 the limit was only read once, right after the start observation, so
+/// a 429 in a later turn never reached the running session (spar-6 review, "Offen").
 extension CockpitRootView {
     /// One pass over the running OpenCode tiles. A limit ends its turn, so only tiles whose turn
     /// ended are read; every read runs off the main thread and at most once per interval.
@@ -29,10 +32,13 @@ extension CockpitRootView {
             // provoke (a real 429 needs the provider's own window).
             data = await override(threadID)
         } else {
+            // Only through the tile's own running service; a read never boots one (F2, 17.11.2026).
             guard let lookup = try? await openCodeTileLookup(session) else { return }
             data = await openCodeJournalExport(threadID: threadID, lookup: lookup)
         }
         guard let data else { return }
+        // Only the last turn's outcome counts; an older 429 in the history is history (review 1). Parsed off
+        // the main actor like the export itself (build 1909: 9 main-thread samples, TC#81 E5f).
         let found = await Task.detached(priority: .utility) {
             OpenCodeSessionLookup.lastTurnLimitMarker(in: data)
         }.value

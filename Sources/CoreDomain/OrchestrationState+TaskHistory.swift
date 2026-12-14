@@ -1,5 +1,9 @@
 import Foundation
 
+/// Which tasks may leave the orchestration document for the task history store: the finished history
+/// of sessions without a visible tile or running process. On 26.10.2026 the document held 1 098 tasks,
+/// 1.5 MB of them archive entries and finished or bare assignments of closed tiles. Open work, handed-over
+/// work, documents, work-package parents, unresolved deliveries and dependencies of open tasks stay.
 public extension OrchestrationState {
     /// `present`: sessions with a visible tile, a running process, or a restore or reopen in flight.
     func closedTileHistory(present: Set<SessionID>) -> [OrchestrationTask] {

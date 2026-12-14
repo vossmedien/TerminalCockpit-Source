@@ -2,6 +2,9 @@ import ClaudeCLIAdapter
 import CoreDomain
 import Foundation
 
+/// A running goal the minute check should have paused and did not: its rounds keep naming the same wall
+/// (`ClaudeGoalLoop`) or cannot meet it at all (`CockpitUnfulfillableGoals`). The watchdog names it, since a
+/// busy tile is never idle long enough for its other rules (bb0f14be: 307 rounds in 2.5 h, 18.11.2026).
 struct CockpitStallGuardGoalLoop: Equatable, Sendable {
     /// Stable per goal, so one stall stays one inbox entry from sweep to sweep.
     var since: Date
@@ -45,6 +48,9 @@ extension CockpitStallGuard {
 }
 
 extension CockpitRootView {
+    /// A Claude goal the Cockpit paused (TC#52) leaves the open goals; the watchdog still names lost tools
+    /// the reconnects did not mend, and a goal that kept running despite its `/goal clear`, also a loop's
+    /// pause once its clears ran out (`CockpitPausedGoalClears`).
     func stallGuardPausedByCockpit(_ session: WorkspaceSession) -> Bool {
         guard session.isClaudeSession, !userPausedGoal(session),
               let wait = CockpitClaudeGoalWaits.wait(for: session.id), !wait.isManual else { return false }
@@ -68,6 +74,7 @@ extension CockpitRootView {
                 return updated
             }.value
         }
+        // A working tile holds its reconnect back: no failed attempt to report yet (TC#357).
         if let lost = turn.cockpitToolsDisconnectedAt {
             let start = runtimeStore.runtime(for: session.id)?.lifecycle.processIdentifier
                 .flatMap { CockpitProcessAncestryStarts.startDate(of: $0) } ?? .distantPast

@@ -193,20 +193,32 @@ enum BenchmarkIssueCode: String, Codable, Sendable {
 extension BenchmarkIssueCode {
     static func processSampleFailure(_ error: any Error) -> Self {
         switch error {
-        case BenchmarkIdleProcessSampleError.appIdentityChanged: .processSampleAppIdentityChanged
-        case BenchmarkIdleProcessSampleError.invalidMetrics: .processSampleInvalidMetrics
-        case BenchmarkIdleProcessSampleError.invalidWindow: .processSampleInvalidWindow
-        case BenchmarkIdleProcessSampleError.missingIdentity: .processSampleMissingIdentity
-        case BenchmarkIdleProcessSampleError.nonMonotonicCPUTime: .processSampleNonMonotonicCPUTime
-        case BenchmarkIdleProcessSampleError.processSetChanged: .processSampleProcessSetChanged
-        case BenchmarkProcessTreeError.identityUnavailable: .processSampleTreeIdentityUnavailable
-        case BenchmarkProcessTreeError.missingRoot: .processSampleTreeMissingRoot
-        case BenchmarkProcessTreeError.processListCommandFailed: .processSampleTreeProcessListCommandFailed
-        case BenchmarkProcessTreeError.processListParseFailed: .processSampleTreeProcessListParseFailed
-        case BenchmarkProcessTreeError.processIdentityMismatch: .processSampleTreeIdentityMismatch
-        case BenchmarkProcessTreeError.unsafeProcessGroup: .processSampleTreeUnsafeProcessGroup
-        case BenchmarkProcessTreeError.wrapperStillExecuting: .processSampleTreeWrapperStillExecuting
+        case let error as BenchmarkIdleProcessSampleError: processSampleFailure(error)
+        case let error as BenchmarkProcessTreeError: processTreeFailure(error)
         default: .processSampleUnexpected
+        }
+    }
+
+    private static func processSampleFailure(_ error: BenchmarkIdleProcessSampleError) -> Self {
+        switch error {
+        case .appIdentityChanged: .processSampleAppIdentityChanged
+        case .invalidMetrics: .processSampleInvalidMetrics
+        case .invalidWindow: .processSampleInvalidWindow
+        case .missingIdentity: .processSampleMissingIdentity
+        case .nonMonotonicCPUTime: .processSampleNonMonotonicCPUTime
+        case .processSetChanged: .processSampleProcessSetChanged
+        }
+    }
+
+    private static func processTreeFailure(_ error: BenchmarkProcessTreeError) -> Self {
+        switch error {
+        case .identityUnavailable: .processSampleTreeIdentityUnavailable
+        case .missingRoot: .processSampleTreeMissingRoot
+        case .processListCommandFailed: .processSampleTreeProcessListCommandFailed
+        case .processListParseFailed: .processSampleTreeProcessListParseFailed
+        case .processIdentityMismatch: .processSampleTreeIdentityMismatch
+        case .unsafeProcessGroup: .processSampleTreeUnsafeProcessGroup
+        case .wrapperStillExecuting: .processSampleTreeWrapperStillExecuting
         }
     }
 }

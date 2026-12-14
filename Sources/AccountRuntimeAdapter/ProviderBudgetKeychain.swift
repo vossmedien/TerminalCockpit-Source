@@ -2,6 +2,13 @@ import Foundation
 import LocalAuthentication
 import Security
 
+/// One provider API key in the keychain. The key is only ever handed to its provider's request;
+/// it is never logged or shown again.
+///
+/// Budget keys live in the data protection keychain, stored by the app's own settings field: they
+/// belong to the app and never raise a dialog. An entry a command-line tool put into the legacy
+/// file keychain is not read: on 28.09.2026 reading one showed a SecurityAgent dialog and held the
+/// start of every tile.
 public struct ProviderBudgetKeychain: Sendable {
     let service: String
     let account: String

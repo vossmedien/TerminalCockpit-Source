@@ -3,6 +3,10 @@ import Foundation
 import ProjectFeature
 import SessionInsightFeature
 
+/// `cockpit_inbox_decisions`, `cockpit_inbox_action` and its status: an authorized observer reads the
+/// open decisions of the Mac inbox, answers or archives them. `SessionControlAuthority` decides who
+/// may: an external agent only while the user allows external control, a tile for its own entries and a
+/// project's lead for its workers' questions (`inboxAllows`, TC#76; the app decides again before the effect).
 extension DelegationMCPServer {
     func inboxDecisionResult(_ name: String?, arguments: [String: Any]) throws -> [String: Any] {
         let authority = try controlAuthority(arguments)
@@ -21,6 +25,7 @@ extension DelegationMCPServer {
             if arguments["answers"] != nil {
                 return try inboxBatchAnswerResult(arguments, authority: authority, desk: desk)
             }
+            // A retry by number finds its receipt first: the entry it acted on may have closed since (TC#226).
             if let receipt = try Self.shortIDRetry(arguments, caller: Self.inboxCaller(authority), desk: desk) {
                 return try structured(receipt)
             }
@@ -33,6 +38,8 @@ extension DelegationMCPServer {
         }
     }
 
+    /// Batch answers (`Q33 ja, Q35 A, Q39 2`; TC#233): each line becomes its own `InboxActionRequest` under the
+    /// same caller permissions (`inboxAllows`); rejected lines report their reason without blocking the rest.
     private func inboxBatchAnswerResult(
         _ arguments: [String: Any], authority: SessionControlAuthority, desk: InboxDecisionDesk,
     ) throws -> [String: Any] {
@@ -51,6 +58,9 @@ extension DelegationMCPServer {
         return try structured(result, isError: result.acceptedCount == 0)
     }
 
+    /// By `event_id` with the `event_revision` the caller saw, or by `short_id` (TC#226): the number names one
+    /// entry for good, so it resolves to that entry's event ID and listed revision; a closed or unknown number is
+    /// refused, never sent to another entry.
     private func inboxActionRequest(
         _ arguments: [String: Any], authority: SessionControlAuthority, desk: InboxDecisionDesk,
     ) throws -> InboxActionRequest {

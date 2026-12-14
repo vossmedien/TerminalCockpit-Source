@@ -1,5 +1,9 @@
 import Foundation
 
+/// Codex 0.162.1 in code mode calls its tools from JavaScript in one `exec` tool call, so the rollout
+/// keeps the plan only as source text, e.g. `await tools.update_plan({plan:[{step:"A",status:"pending"}]})`
+/// (probed 12.10.2026). The last call's literal plan is read; a plan built from variables or
+/// interpolated strings is not evaluated and counts as none.
 enum CodexCodeModePlan {
     static func lastSteps(in source: String) -> [(step: String, status: String?)]? {
         guard let call = source.range(of: "update_plan(", options: .backwards) else { return nil }

@@ -27,10 +27,13 @@ extension WriterClaimRelease {
         report?.isStopEndReport == true
     }
 
+    /// Reopened or restarted after a stop wrote its end report: it writes again and holds its files (TC#55).
     static func runsAgainAfterStop(_ facts: WriterClaimFacts) -> Bool {
         facts.stopReport && !facts.stopped && (facts.processRunning || facts.sleeping)
     }
 
+    /// A launch claim needs its delegation and a session of exactly its planned ID (6a8ae434, 25.10.), whatever
+    /// an unread correction state says. Queued starts and fresh receipts keep theirs.
     static func orphanReason(
         _ receipt: NativeInstructionReceipt, sessionLive: Bool, inbox: DelegationInbox = .standard, now: Date,
     ) -> String? {

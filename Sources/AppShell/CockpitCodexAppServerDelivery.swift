@@ -21,6 +21,7 @@ final class CodexTransportBegan {
     var value = false
 }
 
+/// Records marked Codex/DeepSeek fallbacks to terminal typing (no silent typing, TC#268 P6).
 @MainActor
 enum CodexTypedFallbacks {
     struct Entry: Equatable {
@@ -56,6 +57,7 @@ extension CockpitRootView {
         text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/")
     }
 
+    /// A native record typed only as a marked fallback names its reason in the receipt (TC#268 P6).
     static func typedSubmissionDetail(_ intentID: String) -> String {
         CodexTypedFallbacks.nativeReasons.removeValue(forKey: intentID).map {
             "Getippt (markierter Fallback: \($0)); native Annahme noch offen."

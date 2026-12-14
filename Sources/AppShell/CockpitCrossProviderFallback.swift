@@ -7,6 +7,14 @@ import ModelFeature
 import OrchestrationFeature
 import SessionFeature
 
+/// User decision 27.10.2026: a Claude session at its limit first follows its switch group as configured in
+/// the account menu (its API members and members of another provider included, in the group's order, for
+/// every session of the group). Only once every other member provably cannot take it, or outside any group,
+/// a worker (or a lead allowed to) moves on across providers: to an OpenAI subscription account with quota
+/// above its reserve and the class minimum, on that account's catalog default for the task class
+/// (`codexClassChoice`), through the same runtime switch as every limit switch.
+/// Lead direction 31.10.2026 (PS5ModBridge and bmos workers, two days on an empty OpenAI group): the same
+/// holds from Codex to a Claude subscription account (`claudeLimitChoice`). DeepSeek, xAI and OpenCode stay.
 enum CockpitCrossProviderFallback {
     /// What is known of one other group member when no member took the session.
     struct Member: Equatable {
@@ -143,6 +151,8 @@ extension CockpitRootView {
         accountBilling(account) == .perUse
     }
 
+    /// An account whose provider can refuse work for an empty prepaid balance: one billed per use, or a
+    /// DeepSeek API account (TC#70), which keeps its own billing class for automatic work.
     func accountHasCreditBalance(_ account: AccountID) -> Bool {
         accountBillsPerUse(account) || limitSwitchProvider(account) == WorkerProvider.deepseek.rawValue
     }
@@ -252,6 +262,8 @@ extension CockpitRootView {
             candidates, sourceProvider: provider, crosses: crossesProviders(session),
             billsPerUse: { accountBillsPerUse($0) },
         )
+        // The same startability rule as the pre-flight: a target it refuses is never chosen, so the
+        // session cannot end up repeatedly deferred without a reason (2.11.2026).
         let canStart: (CockpitLimitSwitch.Choice) -> Bool = { limitSwitchCanStart($0, session: session) }
         let ownChoice = CockpitLimitSwitch.target(
             sourceProvider: provider, sourceAccountID: session.accountID,

@@ -102,6 +102,10 @@ extension CockpitRootView {
         }
     }
 
+    /// A sleeping target wakes first and its unchanged entry is typed on a later pass. While that
+    /// resume runs, no dormant-lead reattachment may race it. A sleeping lead gathers reports, notes
+    /// and notices into one wake; the user's or orchestrator's own message and a worker's report
+    /// wake it at once (a report waited for the lead's acceptance, 24.10.2026).
     private func wakesBeforeDelivery(_ session: SessionID, queue: [CockpitQueuedInput]) -> Bool {
         guard runtimeStore.runtime(for: session)?.lifecycle.isRunning != true else {
             CockpitLeadWakeBatch.close(session)

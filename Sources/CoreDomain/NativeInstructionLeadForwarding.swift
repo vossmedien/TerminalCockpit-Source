@@ -1,5 +1,11 @@
 import Foundation
 
+/// Where an unsent user message goes when the project's lead is replaced while it waits.
+///
+/// The message belongs to the project's lead role, not to one conversation. Its intent therefore
+/// closes exactly once with the lead that took the project over (`forwardedTo`); the same words
+/// continue as that lead's ordinary durable input, so a repeat, a restart or a second lead change
+/// cannot deliver them twice (2.11.2026, `docs/adr/0044-lead-delivery-and-agent-resolution.md`).
 public extension NativeInstructionReceipt {
     /// One closed step only: only from `waiting`, only into another lead of the same project, and
     /// only while no byte left. The intent keeps its receipt, body, authority, target and old lead;

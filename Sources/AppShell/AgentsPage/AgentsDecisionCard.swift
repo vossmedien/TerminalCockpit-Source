@@ -3,6 +3,8 @@ import DesignSystem
 import OrchestrationFeature
 import SwiftUI
 
+/// The waiting thing the user picked, above the composer (TC#134): the whole question, never cut, with
+/// its answer buttons. Free text goes through the page's composer, which names the session as recipient.
 struct AgentsDecisionCard: View {
     let item: AgentsWaitingItem
     let position: Int
@@ -13,6 +15,8 @@ struct AgentsDecisionCard: View {
     var write: (() -> Void)?
     let later: () -> Void
 
+    /// The most the question and its answers take before they scroll (TC#150): the card stays at about a
+    /// third of the chat, its head and the composer below it stay in view.
     static let contentLimit: CGFloat = 260
     @State private var contentHeight: CGFloat = 0
 
@@ -81,6 +85,8 @@ struct AgentsDecisionCard: View {
     }
 }
 
+/// The question as its card shows it (TC#150): the paragraph that asks, without the option lines its buttons
+/// carry; "Ganze Frage lesen" opens the rest inside the card's scrolling content.
 struct AgentsQuestionText: View {
     let text: CockpitQuestionText
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

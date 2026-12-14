@@ -1,6 +1,8 @@
 import CockpitInboxFeature
 import Foundation
 
+/// TC#230: `cockpit_delegate` accepts `allow_overlap` with a non-empty reason (<= 500 chars) so a
+/// lead can explicitly override an active `owned_files` overlap and start immediately.
 extension DelegationMCPServer {
     static var allowOverlapProperty: [String: Any] {
         // Bare type on purpose: the catalog's byte budget (ADR 0071); the tool description and error explain it.

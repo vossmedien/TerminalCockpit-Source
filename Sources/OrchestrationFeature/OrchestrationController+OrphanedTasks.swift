@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// Tasks whose session tile is closed or deleted and whose process no longer runs (finding #24).
+/// They used to stay listed forever: `releaseAbsentSessions` only sees deleted sessions and keeps
+/// unfinished work, and the confirmed-completion archive needs a live native Goal read. Here they
+/// are archived reversibly or handed to the project lead; reopening the session restores them.
 public extension OrchestrationController {
     static let orphanArchiveReference = "archive-orphaned"
     static let orphanRestoreReference = "unarchive"

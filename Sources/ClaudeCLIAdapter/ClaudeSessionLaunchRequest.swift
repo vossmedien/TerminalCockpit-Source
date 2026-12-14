@@ -63,6 +63,8 @@ public struct ClaudeSessionLaunchRequest: Sendable {
     public var offersBypassPermissions = false
     /// `--autocompact`: the session compacts at this window ("400k") instead of the model's own.
     public var autoCompactWindow: String?
+    /// The first prompt, after `--` at the end of argv: a new worker's `/goal <condition>` (TC#211). Claude
+    /// Code runs it as a slash command at start, so the goal is set without a keystroke in the composer.
     public var initialPrompt: String?
 
     public init(

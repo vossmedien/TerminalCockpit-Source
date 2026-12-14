@@ -97,6 +97,9 @@ extension CockpitRootView {
         return shouldPresentAutoConfirmation(question, settings: settings, orchestration: orchestration)
     }
 
+    /// TC#270: a permission card without keys is never confirmed by a key or a typed "ja". A Claude dialog only the
+    /// terminal holds stays with the user; a Codex approval YOLO would confirm by its policy, its command included,
+    /// is answered over the app-server protocol, bound to its live request, and returns to the user otherwise.
     private func yoloPermissionWithoutKeys(
         _ question: CockpitQuestion, settings: OrchestrationSettings, orchestration: OrchestrationController,
     ) -> Bool? {
@@ -207,6 +210,8 @@ private enum CockpitYoloAnswerDispatch {
 }
 
 extension OrchestrationYoloPolicy {
+    /// The timeline line for an automatic confirmation: what was asked in the question's own words,
+    /// not the terminal's frame around it, and by which tile (#160).
     static func record(of question: CockpitQuestion, choice: TerminalChoice? = nil, tile: String? = nil) -> String {
         let asker = CockpitYoloAnswerRecord.asker(question, tile: tile)
         let excerpt = CockpitYoloAnswerRecord.excerpt(question)

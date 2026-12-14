@@ -137,6 +137,9 @@ extension CockpitRootView {
         }
     }
 
+    /// Runs `clear` for a goal not yet ended and watches it: the goal read ended counts at once, even before
+    /// its input is confirmed (F7E52D67, 19.11.2026 08:46), and a dialog open before or after the paste holds
+    /// the end (`CockpitDeferredGoalClears`), named at once instead of after the input's minutes of retries.
     func clearClaudeGoalOrHold(
         _ session: WorkspaceSession, interruptsTurn: Bool, waitsForTurnEnd: Bool,
         clear: @escaping @MainActor () async throws -> Void,
@@ -213,7 +216,10 @@ extension CockpitRootView {
     }
 }
 
+/// Goal requests from the inbox run in their own tasks, so none holds the goal loop (TC#197).
 extension CockpitRootView {
+    /// A goal set waits for the tile's free input; in its own task it holds no other tile's request
+    /// (TC#197: a clear stayed `queued` while sets for other tiles waited in the same pass).
     func startRunningSessionGoal(
         _ request: CockpitInboxFeature.SessionGoalRequest, session: WorkspaceSession, label: String,
         inbox: DelegationInbox,

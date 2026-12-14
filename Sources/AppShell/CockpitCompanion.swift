@@ -33,7 +33,7 @@ final class CockpitCompanion {
     @ObservationIgnored private var announcedMissingPair = false
     /// When each question was first seen, since the question center keeps no timestamp. Kept
     /// across restarts: the iPhone tells question instances apart by it, and a new time after a
-    /// restart made it drop answers still on their way (review of sample).
+    /// restart made it drop answers still on their way (review of 9cfad57).
     @ObservationIgnored private(set) var questionFirstSeen: [String: Date] = [:]
     /// Since when a known question is missing; it is forgotten only after `forgetAfter`.
     @ObservationIgnored private var questionGoneSince: [String: Date] = [:]

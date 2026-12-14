@@ -1,4 +1,8 @@
 extension ClaudeWorkerRemovalGuard {
+    /// A small shell lexer: quotes, escapes, `$…`, separators, redirections; it judges each simple command.
+    /// Recursive targets are checked twice: as text, and physically (`cd -P` on the deepest existing
+    /// directory), so a symlink in the worktree cannot lead a recursive `rm`, `find -delete` or `git clean`
+    /// out of it (review 23.11.2026). No `'` in here: the script hands it to awk single-quoted.
     static let lexer = ##"""
     function base(w,   n, p) { n = split(w, p, "/"); return p[n] }
     function norm(p,   n, q, i, out, k, st) {

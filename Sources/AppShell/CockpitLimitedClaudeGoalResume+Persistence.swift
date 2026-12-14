@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// The limited-goal resume's attempts, kept across launches (TC#140): an app restart neither resets the wait
+/// between attempts nor the cap, and the cap notice and each parking notice go out once. Before, the count
+/// lived only in memory, so every launch started a fresh, unbounded series of attempts.
 extension CockpitLimitedClaudeGoalResume {
     struct Record: Codable, Equatable {
         var count = 0

@@ -1,11 +1,17 @@
 import CockpitInboxFeature
 import Foundation
 
-public enum BuildHostWorkbenchCleanup {
+/// Removes a finished worker's own inhouse-run workbenches on Inhouse (STO-20261118-A). It takes inhouse-run's
+/// own lock (atomic mkdir, never a takeover), so no run syncs into the removal; ps, lsof and `.inhouse-keep`
+/// or the janitor keep list keep a workbench. Other projects, other hosts and `ahoi-chromium.*` never match.
+/// The removal itself is the installed janitor's `Remover` (#157): it writes the `DELETE`/`REMOVED` or
+/// `FAILED` lines of the Inhouse ledger `~/inhouse/logs/cleanup-YYYYMM.log` with this path as the actor;
+/// without a loadable janitor no workbench is removed.
+public enum InhouseWorkbenchCleanup {
     /// Housekeeping retires the same finished worker every round: one SSH call per worktree while it runs,
     /// none once nothing of it is left, and a kept one again only after `retryInterval`.
     /// Nil when skipped for that reason.
-    public static func retire(worktree: String) async -> BuildHostWorkbenchRetirement.Report? {
+    public static func retire(worktree: String) async -> InhouseWorkbenchRetirement.Report? {
         guard attempts.begin(worktree) else { return nil }
         let report = await run(worktree: worktree)
         attempts.end(worktree, settled: report.detail == nil && report.results.allSatisfy(\.removed))
@@ -18,7 +24,7 @@ public enum BuildHostWorkbenchCleanup {
         worktree: String?, branch: String?, repository: String, owners: Int,
         log: @escaping @Sendable (String) -> Void,
     ) {
-        guard BuildHostWorkbenchRetirement.eligible(
+        guard InhouseWorkbenchRetirement.eligible(
             worktree: worktree, branch: branch, repository: repository, owners: owners,
         ), let worktree else { return }
         Task.detached(priority: .utility) {
@@ -54,12 +60,12 @@ public enum BuildHostWorkbenchCleanup {
         }
     }
 
-    static func run(worktree: String) async -> BuildHostWorkbenchRetirement.Report {
-        // The user's BuildHost lock, as buildHost-run reads it (buildHost-run:260-271): no ssh, no cleanup.
+    static func run(worktree: String) async -> InhouseWorkbenchRetirement.Report {
+        // The user's Inhouse lock, as inhouse-run reads it (inhouse-run:260-271): no ssh, no cleanup.
         let userLock = ProcessInfo.processInfo.environment["INHOUSE_SPERRE"]
-            ?? NSHomeDirectory() + "/.config/exampleorg/buildHost-gesperrt"
+            ?? NSHomeDirectory() + "/.config/vossmedien/inhouse-gesperrt"
         guard !FileManager.default.fileExists(atPath: userLock) else {
-            return .init(detail: "BuildHost vom Nutzer gesperrt; Werkbank bleibt")
+            return .init(detail: "Inhouse vom Nutzer gesperrt; Werkbank bleibt")
         }
         let paths = Array(Set([worktree, URL(fileURLWithPath: worktree).resolvingSymlinksInPath().path]))
         guard let host = sourceHost(), let data = try? JSONSerialization.data(withJSONObject: [
@@ -70,16 +76,16 @@ public enum BuildHostWorkbenchCleanup {
         do {
             let result = try await TaskArtifactCleanupProcess.run("/usr/bin/ssh", [
                 "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=10",
-                "build-host.example.invalid", remote,
+                "build-host.local", remote,
             ], timeout: 600)
-            guard result.status == 0 else { return .init(detail: "BuildHost nicht erreichbar; Werkbank bleibt") }
-            return try JSONDecoder().decode(BuildHostWorkbenchRetirement.Report.self, from: result.stdout)
+            guard result.status == 0 else { return .init(detail: "Inhouse nicht erreichbar; Werkbank bleibt") }
+            return try JSONDecoder().decode(InhouseWorkbenchRetirement.Report.self, from: result.stdout)
         } catch {
-            return .init(detail: "BuildHost-Aufruf unbestätigt; Werkbank bleibt")
+            return .init(detail: "Inhouse-Aufruf unbestätigt; Werkbank bleibt")
         }
     }
 
-    /// The `hostname -s` buildHost-run writes into `.buildHost-source`.
+    /// The `hostname -s` inhouse-run writes into `.inhouse-source`.
     static func sourceHost() -> String? {
         var buffer = [CChar](repeating: 0, count: 256)
         guard gethostname(&buffer, buffer.count - 1) == 0,
@@ -93,8 +99,8 @@ public enum BuildHostWorkbenchCleanup {
     import base64, pwd, socket, sys
     try:
         request = json.loads(base64.b64decode(sys.argv[1], validate=True))
-        if socket.gethostname().split('.')[0].lower() != 'build-host':
-            raise OSError('Falscher Build-Host; kein Effekt')
+        if socket.gethostname().split('.')[0].lower() != 'macbookpro2026':
+            raise OSError('Falscher Inhousehost; kein Effekt')
         print(json.dumps(wb_retire(pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir),
                                    request['sourceHost'], request['worktrees'])))
     except Exception as error:
@@ -102,7 +108,7 @@ public enum BuildHostWorkbenchCleanup {
     """#
 }
 
-extension BuildHostWorkbenchCleanup {
+extension InhouseWorkbenchCleanup {
     /// Host-independent part; the tests run it against a fixture home.
     static let core = #"""
     import contextlib, fcntl, importlib.machinery, importlib.util, json, os, pathlib, shutil, stat, subprocess, sys
@@ -116,7 +122,7 @@ extension BuildHostWorkbenchCleanup {
         An older janitor that prints its lines and writes the ledger only at the end of its own run
         would remove without a line here, so it counts as not loadable.
         """
-        path = home / 'buildHost/toolchains/bin/buildHost-cleanup'
+        path = home / 'inhouse/toolchains/bin/inhouse-cleanup'
         if 'INHOUSE_LEDGER_ACTOR' not in path.read_text(encoding='utf-8', errors='replace'):
             raise OSError('Janitor ohne Ledger-Urheber (#157)')
         sys.dont_write_bytecode = True
@@ -124,7 +130,7 @@ extension BuildHostWorkbenchCleanup {
         spec = importlib.util.spec_from_loader(loader.name, loader)
         janitor = importlib.util.module_from_spec(spec)
         loader.exec_module(janitor)
-        janitor.LOG_DIR = home / 'buildHost/logs'
+        janitor.LOG_DIR = home / 'inhouse/logs'
         import inspect
         if not callable(getattr(janitor, 'write_ledger', None)) \
                 or 'expected_identity' not in inspect.signature(janitor.Remover.path).parameters:
@@ -135,7 +141,7 @@ extension BuildHostWorkbenchCleanup {
         return subprocess.run(argv, capture_output=True, timeout=timeout)
 
     def wb_marker(entry):
-        marker = entry / '.buildHost-source'
+        marker = entry / '.inhouse-source'
         s = marker.lstat()
         if not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid():
             return None
@@ -143,7 +149,7 @@ extension BuildHostWorkbenchCleanup {
             return stream.read(8192).decode('utf-8', 'replace').split('\n', 1)[0]
 
     def wb_keep_list(home):
-        keep, path = set(), home / 'buildHost/config/cleanup-keep.txt'
+        keep, path = set(), home / 'inhouse/config/cleanup-keep.txt'
         if path.exists():
             for raw in path.read_text().splitlines():
                 line = raw.partition('#')[0].strip()
@@ -154,8 +160,8 @@ extension BuildHostWorkbenchCleanup {
     def wb_guard(entry, keep, scan=None):
         p = str(entry)
         real_p = os.path.realpath(p) if os.path.exists(p) else p
-        if os.path.lexists(entry / '.buildHost-keep'):
-            return 'Keep-Marker .buildHost-keep'
+        if os.path.lexists(entry / '.inhouse-keep'):
+            return 'Keep-Marker .inhouse-keep'
         for k in keep:
             k = k.rstrip('/')
             if p == k or p.startswith(k + '/') or k.startswith(p + '/'):
@@ -204,7 +210,7 @@ extension BuildHostWorkbenchCleanup {
             lock.parent.mkdir(parents=True, exist_ok=True)
             os.mkdir(lock)
         except OSError:
-            return dict(name=name, removed=False, detail='buildHost-run-Sperre aktiv')
+            return dict(name=name, removed=False, detail='inhouse-run-Sperre aktiv')
         mine = None
         try:
             mine = 'terminal-cockpit worker retirement %d %d\n' % (os.getpid(), int(time.time()))
@@ -231,7 +237,7 @@ extension BuildHostWorkbenchCleanup {
                     except OSError:
                         pass
             if not removed:
-                return dict(name=name, removed=False, detail='Entfernen nicht bestätigt; Grund im BuildHost-Ledger')
+                return dict(name=name, removed=False, detail='Entfernen nicht bestätigt; Grund im Inhouse-Ledger')
             if os.path.lexists(entry):
                 return dict(name=name, removed=False, detail='nach Entfernen weiterhin vorhanden')
             return dict(name=name, removed=True, detail='entfernt')
@@ -247,7 +253,7 @@ extension BuildHostWorkbenchCleanup {
         if not source_host or ':' in source_host or '\n' in source_host \
                 or any(not w.startswith('/') or '\n' in w for w in worktrees):
             raise OSError('Ungültige Herkunft; kein Effekt')
-        builds = home / 'buildHost/builds'
+        builds = home / 'inhouse/builds'
         if not builds.is_dir() or os.path.realpath(builds) != str(builds):
             return dict(results=[], detail='kein Werkbankordner')
         wanted, keep, results, scan = {source_host + ':' + w for w in worktrees}, wb_keep_list(home), [], {}
@@ -267,7 +273,7 @@ extension BuildHostWorkbenchCleanup {
                 except Exception as error:
                     return dict(results=results, detail='Janitor nicht ladbar, keine Löschung ohne Ledger: '
                                 + str(error)[:300])
-            results.append(wb_remove(entry, home / 'buildHost/locks' / ('build-' + entry.name), keep, wanted,
+            results.append(wb_remove(entry, home / 'inhouse/locks' / ('build-' + entry.name), keep, wanted,
                                      janitor, source_host, scan))
         free = os.statvfs(builds)
         return dict(results=results, freeBytes=free.f_bavail * free.f_frsize)

@@ -197,6 +197,9 @@ extension CockpitRootView {
         return .init(segment: segment, entries: entries, cursor: .init(revision: revision, complete: true))
     }
 
+    /// The tile's own configuration, locally or on another Mac, reaches the tile's own running service.
+    /// The account environment found none and started one per read, whose boot restarted every live
+    /// tile's turn on the shared database (F2, 17.11.2026). Nil when that service does not run.
     private func openCodeJournalObservation(
         _ source: WorkspaceSession, segment: RuntimeSessionSegment,
     ) async throws -> RuntimeJournalObservation? {

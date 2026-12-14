@@ -3,6 +3,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// A project lead asks in prose: it runs in `dontAsk` mode (ADR 0037), so no dialog takes the answer.
+/// Typed into its tile, the answer stayed "eingetippt, nicht abgeschickt" or "nicht zugestellt" (TC#147,
+/// 22.11.2026). It goes through the lead binding's durable input journal instead, the user's words as
+/// the user's, and the Inbox shows it delivered only once the session accepted it natively.
 extension CockpitRootView {
     /// The lead binding of a session whose open question its journal answers (`noteLead`).
     func leadBindingTakingNote(_ question: CockpitQuestion) -> ProjectLeadBinding? {
@@ -11,6 +15,10 @@ extension CockpitRootView {
         return orchestration?.projectLead(for: binding.projectID) == binding ? binding : nil
     }
 
+    /// A bound lead takes the user's answer to its question through its journal, also where the tile read
+    /// the question's options as a selection, a dialog or a free-text row (TC#329, Q297: typed, it stood
+    /// "nicht bestätigt" and came back into the reply field). Only a blocking dialog in the terminal (a
+    /// permission prompt, `.openOnly`) keeps its own way, as do the other routes.
     nonisolated static func noteLead(
         for question: CockpitQuestion, among leads: [ProjectLeadBinding],
     ) -> ProjectLeadBinding? {
@@ -79,6 +87,8 @@ extension CockpitRootView {
         return .noteQueued(intentID: intent, questionOpen: true)
     }
 
+    /// What `tileDialogQuestion` asks of the question itself: a paused goal's choice, or a prose question's option
+    /// or free text with no selection open; a bound lead's answer of any words, which its journal takes (TC#329).
     func takesTileAnswer(_ question: CockpitQuestion, text: String) -> Bool {
         let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if question.route != .goalWait, leadBindingTakingNote(question) != nil {
@@ -92,6 +102,8 @@ extension CockpitRootView {
             && (question.answerOptions.contains(text) || question.takesInboxText && typed)
     }
 
+    /// A bound lead's question in `cockpit_inbox_decisions` is answerable through its journal (TC#329, Q297 stood
+    /// `answerable: false`); nil for any other entry, which keeps its way (`withPlanApproval`).
     func leadTileDialog(_ dialog: CockpitInboxTileDialog) -> CockpitInboxTileDialog? {
         guard dialog.kind == .question,
               let question = questionCenter.shownOrSnoozed.first(where: { $0.id == dialog.key }),
@@ -106,6 +118,8 @@ extension CockpitRootView {
 }
 
 extension CockpitInboxTileDialog {
+    /// A bound lead's question as its journal answers it: the options its words list, or free text where they
+    /// list none or ask several; a selection the tile read beside it no longer keeps it in the tile (TC#329).
     func answeredThroughJournal(_ question: CockpitQuestion) -> Self {
         var lead = self
         lead.asksSeveral = Self.asksSeveral(question.completeText)
@@ -116,6 +130,8 @@ extension CockpitInboxTileDialog {
     }
 }
 
+/// The answers a lead's journal took (`answerLeadQuestion`): delivered, so a card never offers them again as
+/// unsent (TC#329). By question and words; words the journal did not take still come back.
 @MainActor
 enum CockpitLeadAnswerJournal {
     private static var taken: [String: Set<String>] = [:]

@@ -1,5 +1,11 @@
 import Foundation
 
+/// Whether a decision the coordinator recorded still asks the user. A decision is raised when an
+/// assessment first judges it (`decisionRaisedAt`) or when its question is escalated
+/// (`blocker.observedAt`). A turn of the user's own in the session after that answers it, whatever
+/// the coordinator last said: a decision answered in the tile, in a dialog or from the iPhone kept
+/// "Wartet auf dich" for hours because only the Cockpit's own reply path cleared it (CaeliCrawler,
+/// 30.09.2026). The same rule holds for every runtime; each reports the user's turns its own way.
 public extension OrchestrationTaskSnapshot {
     /// The coordinator's status or an escalated question names a decision of the user.
     var recordsUserDecision: Bool {

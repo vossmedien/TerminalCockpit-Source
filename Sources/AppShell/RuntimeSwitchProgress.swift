@@ -50,6 +50,8 @@ final class RuntimeSwitchProgress {
         return lines + [Self.verdictLine(receipts: receipts, applied: applied, total: total)]
     }
 
+    /// Explicit caller verdict on whether the switch took effect (`gegriffen`) or not (`nicht gegriffen`)
+    /// with its concrete reason (TC#249).
     static func verdictLine(receipts: [BulkRuntimeControlReceipt], applied: Int, total: Int) -> String {
         if total > 0, applied == total {
             return "Ergebnis: Wechsel gegriffen (\(applied) von \(total))."

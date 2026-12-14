@@ -47,6 +47,7 @@ struct ProjectToolbarButton: View {
         }
         .buttonStyle(.glassProminent)
         .help(String(localized: "Projektordner hinzufügen", bundle: .main))
+        // A primary-action Menu labels its parent, leaving its two native controls unnamed (TC#362).
         .accessibilityRepresentation {
             HStack {
                 Button(String(localized: "Projektordner hinzufügen", bundle: .main), action: addProject)

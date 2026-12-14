@@ -111,6 +111,40 @@ targets:
         PRODUCT_NAME: CompanionNotificationService
         APPLICATION_EXTENSION_API_ONLY: YES
         TARGETED_DEVICE_FAMILY: "1"
+  CompanionNotificationTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: TerminalCockpitCompanion
+      - package: TerminalCockpitKit
+        product: CompanionAPI
+      - package: TerminalCockpitKit
+        product: CompanionSecurity
+      - package: TerminalCockpitKit
+        product: TestSupport
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.exampleorg.TerminalCockpit.Companion.NotificationTests
+        PRODUCT_NAME: CompanionNotificationTests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Cockpit.app/Cockpit
+        BUNDLE_LOADER: $(TEST_HOST)
+        GENERATE_INFOPLIST_FILE: true
+  CompanionUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: TerminalCockpitCompanion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.exampleorg.TerminalCockpit.Companion.UITests
+        PRODUCT_NAME: CompanionUITests
+        TEST_TARGET_NAME: TerminalCockpitCompanion
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: true
 schemes:
   TerminalCockpitCompanion:
     build:
@@ -118,5 +152,20 @@ schemes:
         TerminalCockpitCompanion: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - CompanionNotificationTests
+        - CompanionUITests
     archive:
       config: Release
+  CompanionNotificationRegression:
+    build:
+      targets:
+        TerminalCockpitCompanion: all
+    test:
+      config: Debug
+      commandLineArguments:
+        "--demo": true
+      targets:
+        - CompanionNotificationTests

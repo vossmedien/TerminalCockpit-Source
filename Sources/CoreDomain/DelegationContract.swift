@@ -32,6 +32,7 @@ public struct DelegationContract: Codable, Equatable, Sendable {
         + "„übersprungen: … / ungeprüft: … / Risiko: …“ (jeweils „keine“, wenn nichts zutrifft). "
         + testRecordInstruction + " " + visualRecordInstruction
 
+    /// TC#344: a conditional follow-up step is a report line the Cockpit turns into a board ticket (`BoardFollowUps`).
     public static let followUpInstruction = "Jeder bedingte Folgeschritt steht als eigene Zeile "
         + "„Folgeschritt: <was> | wenn: <#Ticket oder https://…> | Dateien: <Pfade>“ in der Zusammenfassung; "
         + "das Cockpit legt daraus ein Board-Ticket an und startet es, sobald die Bedingung erfüllt ist. "
@@ -223,6 +224,7 @@ public struct DelegationContract: Codable, Equatable, Sendable {
 
 public extension DelegationContract {
     static let deviceResourcePrefix = "device:"
+    /// Normalized device name for an explicit `device:<name>` resource in `owned_files` (TC#245).
     static func deviceResourceName(_ entry: String) -> String? {
         let lowered = entry.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard lowered.hasPrefix(deviceResourcePrefix) else { return nil }
@@ -237,6 +239,9 @@ public extension DelegationContract {
         return right.isEmpty ? [] : lhs.filter { deviceResourceName($0).map(right.contains) == true }
     }
 
+    /// TC#387: action classes a note asks of a worker that its non_goals name (a hint, never a refusal); a hyphenated
+    /// word counts by its last part; a negation 3 words before or 1 after it in its clause asks nothing (unless
+    /// the clause says „vergessen“ or „vergiss“).
     static func nonGoalConflicts(in note: String, nonGoals: [String]?) -> [String] {
         actions(in: note, asked: true).intersection(actions(in: (nonGoals ?? []).joined(separator: "."))).sorted()
     }

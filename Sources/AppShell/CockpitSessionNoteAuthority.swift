@@ -155,6 +155,11 @@ struct CockpitSessionNoteAuthority: Equatable, Codable {
         receipt.target.accountID == target.effectiveHistoryAccountID && receipt.observedThreadID == target.threadID
     }
 
+    /// The worker was launched by this tile: under its current account and thread, or, after a
+    /// recorded handoff of the same tile (provider or account), under the account and thread it left.
+    /// `showedEarlier` is `CockpitRootView.tileShowed` for the source tile. The worker's own account
+    /// is the one its delegation selected (bound through the launch receipt): a Claude lead's Codex
+    /// worker reported into nothing while this also required the parent's account (13.10.2026).
     static func launchedByParent(
         _ plan: NativeInstructionLaunchPlan, source: WorkspaceSession,
         showedEarlier: (AccountID, String) -> Bool,
@@ -182,6 +187,11 @@ struct CockpitSessionNoteAuthority: Equatable, Codable {
         sameReportAssignment(as: other, projectMoves: projectMoves) && targetModel == other.targetModel
     }
 
+    /// `sameAssignment` without the worker's model. A model is no binding: after a restart a tile shows
+    /// its persisted model, which can differ from the one its CLI ran under when the report was
+    /// captured (TC#148: worker CA764E5A captured claude-opus-5-5, restored claude-fable-5-2[1m]; its
+    /// report waited forever on INPUT_NOT_WANTED). Tile, conversation, rights, memory, contract and
+    /// launch still bind the report.
     @MainActor func sameReportAssignment(as other: Self, projectMoves: [SessionProjectMoveReceipt]? = nil) -> Bool {
         CockpitSessionProjectMoveRouting.sameTarget(current: self, original: other, moves: projectMoves)
             && targetHistory == other.targetHistory

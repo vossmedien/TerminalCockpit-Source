@@ -1,6 +1,12 @@
 import CoreDomain
 import Foundation
 
+/// TC#290: a ticket in "In Arbeit" whose worker the receipt still calls running (or that has no receipt) but that
+/// cannot work, and a ticket whose work is already merged. Pure rules; the housekeeping slot reads the worker's
+/// tile, its account's quota verdict and the merge proof, and writes through `BoardWorkflow.releaseLostWorker`
+/// (rules 1 and 2, the TC#188/TC#223 release with comment and lead event) or the move to "Abnahme" (rule 3).
+/// A successful report or a handover to the lead is never released here: evidence or the lead decides those, and
+/// every other receipt state is already `BoardWorkerLoss`'s.
 public enum BoardWorkerStall {
     /// Rule 1: how long a tile stays `limited` or `unavailable` before its exhausted worker gives the slot back.
     public static let stalledPeriod: TimeInterval = 30 * 60
@@ -60,6 +66,13 @@ public enum BoardWorkerStall {
         return "Bindung älter als \(hours) Stunden, Worker seit über \(hours) Stunden ohne Aktivität"
     }
 
+    /// Rule 3: a bound ticket in "In Arbeit" whose reported commit is on `origin/<default>` moves to "Abnahme",
+    /// where it takes no slot (`BoardWIPLimits.counts`). It never fights the TC#216 derivation: a delivered
+    /// ticket (label `umgesetzt`) and every other column stay as they stand, and a ticket the derivation already
+    /// carries past "In Arbeit" (E2E on the current candidate) is left to the evidence slot. In "Abnahme" without
+    /// E2E the derivation proves less, but the slot never writes such a reset (`CockpitBoardEvidenceSync`).
+    /// A worker `BoardWorkerLoss` counts as lost (failure, stop, refusal, end) is never moved: its handback head
+    /// may be the commit it started from, trivially merged, and the ticket belongs back in "Bereit".
     public static func movesToAcceptance(
         _ item: BoardItem, worker: BoardWorkerFact, evidence: BoardEvidence, now: Date,
     ) -> Bool {

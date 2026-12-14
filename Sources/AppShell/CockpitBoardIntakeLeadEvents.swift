@@ -4,6 +4,9 @@ import CoreDomain
 import Foundation
 import MacIntegration
 
+/// TC#175/#177: an intake pass leaves an issue in „Briefing“ and wakes its project's lead once per issue
+/// (ADR 0042). An issue transferred out of „Eingang“ is followed to its new reference; one without a readable
+/// `LEAD` line gets „Briefing prüfen“. Woken references persist under `wakeHistoryKey` across slots.
 enum CockpitBoardIntakeLeadEvents {
     static let wakeHistoryKey = "board-intake-lead-events"
     static let retention: TimeInterval = 7 * 24 * 60 * 60

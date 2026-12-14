@@ -2,6 +2,9 @@ import CockpitInboxFeature
 import Foundation
 import OrchestrationFeature
 
+/// What a pending report of a parent-less worker still waits for on its way into the coordinator's
+/// chat: the stage and the kind of obstacle, never report text. Until TC#65 every obstacle logged
+/// "durable chat not confirmed", once per minute for hours, and none could be told from another.
 @MainActor
 enum CockpitGlobalReportWait {
     enum Stage: String, Sendable {

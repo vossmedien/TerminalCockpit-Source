@@ -30,6 +30,13 @@ struct QuotaWaitPorts {
 }
 
 extension CockpitRootView {
+    /// A worker held at its account's limit with no other account or model to take it tells its owner at
+    /// once (TC#29: six OpenCode workers stood 25 min at "Nutzungslimit erreicht", the lead heard nothing and
+    /// delegated the same work twice). Its lead (the linked parent, else the project's running lead) gets one
+    /// note per episode with the reason, the held files and that the tile continues by itself once an account
+    /// has quota again (limited-goal resume, TC#117/TC#140): a waiting reason, not a reason to delegate anew.
+    /// A worker bound to a board ticket also leaves the wait on that ticket as one comment per episode (TC#29,
+    /// lead's cut 5.12.2026): no status and no label, the ticket stays "In Arbeit".
     @discardableResult
     func notifyOwnerOfQuotaWait(
         _ session: WorkspaceSession, reason: String, now: Date = Date(), ports: QuotaWaitPorts? = nil,
@@ -64,6 +71,10 @@ extension CockpitRootView {
         }
     }
 
+    /// TC#244: a relaunch the superseded lock refused tells the replaced delegation's lead (its linked parent, else
+    /// the project's running lead) once per delegation and successor, with the reason, through the same note path as
+    /// the
+    /// quota wait. Only the running app tells: a test's root has no workspace bootstrap and writes nothing.
     func notifyOwnerOfSupersededRelaunch(_ session: WorkspaceSession, entry: CockpitSupersededGuard.Entry) {
         let episode = CockpitSupersededGuard.episodeID(for: entry)
         guard didBootstrapWorkspace, !CockpitSupersededGuard.shared.notified.contains(episode) else { return }
@@ -88,6 +99,8 @@ extension CockpitRootView {
 
     private static func deliverQuotaWaitNote(_ note: SessionNoteRequest, ports: QuotaWaitPorts) async {
         let inbox = ports.inbox
+        // A note already waiting or delivered is never written again: a rewrite with a new date would
+        // fail its delivery's digest check and hold it (review of TC#29).
         let exists: Bool
         do {
             exists = try await CockpitStalledGoals.noteExists(note.id, inbox: inbox, journal: ports.journal)
@@ -196,6 +209,8 @@ extension CockpitRootView {
         return text.count <= limit ? text : String(text.prefix(limit - 1)) + "…"
     }
 
+    /// "Wartet auf Kontingent bis <Reset>" for a limited session no account takes (TC#296), from the
+    /// windows the account's own reading shows used up; nil while none is or no reset is known.
     func limitSwitchQuotaWait(_ accountID: AccountID, now: Date = Date()) -> String? {
         let windows: [(used: Double, resetsAt: Date?)]
         if ClaudeSessionSupport.isClaude(accountID) {

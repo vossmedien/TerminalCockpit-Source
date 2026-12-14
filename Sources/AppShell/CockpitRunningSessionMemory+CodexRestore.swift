@@ -53,6 +53,9 @@ enum RestartNativeGoalResume {
     }
 }
 
+/// What a remembered tile whose own folder is gone gets instead of a restore (TC#27). Its launch can
+/// only fail on the missing folder, and the entry it kept brought the same failure back at every
+/// start (build 1956: 14 lines "restore of … failed, recovery none"). The value is its log word.
 enum FolderlessRestoreRoute: String, Equatable {
     /// A reported worker nothing holds: nothing starts, its host process ends, the close rule takes the tile.
     case endReportedWorker = "reported worker, process ended"
@@ -91,6 +94,7 @@ struct FolderlessRestoreProbe {
 
     var endFrontend: @MainActor (WorkspaceSession) async throws -> Void = { session in
         try await CockpitPersistentTerminals.stopRetainedFrontend(for: session)
+        // The tile read "läuft, nicht verbunden" from the host's inventory (TC#66).
         CockpitWriterClaimObservation.refreshHostKeys(force: true)
     }
 }

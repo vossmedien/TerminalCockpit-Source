@@ -2,6 +2,8 @@ import CockpitInboxFeature
 import DesignSystem
 import SwiftUI
 
+/// Structured decision fields rendered by `CockpitQuestionBody`: context, recommendation, per-option
+/// or yes/no consequences, and visibly marked missing fields (TC#234).
 struct QuestionCardFields: Equatable {
     struct OptionImpact: Equatable, Hashable {
         let key: String
@@ -34,6 +36,9 @@ struct QuestionCardFields: Equatable {
     }
 }
 
+/// The text and structured decision metadata of a question card: concise context up front (with full
+/// conversation on demand), recommendation, per-option or yes/no consequences, and visibly marked
+/// missing fields (TC#234).
 struct CockpitQuestionBody: View {
     let text: CockpitQuestionText
     var fields: QuestionCardFields?
@@ -83,6 +88,8 @@ struct CockpitQuestionBody: View {
     }
 }
 
+/// Recommendation, per-option / yes-no consequences, and visibly marked missing fields in the Signal
+/// "operate" style (flat raised strips, hairline border, SF Symbols, contrast >= 4.5:1; TC#234).
 struct QuestionCardDecisionMeta: View {
     let fields: QuestionCardFields
 

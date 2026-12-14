@@ -2,6 +2,10 @@ import ClaudeCLIAdapter
 import CoreDomain
 import Foundation
 
+/// A worker's first brief counts as typed only on proof: its transcript record or the hook's receipt. An
+/// empty input line after Return is none: Claude dropped such a Return, the brief was marked typed and then
+/// stood as "[Pasted text …]" in the composer for good (aa14381b, TC#153). Return follows only onto its own
+/// paste in the composer, until the proof comes (`CockpitClaudeSupervision.confirm`).
 extension CockpitRootView {
     static func requiresSubmissionProof(_ session: WorkspaceSession, _ receipt: NativeInstructionReceipt) -> Bool {
         session.isClaudeSession && NativeInstructionReceipt.firstBriefScopes.contains(receipt.authorizationScope ?? "")

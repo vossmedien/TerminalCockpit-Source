@@ -44,6 +44,7 @@ public final class CompanionBridge {
     @ObservationIgnored let transport: CompanionTransport
     /// The web dashboard's address for the heartbeat (ADR 0064); the app sets it from its settings.
     @ObservationIgnored public var dashboardURL: String?
+    /// Whether a milestone may ring on the iPhone; the app binds it to its notification switch (TC#127).
     @ObservationIgnored public var ringsPhone: () -> Bool = { true }
     @ObservationIgnored let protection: CompanionBridgeProtection?
     @ObservationIgnored var ledger: CompanionCommandLedger
@@ -54,6 +55,7 @@ public final class CompanionBridge {
     @ObservationIgnored var pacing = CompanionMirrorPacing()
     @ObservationIgnored var mirrorLedger: CompanionMirrorLedger
     @ObservationIgnored var trackCounts: [String: Int] = [:]
+    /// Records that only aged and were due at the last pass (TC#33: must stay near one pass).
     @ObservationIgnored var agedBacklog = 0
     @ObservationIgnored var receiveResumesAt = Date.distantPast
     @ObservationIgnored var sessionPayloadCache = CompanionSessionPayloadCache()
@@ -87,6 +89,7 @@ public final class CompanionBridge {
     @ObservationIgnored var connectionGeneration = UUID()
     @ObservationIgnored var isDisconnecting = false
     @ObservationIgnored let orphanSweep = CompanionOrphanSweep()
+    /// The iPhone's presence lease and the receipts of its commands (`CompanionPhoneLink`, TC#59).
     @ObservationIgnored var phoneLink: CompanionPhoneLink
     /// The iPhone zone's change token (`CompanionChangeTokenStore`).
     @ObservationIgnored let changeTokens: CompanionChangeTokenStore

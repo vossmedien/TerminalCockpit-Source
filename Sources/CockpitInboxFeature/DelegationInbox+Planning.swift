@@ -3,6 +3,9 @@ import Foundation
 import PersistenceAPI
 import ProjectFeature
 
+/// A taken request stays on disk while it is planned. Taking it used to delete the file, so an app
+/// restart during the coordinator's plan left only a receipt on "received" and nothing that could
+/// plan it again (303f29d8, AhoiBrowser lead, 13.10.: received 06:30:46, restart 06:31, never planned).
 public extension DelegationInbox {
     static let planningPrefix = "planning-"
     static let replanningPrefix = "replanning-"

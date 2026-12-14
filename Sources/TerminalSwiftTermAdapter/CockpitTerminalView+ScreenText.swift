@@ -22,6 +22,8 @@ extension CockpitTerminalView {
         }.joined(separator: "\n")
     }
 
+    /// `omittingDim` blanks cells drawn dim (SGR 2): Claude draws its prompt suggestion that way
+    /// after `❯` (probed on 2.1.285, 30.09.2026), a typed draft never.
     func liveScreenText(omittingDim: Bool = false) -> String {
         withViewportTerminal { Self.liveScreenText(of: $0, omittingDim: omittingDim) }
     }

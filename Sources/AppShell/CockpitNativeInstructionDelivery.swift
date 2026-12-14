@@ -94,7 +94,7 @@ extension CockpitRootView {
             try await typeInstruction(typed, session: session, attempt: attempt)
         } catch {
             // A brief marked `sending` that stopped before its paste (execution stopped, tile not
-            // ready) stayed `unknown` for good and never arrived (build 1614, sample).
+            // ready) stayed `unknown` for good and never arrived (build 1614, fca97bb3).
             if attempt.began, !attempt.mayHaveSent, session.isClaudeSession,
                let current = NativeInstructionJournal.shared.records[intentID]?.receipt, attempt.matches(current) {
                 _ = try? await NativeInstructionJournal.shared.returnUnsent(

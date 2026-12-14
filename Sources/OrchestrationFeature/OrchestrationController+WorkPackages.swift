@@ -51,6 +51,8 @@ public extension OrchestrationController {
         return await commitWorkPackage(original: original, parentTaskID: parentTaskID)
     }
 
+    /// TC#135: the delegations whose plan intake is still `planned` without a structured report, the ones a
+    /// text decision used to leave behind; nil until the stored state is loaded.
     var plannedDelegationIntakes: [String]? {
         guard didLoad else { return nil }
         return state.workPackages.compactMap { package in
@@ -63,6 +65,10 @@ public extension OrchestrationController {
         }
     }
 
+    /// TC#135: a plan intake follows its text-decided delegation, as `cancelDelegationIntake` does for a decline:
+    /// `verified` releases its `depends_on` successors, `cancelled` refuses them, and both let the archive take it.
+    /// Only the bound lead's own intake moves: still `planned`, no structured report, the sources of this
+    /// delegation and of the current binding, owned by the lead's exactly bound live task. Anything else stays.
     @discardableResult
     func settleDelegationIntake(
         delegationID: String, leadBinding: ProjectLeadBinding, status: OrchestrationWorkPackageStatus,

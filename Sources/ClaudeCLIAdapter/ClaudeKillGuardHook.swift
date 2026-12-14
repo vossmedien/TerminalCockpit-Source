@@ -1,5 +1,17 @@
 import Foundation
 
+/// A `PreToolUse` hook on Bash in every Cockpit tile's settings (TC#126): it refuses kills by name or
+/// pattern (`pkill`, `killall`, `xargs kill`, `kill $(pgrep …)`, `kill $(ps …)`). One agent's
+/// `pkill -f "inhouse-run"` ended 44 tiles on 18.11.2026, because a pattern matches every process whose
+/// command line contains the words, the other agents' tiles included. `kill <PID>` of a process the agent
+/// started stays allowed.
+///
+/// A command word counts at the start of a line, after `;`, `&`, `|`, `(`, `{`, `!`, a backtick, `$(` or a
+/// quote (`bash -c '…'`, `ssh host '…'`), also behind `sudo`, `nohup`, `env`, `command`, `exec`, `time`,
+/// `nice`, `timeout`, variable assignments and a path. Loops over PIDs (`while read p; do kill $p`) stay
+/// beyond a pattern check. A quoted mention such as `rg "pkill -f"` is refused as well; the agent
+/// rephrases the search. Without `plutil` or a readable command the hook allows: it guards, it never
+/// breaks Bash.
 public enum ClaudeKillGuardHook {
     static let fileName = "kill-guard.sh"
 

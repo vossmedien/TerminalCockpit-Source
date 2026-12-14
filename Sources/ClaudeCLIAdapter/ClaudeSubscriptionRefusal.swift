@@ -1,6 +1,8 @@
 import Foundation
 
 public extension ClaudeTranscript {
+    /// Claude Code may not use the account's subscription ("can't use your Claude subscription, usually because
+    /// a payment is past due", TC#165) and did no work since.
     struct SubscriptionRefusal: Equatable, Sendable {
         /// When the refusal was written; nil for a record without a date.
         public let at: Date?

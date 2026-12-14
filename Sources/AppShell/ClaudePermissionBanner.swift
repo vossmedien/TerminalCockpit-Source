@@ -6,6 +6,7 @@ import Observation
 import OrchestrationFeature
 import SwiftUI
 
+/// Live Codex protocol approvals observed on bound native connections, answered over the protocol (TC#270).
 @MainActor
 @Observable
 final class CockpitCodexProtocolApprovals {
@@ -19,6 +20,9 @@ final class CockpitCodexProtocolApprovals {
     }
 }
 
+/// One open permission banner per tile: Claude hook response file, live Codex app-server protocol
+/// response, or a marked fallback notice when a Claude permission dialog lives only in the terminal.
+/// Never types or presses terminal keys (TC#270).
 struct ClaudePermissionBanner: View {
     let session: SessionID
     let title: String

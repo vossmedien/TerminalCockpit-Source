@@ -28,6 +28,7 @@ extension OrchestrationController {
         let current = snapshots.filter { selectedSet.contains($0.key) }
         let revisions = chatRevisions(for: current)
         let prompt = try chatPrompt(for: request, snapshots: current)
+        // Sent as ID, status and short goal only: a finding on them judges nothing (TC#155).
         let compact = request.isTaskFirstStart ? [] : OrchestrationPrompt.compactTaskIDs(
             state.tasks, snapshots: current, explicit: directChatTaskIDs(for: request),
         )
@@ -159,7 +160,7 @@ extension OrchestrationController {
     }
 
     /// Only the flagged entry points of the user's own chat; an agent, session or bound native
-    /// target never reads project files, whatever it claims (review sample, P1-1).
+    /// target never reads project files, whatever it claims (review aec9bce3, P1-1).
     static func coordinatorReads(for request: QueuedOrchestratorChatRequest) -> OrchestrationCoordinatorReads {
         request.userQuestion && request.message.provenance == nil && request.message.sessionOrigin == nil
             && request.nativeTarget == nil ? .userQuestion : .none

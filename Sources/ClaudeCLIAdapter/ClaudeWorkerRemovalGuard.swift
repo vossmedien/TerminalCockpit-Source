@@ -1,5 +1,25 @@
 import Foundation
 
+/// A worker tile's early refusal of risky removals and kills (follow-up B to 9c53a58f, 21.11.2026).
+/// Claude's own checks (`dangerousRemoval`, "can't be sure it read this command") ask even under
+/// `bypassPermissions`, and nobody answers a worker's dialog; it hung 120 to 2148 s. `hook.sh` hands each
+/// `PreToolUse` of a worker tile to this script, which refuses before Claude's check asks:
+///
+/// - `variable`: an `rm` target holds `$`, `${…}`, `$(…)` or backticks, or comes from `xargs` or
+///   `find -exec` (Claude parses such an `rm` again before it runs, recursive or not);
+/// - `outside`: a recursive `rm` (`-r`, `-R`, `--recursive`) target lies, after resolving `.` and `..` as
+///   text, outside the worktree (`rootVariable`, else `CLAUDE_PROJECT_DIR`) and outside the hook payload's
+///   `scratchpad_dir`, starts with `~`, is the worktree itself or a glob right below it, or leaves them
+///   physically through a symlink; `find … -delete` start points and the repository of a `git clean` meet
+///   the same check (review 23.11.2026, `ClaudeWorkerRemovalLexer.swift`);
+/// - `inline`: a quoted word holds a recursive `rm`, or an `rm` with `$` (`sh -c '…'`, `ssh host '…'`,
+///   `eval "…"`), a plain mention included, as the kill guard does;
+/// - `kill`: a `kill` takes its PID from `$var`, `$!`, `$(…)` or backticks (the lead's evidence of
+///   21.11.2026); the kill guard keeps `kill $PID` for other tiles.
+///
+/// It only refuses, never allows: what it lets through still meets Claude's own checks, and no
+/// `CLAUDE_CODE_DISABLE_*` switch is set. Without `plutil` or a readable command it stays silent, so it
+/// never breaks Bash. Every refusal adds a line to the tile's permission journal.
 public enum ClaudeWorkerRemovalGuard {
     /// The launch marks a worker tile with these; a hook cannot be given other values by the agent's shell.
     public static let roleVariable = "TERMINAL_COCKPIT_TILE_ROLE"

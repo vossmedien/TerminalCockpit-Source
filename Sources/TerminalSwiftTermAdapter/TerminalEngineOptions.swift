@@ -1,5 +1,10 @@
 import Foundation
 
+/// Terminal data path v2 switches (ADR 0038, Stufe 5). The app reads them with `current()`:
+/// every switch is on unless its key is set to false (or 0), which is the way back to the
+/// previous behaviour: background parsing and the single emulator since TC#82, the renderer
+/// pool with its warm set and the reveal from the headless state since TC#83. The memberwise
+/// defaults stay off, so a test names the variant it exercises.
 public struct TerminalEngineOptions: Equatable, Sendable {
     public static let backgroundParseKey = "cockpit.terminal.background-parse"
     public static let singleEmulatorKey = "cockpit.terminal.single-emulator"
@@ -8,6 +13,7 @@ public struct TerminalEngineOptions: Equatable, Sendable {
     public static let rendererHydrateKey = "cockpit.terminal.renderer-hydrate"
     /// Orca parks a hidden terminal after 30 s (PERF_ARCHITEKTUR_T3_ORCA §4.4).
     public static let defaultRendererPoolSeconds = 30
+    /// The most recently hidden renderers kept intact past the pool delay (4 to 6 per TC#83).
     public static let defaultRendererWarmCount = 6
 
     /// The headless emulator parses on its own queue instead of the main thread.

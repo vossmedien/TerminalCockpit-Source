@@ -25,6 +25,8 @@ extension CockpitRootView {
         }
     }
 
+    /// Excludes expired delivery failures and dead non-answerable waiting questions from the iOS mirror
+    /// so the phone never displays contradictory open items while waiting for the next hygiene tick (TC#320).
     static func filterCompanionInboxItems(
         _ items: [InboxItem], activeFingerprints: [String: String], deskReady: Bool,
     ) -> [InboxItem] {

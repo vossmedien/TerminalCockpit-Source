@@ -214,6 +214,8 @@ enum RuntimeSwitchCommand {
         return 0
     }
 
+    /// Maps a finished `RuntimeSwitchResult` onto an explicit caller verdict (`gegriffen` / `nicht gegriffen`)
+    /// with a concrete reason whenever not every requested path applied (TC#249).
     static func outcomeSummary(for result: RuntimeSwitchResult) -> (effective: Bool, label: String, reason: String?) {
         if result.phase == nil, result.total > 0, result.applied == result.total {
             return (true, "gegriffen", nil)
@@ -246,6 +248,8 @@ extension RuntimeSwitchCommand {
             ?? changeRequest(options, origin: origin)
     }
 
+    /// `--cancel on` ends the running batches (TC#152); nil while the option is absent or off. A cancel
+    /// names no change and takes the scope that may start such a batch.
     private static func cancelRequest(
         _ options: [String: String], origin: ControlOrigin,
     ) -> Result<RuntimeSwitchRequest, InvalidOptions>? {
@@ -268,6 +272,8 @@ extension RuntimeSwitchCommand {
 }
 
 private extension RuntimeSwitchCommand {
+    /// `--pause on|off` pauses or resumes the coordinator like the app's pause button (TC#156); nil while
+    /// the option is absent. It names the coordinator alone and no other change.
     static func pauseRequest(
         _ options: [String: String], origin: ControlOrigin,
     ) -> Result<RuntimeSwitchRequest, InvalidOptions>? {

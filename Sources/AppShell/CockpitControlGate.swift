@@ -2,6 +2,20 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// The app's one admission check for a queued steering request, right before its effect (TC#56 T3).
+/// Runtime switch, goal set and end, dialog answer, stop and close, reopen and resume, and the launch
+/// hold ask here first; nothing else in the app calls `SessionControlAuthority.admit(queued:)`.
+///
+/// - external (an MCP agent or the helper CLI): the user's setting and a proof bound to exactly this
+///   request under the current token, both read now. Revoking the setting or rotating the token
+///   stops a request that still waits (F2).
+/// - legacy (no origin): refused with `ORIGIN_MISSING`, never the operator (F1).
+/// - managed: the tile the helper bound by its capability or process; the consumer's ownership
+///   checks name that tile, so a request never steers as a different one (F7).
+/// - app: the app's own producers (orchestrator reopen, auto recovery, limit switch, bulk, handback).
+///
+/// Ceiling as in `SessionControlAuthority`: the inbox is a user-writable folder, so a process of the
+/// same user can still write an `app` origin by hand.
 enum CockpitControlGate {
     /// Who the request acts as once admitted.
     enum Admitted: Equatable {

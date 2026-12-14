@@ -1,6 +1,13 @@
 import Darwin
 import Foundation
 
+/// TC#400 case B: a delegation whose content is done on the default branch another way (an aborted or still open
+/// order, VSMCrawler d5ca1b96/04c9741b) ends as `superseded` with a mandatory proof. It ends like a withdrawal
+/// (`declined`, `withdrawnAt`), so the app frees placement claim, ticket binding and intake the same way
+/// (`CockpitDelegationWithdrawal`); `supersededProof` keeps what proved it. Unlike a withdrawal it is allowed from
+/// every open or reported state. The proof is checked by the caller before (`IntegratedRevision` for a commit,
+/// `ticketLink` for a ticket); this file only writes it. Ceiling: a worker tile that still runs is not stopped
+/// here; its lead stops it (`cockpit_session_stop`), and its late report no longer changes the receipt.
 public extension DelegationInbox {
     /// Who may end it: the requesting tile itself, or for a delegation without a requesting tile (a board start,
     /// an agent's order its lead decides) the current lead of the receipt's project. An agent that keeps the

@@ -1,6 +1,9 @@
 import CoreDomain
 import Foundation
 
+/// A Claude worker whose result its lead accepted has nothing left to do, yet its handed-over goal
+/// stays active and starts turn after turn (24.10.2026: "dadurch drehen sich Sessions ewig im Kreis").
+/// The goal ends once per delegation and objective; history and tile stay, closing follows as before.
 @MainActor
 enum CockpitAcceptedWorkerGoals {
     static var ended: Set<String> = []

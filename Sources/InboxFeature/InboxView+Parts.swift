@@ -134,6 +134,10 @@ struct InboxRow: View {
     }
 }
 
+/// A decision's short number `Q<n>` in tabular digits, spoken as „Rückfrage Q<n>“ and copied from its
+/// context menu. Not selectable: `.textSelection` turns the text into a platform view on macOS, and an
+/// explicit label on it recursed without end in SwiftUI's label override until the main thread's stack
+/// overflowed whenever the accessibility tree was read (TC#397, `docs/qa/ax-crash-1211/README.md`).
 public struct InboxShortIDText: View {
     let shortID: String
 

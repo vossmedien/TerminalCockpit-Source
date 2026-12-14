@@ -131,6 +131,7 @@ struct QuestionChoices: View {
     }
 
     private var dialogStart: Int? {
+        // Observe the hook table so a hook arriving or ending updates the card's start page (TC#288).
         _ = ClaudePermissionApprovals.shared.pending[question.sessionID]
         return question.wholeDialogStart
     }

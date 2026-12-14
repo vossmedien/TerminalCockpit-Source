@@ -1,5 +1,18 @@
 import Foundation
 
+/// Which task worktrees and local task branches the Cockpit may remove (user rule 18.11.2026: per
+/// repository only the default branch and actively worked worktrees stay). The decision is pure; Git is
+/// read and changed by `CockpitWorktreeRetirementGit`, which keeps the native refusals of
+/// `git worktree remove` and `git branch -d` and never forces.
+///
+/// Removed is only what Git proves integrated: a clean worktree without untracked files whose branch tip
+/// is in the default branch (and, removed through `GitWorktrees.removeIfUntouched`, pushed to origin), or
+/// whose content came in rewritten (rebase, cherry-pick, `…-on-main` release branches): merging it there
+/// changes nothing (user rule 19.11.2026, `branch -D`).
+/// Never the canonical checkout, never a branch outside `cockpit/` (and the release channel's own
+/// candidate branches, loose only), never a worktree an open tile, a
+/// live process or a reopen uses. Work that is not integrated is never removed: after a quiet day it
+/// goes to the project's lead as one question per branch state.
 enum CockpitWorktreeRetirementPlan {
     /// A worktree without an ended worker or a delivery waits this long before it counts as finished.
     static let removalQuiet: TimeInterval = 60 * 60

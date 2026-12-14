@@ -2,6 +2,11 @@ import ClaudeCLIAdapter
 import CoreDomain
 import Foundation
 
+/// A Claude subscription account the user removed from the list. Removing drops the list entry only;
+/// its isolated folder (`Accounts/<ID>/ClaudeConfig`) stays with the conversations of the tiles bound
+/// to it. Such a tile is still a Claude tile: before 16.11.2026 it read as Codex once its account left
+/// the list, so every switch away looked for a Codex commander of the removed account and failed with
+/// "Das zugehörige Accountprofil ist nicht verfügbar" (TC#102, VSMCrawler lead 9A500B29).
 @MainActor
 enum ClaudeRetiredAccounts {
     /// Every account with an isolated Claude folder, read once off the main thread; listed accounts
@@ -27,6 +32,8 @@ enum ClaudeRetiredAccounts {
         return folders.contains(id)
     }
 
+    /// The reason a tile at a removed account failed, and the existing ways out: the tile's own
+    /// account switch, or a new lead. Before TC#68 such a lead read only "Fehler".
     nonisolated static let removedReason = "Konto entfernt"
     nonisolated static let removedNextStep = """
     Nächster Schritt: über „Modell/Anbieter wechseln …“ (cockpit_runtime_switch) an ein verfügbares Konto \

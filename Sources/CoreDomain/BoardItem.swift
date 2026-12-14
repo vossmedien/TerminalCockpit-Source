@@ -16,6 +16,14 @@ public struct BoardIssueReference: Hashable, Codable, Sendable {
     }
 }
 
+/// The board's `Status` field. Raw values are the option names the board shows; `erledigt` is only
+/// ever derived from evidence, never set by hand. `unbekannt` stands for an option the cockpit does not
+/// know (TC#216): the item stays listed and visible, nothing derives or starts it, and it is never written.
+///
+/// TC#216 stages, in board order: … → Abnahme → `umgesetzt` (on the default branch, accepted by the lead,
+/// waits for the journey) → `abgenommen` (journey passed on the delivered system, issue closed). Until the
+/// board's options are migrated, "Bitte prüfen" and "Erledigt" stay their predecessors; `BoardDeliveredStage`
+/// aligns open tickets between label `umgesetzt` and column `Umgesetzt` (TC#250).
 public enum BoardColumn: String, Codable, CaseIterable, Sendable {
     case eingang = "Eingang"
     case zugeordnet = "Zugeordnet"
@@ -39,12 +47,17 @@ public enum BoardColumn: String, Codable, CaseIterable, Sendable {
 /// Labels the cockpit reads; all other labels pass through unchanged.
 public enum BoardLabel {
     public static let reopened = "wiedereroeffnet"
+    /// TC#229: why a ticket in „In Arbeit“ or „Abnahme“ stands still, as `grund:<wert>`; a ticket with one of
+    /// these values keeps the lead pulse quiet.
     public static let blockReasonPrefix = "grund:"
     public static let blockReasons = [
         "wartet-auf-frage", "gate-rot", "kein-worker", "kontingent", "journey-ausstehend", "extern",
         waitingForCondition,
     ]
+    /// TC#344: a follow-up ticket waits for its trigger condition (`BoardFollowUps`); the Cockpit removes it
+    /// and starts the ticket once the condition holds, so neither pulse nor overdue escalation acts before.
     public static let waitingForCondition = "bedingung"
+    /// Source acceptance done (TC#277). The one label the cockpit removes: a reopen voids it (TC#280).
     public static let delivered = "umgesetzt"
 
     public static func isDelivered(_ label: String) -> Bool {
@@ -83,7 +96,9 @@ public struct BoardItem: Equatable, Codable, Sendable {
     public var complexity: String?
     /// The board's own option name when `column` is `unbekannt`, read only.
     public var unknownStatus: String?
+    /// The GitHub issue is closed. The cockpit only ever opens it again (a reopen, TC#280), never closes it.
     public var isClosed: Bool
+    /// Open GitHub sub-issues of this parent issue (`subIssuesSummary.total - completed`, TC#318).
     public var openSubIssues: Int
 
     public init(
@@ -107,6 +122,7 @@ public struct BoardItem: Equatable, Codable, Sendable {
         self.openSubIssues = openSubIssues
     }
 
+    /// Stored items from before TC#280 have no `isClosed` and count as open.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         reference = try container.decode(BoardIssueReference.self, forKey: .reference)

@@ -2,6 +2,9 @@ import BoardFeature
 import CoreDomain
 import Foundation
 
+/// Aligns open board items between the `umgesetzt` label and `Umgesetzt` column once per housekeeping pass
+/// (TC#250), capped at `CockpitBoardHousekeeping.itemsPerPass` so one slot never bursts writes. A label a hand
+/// reset left behind is removed instead (TC#364, `CockpitBoardImplementedBook`).
 enum CockpitBoardDeliveredStage {
     static func batch(
         _ items: [BoardItem], ledger: BoardImplementedLedger = .init(),
@@ -33,6 +36,9 @@ extension CockpitRootView {
     }
 }
 
+/// TC#364: the app's `BoardImplementedLedger` in `board-implemented.json`, so a hand reset out of "Umgesetzt"
+/// holds across restarts. Writes are synchronous and small and happen only when the ledger changes. A test runner
+/// keeps it in memory, as `CockpitBoardReviewClock` does.
 final class CockpitBoardImplementedBook: @unchecked Sendable {
     static let shared = CockpitBoardImplementedBook(file: defaultFile())
     private let lock = NSLock()

@@ -184,6 +184,8 @@ extension CockpitRootView {
         case .resumeGoal:
             return try await queueGoalResumeForCoordinator(session, action: action)
         case .pauseSession:
+            // A pause cuts the running turn off, so the tile's own running delivery refuses it as
+            // well (SPAR-AC-9, #159): closing the gap `close_tile`/pause left open.
             if let reason = runningDeliveryReason(of: session.id, sessionPath: session.path) {
                 throw NativeControlError("\(reason) Pause abgelehnt; die Auslieferung läuft.")
             }

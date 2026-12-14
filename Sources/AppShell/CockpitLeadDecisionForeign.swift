@@ -2,6 +2,11 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#170: a lead's `cockpit_lead_decision` on a delegation another requester gave (an external agent or another
+/// tile) never answers `done` without effect. 30.11.2026, 20:36:43 UTC: `changesRequested` on 2ff9402c (external
+/// agent) was measured and quittiert, its worker ADF0DC heard nothing for 27 minutes. Where TC#64 handed the
+/// report to the lead for acceptance (`leadAskedAt`), the correction goes to the worker's tile bound by its
+/// external worker link (TC#125); everywhere else the refusal names the holder. The trust boundary of TC#34 stays.
 extension CockpitRootView {
     /// The foreign holder of `id` when `caller` may not decide it; nil for the caller's own delegation, a receipt
     /// the project's lead alone decides (board start, or a report handed to it as text) and unknown IDs. Only the
@@ -56,6 +61,9 @@ extension CockpitRootView {
             + "sonst eine Notiz an den Auftraggeber (\(receipt.holder))."
     }
 
+    /// Cockpit-sent text through the durable instruction queue; the intent follows delegation, revision and text,
+    /// so an identical repeat never types twice and an amended reason is its own correction. True once queued or sent.
+    /// `ownWorker` (TC#421): the lead's own text worker, whose corrected result is a second report (TC#253).
     func deliverLeadCorrection(
         _ input: InboxLeadDecision, of id: String, to worker: WorkspaceSession, ownWorker: Bool = false,
     ) async -> Bool {
@@ -74,6 +82,8 @@ extension CockpitRootView {
         return delivered
     }
 
+    /// A foreign worker's second `cockpit_report` is not recorded on the receipt, so its corrected result goes back
+    /// as a note. The lead's own text worker reports again: that report is the correction round (TC#253).
     static func leadCorrectionText(_ input: InboxLeadDecision, _ id: String, ownWorker: Bool = false) -> String {
         let back = ownWorker
             ? "Melde das Ergebnis mit Commit erneut per cockpit_report: Es zählt als Bericht der Korrekturrunde, "

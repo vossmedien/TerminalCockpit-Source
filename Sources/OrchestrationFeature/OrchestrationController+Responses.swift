@@ -23,6 +23,10 @@ public extension OrchestrationController {
     static let retainedResolvedDecisions = 150
     nonisolated static let responseWindow: TimeInterval = 6 * 60 * 60
 
+    /// Fetches replies for recently delivered messages until their turn completed.
+    /// Slot contract (TC#81): the main actor copies journal and reply times (copy-on-write); the duplicate
+    /// scan over every stored reply and the selection run off it; the main actor applies only what changed.
+    /// Each reply is matched again by its action ID, as before across the reads' awaits.
     func refreshResponses(now: Date = Date()) async {
         guard let reader = runtime as? any OrchestrationTurnResponseReading else { return }
         let journal = state.journal, completedAt = userAnswers.replyCompletedAt

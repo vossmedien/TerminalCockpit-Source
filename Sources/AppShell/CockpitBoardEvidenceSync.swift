@@ -3,6 +3,18 @@ import CompanionFeature
 import CoreDomain
 import Foundation
 
+/// The 60 s board slot's machine step (board plan §7.2): a bound item in "In Arbeit" or "Abnahme" whose
+/// collected proofs reach "Bitte prüfen" is moved there by `BoardWorkflow.sync`, which writes only a real
+/// change; an item in "Bitte prüfen" is closed there once its review period ran out (AC-6). Short of that, a pure
+/// forward step (TC#203) moves an item whose proofs carry it past its listed column, e.g. "In Arbeit" → "Abnahme"
+/// once E2E on the current candidate is in; it writes against the listed revision, so a column moved since the
+/// listing is never overwritten. The slot never resets a column on a partial read
+/// (a reset with comment stays the job of the explicit verdict and the start paths).
+/// TC#364: proven and merged work in "In Arbeit"/"Abnahme" moves on only when it declares the ticket done
+/// (`BoardTicketCompletion.step`); a part leaves one progress comment per candidate and stays, and a candidate a hand
+/// reset took back out of "Umgesetzt" (`BoardImplementedLedger`) is never moved again.
+/// TC#388: a lead's `accepted` without an E2E line marks the ticket `grund:journey-ausstehend` (`BoardJourneyPending`)
+/// until the proof is in.
 enum CockpitBoardEvidenceSync {
     /// Ceiling: each item costs a handback listing read and up to nine Git calls (worker HEAD and reflog,
     /// default branch, merge and delivery ancestry), so a pass handles at most this many items; the cursor
@@ -10,6 +22,8 @@ enum CockpitBoardEvidenceSync {
     /// shared handback listing per pass and per-project Git batching.
     static let itemsPerPass = 4
 
+    /// The bound items in the evidence columns, and (TC#258) an unbound one in "In Arbeit" or "Abnahme" whose
+    /// issue has a lead's standing ticket verdict (`CockpitBoardLeadDecisions.decidedTickets`).
     static func due(
         _ items: [BoardItem], cursor: Int, limit: Int = itemsPerPass, decidedTickets: Set<Int> = [],
     ) -> [BoardItem] {
@@ -28,11 +42,15 @@ enum CockpitBoardEvidenceSync {
         evidence.hasE2EForCurrentCandidate && evidence.mergedToRemoteDefault && evidence.deliveredIn != nil
     }
 
+    /// Accepted + E2E-proven + merged on `origin/<default>` without a delivered build yet -> moves to `Umgesetzt`
+    /// (TC#318), once the work declares the ticket done (TC#364).
     static func isReadyForImplemented(_ evidence: BoardEvidence) -> Bool {
         evidence.hasE2EForCurrentCandidate && evidence.mergedToRemoteDefault && evidence.deliveredIn == nil
             && evidence.completesTicket
     }
 
+    /// The item with its derived column when that column lies after the listed one without any reset;
+    /// nil when the proofs hold it where it is or would take it back (TC#203).
     static func forwardStep(_ item: BoardItem, evidence: BoardEvidence, now: Date) -> BoardItem? {
         let (next, derivation) = BoardStatusDerivation.updated(item, evidence: evidence, now: now)
         guard derivation.resetFrom == nil, derivation.comment == nil,
@@ -48,6 +66,10 @@ enum CockpitBoardEvidenceSync {
     /// The columns an unbound item with a ticket verdict leaves: it goes forward to "Bitte prüfen" and no further.
     private static let unboundColumns: Set<BoardColumn> = [.inArbeit, .abnahme]
 
+    /// TC#258: an unbound item's forward step. The derivation demands a binding for every evidence column, so it is
+    /// judged as if bound and written back without one; only a forward step without reset or comment is taken,
+    /// never one past "Bitte prüfen". Ceiling: from there the user's "Noch kaputt" or closing the issue takes it on;
+    /// "Passt" and the review period need a binding (`BoardWorkflow.confirm`, outside this slot).
     static func unboundStep(_ item: BoardItem, evidence: BoardEvidence, now: Date) -> BoardItem? {
         var judged = item
         judged.binding = BoardWorkBinding(delegationID: "", sessionID: "")
@@ -56,6 +78,8 @@ enum CockpitBoardEvidenceSync {
         return next
     }
 
+    /// The columns of an item back in work (a "Noch kaputt" reset, a hand move): its review period start is
+    /// dropped, so the next delivery starts a new one (TC#257).
     static let workColumns: Set<BoardColumn> = [.eingang, .zugeordnet, .briefing, .bereit, .inArbeit, .abnahme]
 
     /// Returns how many items were examined, so the caller can advance its cursor.
@@ -103,6 +127,8 @@ enum CockpitBoardEvidenceSync {
         return picked.count
     }
 
+    /// TC#364: proven, merged work in "In Arbeit"/"Abnahme". True when it was settled here (moved to "Umgesetzt",
+    /// commented as a part, or held); false lets a declared, delivered completion take the paths after it.
     private static func settleProvenWork(
         _ item: BoardItem, evidence: BoardEvidence, board: any BoardPort, book: CockpitBoardImplementedBook,
     ) async throws -> Bool {

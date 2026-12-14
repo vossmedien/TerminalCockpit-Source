@@ -4,6 +4,11 @@ import Darwin
 import Foundation
 import OSLog
 
+/// A tile may quit and start the Cockpit again from inside its own session, which the user allows;
+/// the new Cockpit then inherits that session's markers (on 29.09.2026 eleven `CLAUDE_*` variables,
+/// its messaging socket and token among them, and `GIT_EDITOR=true` of its Bash tool). It sheds them
+/// before it starts anything, so no login shell, helper or tile sees them, and logs which names it
+/// dropped, never their values. Without a session's markers it changes nothing.
 public enum CockpitEnvironmentScrub {
     private static let logger = Logger(subsystem: "de.exampleorg.TerminalCockpit", category: "environment")
 

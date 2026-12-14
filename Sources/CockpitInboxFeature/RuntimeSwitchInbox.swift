@@ -29,10 +29,14 @@ public struct RuntimeSwitchRequest: Codable, Equatable, Sendable, Identifiable {
     public let reasoning: String?
     /// Coordinator-only service-tier change. Nil keeps the existing Fast choice.
     public let fastMode: Bool?
+    /// Coordinator only: true pauses it like the user's pause button (kept across restarts), false
+    /// resumes it like "Fortsetzen" (TC#156). Nil leaves the pause as it is.
     public let pausesCoordinator: Bool?
     /// One exact tile only: release its own manual stop latch before the switch, so a stopped tile's
     /// open work can move to another provider. A project stop is never released here.
     public let releaseSessionLatch: Bool?
+    /// `alle` only: ends every running batch instead of switching (TC#152). Tiles not yet begun are
+    /// skipped; a tile already switching finishes on its own path.
     public let cancel: Bool?
     public let createdAt: Date
     /// The managed tile that asked to switch another tile; the app requires the target to be its own
@@ -100,6 +104,8 @@ public enum RuntimeSwitchResultPhase: String, Codable, Sendable {
     /// The input was held by the tile (draft, typing, open dialog); nothing was entered.
     case blocked
     case unknown
+    /// Claimed by the running app and still in progress. Before 19.10.2026 the claim already read
+    /// `unknown`, so a caller polling during a coordinator switch saw "unknown" for an applied switch.
     case running
 }
 

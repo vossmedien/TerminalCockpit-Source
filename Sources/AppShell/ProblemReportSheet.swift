@@ -6,7 +6,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// A small, local-only problem report: the user writes the text, reviews the redacted diagnostic
-/// preview, and then copies a draft, saves the export, or opens a blank GitHub issue. Nothing is
+/// preview, and then copies a draft, saves the export, or opens a prefilled GitHub issue. Nothing is
 /// uploaded automatically and the export is never attached without the user's save action.
 struct ProblemReportSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -173,6 +173,10 @@ struct ProblemReportSheet: View {
         )
     }
 
+    private var safeTitle: String {
+        draft.safeTitle
+    }
+
     private func copyDraft() {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
@@ -181,7 +185,12 @@ struct ProblemReportSheet: View {
     }
 
     private func openIssue() {
-        guard let url = URL(string: "https://github.com/vossmedien/TerminalCockpit-Source/issues/new") else {
+        var components = URLComponents(string: "https://github.com/vossmedien/TerminalCockpit/issues/new")
+        components?.queryItems = [
+            URLQueryItem(name: "title", value: safeTitle),
+            URLQueryItem(name: "body", value: String(draft.text.prefix(6000))),
+        ]
+        guard let url = components?.url else {
             notice = String(localized: "Der Issue-Entwurf konnte nicht geöffnet werden.", bundle: .main)
             return
         }

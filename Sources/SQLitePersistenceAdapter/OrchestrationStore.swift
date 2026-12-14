@@ -3,12 +3,16 @@ import Foundation
 import PersistenceAPI
 
 struct OrchestrationStore {
+    /// 8 MiB since 26.10.2026: at 4 MiB the document filled again (1 035 tasks, 658 of them live
+    /// tasks of closed tiles), and every save that grew it failed and paused the coordinator. Still a
+    /// bound; the history table named in `OrchestrationState+Compaction` is the lasting fix.
     static let maximumPayloadBytes = 8 * 1024 * 1024
 
     let connection: SQLiteConnection
     /// Re-encodes only the parts changed since the previous save; without it the whole state is.
     var payloadEncoder: OrchestrationPayloadEncoder?
 
+    /// The state decoded for one database revision; a save always writes a new revision (TC#89).
     struct Loaded {
         let revision: Int
         let state: OrchestrationState

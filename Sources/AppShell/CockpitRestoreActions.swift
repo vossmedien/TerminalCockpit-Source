@@ -76,6 +76,9 @@ extension CockpitRootView {
         retireLegacyOpenCodeAccount()
     }
 
+    /// The entry earlier builds injected leaves the OpenCode list once the restored workspace shows
+    /// that nothing names it: no tile, orchestrator, fallback group or policy (ADR 0039, Nachtrag
+    /// 3.11.2026). Then the login state of the remaining accounts is read in the background.
     private func retireLegacyOpenCodeAccount() {
         guard isPrimaryWindow else { return }
         let policy = CockpitAccountExhaustionFallbackPolicy.self

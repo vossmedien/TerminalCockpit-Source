@@ -16,6 +16,7 @@ extension GitHubBoardAdapter {
     )] {
         var updates: [BoardFieldUpdate] = []
         if new.column != old.column {
+            // TC#216: `unbekannt` stands for an option the cockpit does not know; it is never written.
             guard new.column != .unbekannt else {
                 throw GitHubBoardError.missingProjectField("\(BoardFieldName.status)/\(new.column.rawValue)")
             }

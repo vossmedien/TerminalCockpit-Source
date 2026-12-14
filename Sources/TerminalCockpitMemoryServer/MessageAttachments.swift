@@ -4,6 +4,15 @@ import Darwin
 import Foundation
 import SessionInsightFeature
 
+/// Files that travel with a Cockpit message (#26). A file is data, never an instruction: the
+/// receiving session only sees a manifest line with the copy's path, name, size and hash.
+///
+/// Trust boundary: a caller can only attach regular files that resolve (`realpath`) inside its own
+/// released folder: an external agent's `<cwd>/austausch`, a tile's working folder as the app
+/// published it for the helper's session (worktree or project), never a `cwd` the call names. Type, size and a secret
+/// deny list are checked before anything is copied;
+/// the copy lands in the Cockpit's own content-addressed store, so a retry with the same files
+/// yields the same manifest and a changed file list conflicts with the stored receipt.
 enum MessageAttachments {
     static let maximumFiles = 10
     static let maximumFileBytes = 25 * 1024 * 1024
@@ -14,6 +23,9 @@ enum MessageAttachments {
     /// External agents may only hand in files from this subfolder of their declared `cwd`.
     static let externalExchangeFolder = "austausch"
 
+    /// The free-text field each attachment-capable tool carries; the manifest is appended there.
+    /// The ways in for external agents and Pling (#26 T1/T2) and the coordination between sessions,
+    /// notes and reports (T3/T4). Every schema byte counts against the catalog budget (ADR 0071).
     static let textField = [
         "cockpit_orchestrator_message": "message",
         "cockpit_orchestrator_task": "message",
@@ -216,6 +228,7 @@ enum MessageAttachments {
 }
 
 extension DelegationMCPServer {
+    /// The Cockpit's own copy of every attachment, beside the delegation inbox (#26).
     var attachmentStore: URL {
         inbox.directory.deletingLastPathComponent().appending(path: "Attachments", directoryHint: .isDirectory)
     }

@@ -17,6 +17,15 @@ extension CockpitQuestionCenter {
         question(id: id) ?? sessionBanners.successor(of: id).flatMap(question(id:))
     }
 
+    /// Whether a question gone from this read is still owed to the user (`ClosedQuestionTracker.isOwed`):
+    /// it was on the desk (one YOLO or the coordinator took never was), it is not answered from
+    /// there, and its session asks no newer question of its own, which takes its place here as in the
+    /// Inbox (`InboxHygiene.supersedeQuestions`). An approval or a selection on its screen in between
+    /// has no occurrence of its own: it is no such question and no answer either. One taken back from the
+    /// Inbox after a restart counts its session as running while it may still be starting.
+    /// A newer question of the session on the desk takes its place too (TC#129): questions taken back from
+    /// the Inbox after a restart are all owed at once, and none gave way to another. One session stood with
+    /// three questions (09:40, 10:29, 10:30 UTC, 19.11.2026) in the feed and on the iPhone.
     func owes(
         _ read: [CockpitQuestion], on desk: [CockpitQuestion], now: Date,
     ) -> (CockpitQuestion) -> Bool {
@@ -67,6 +76,10 @@ extension CockpitQuestionCenter {
             && question.dialog == nil && question.dialogOccurrenceKey == nil
     }
 
+    /// A turn-end question that stays on the desk as owed once its session went on without the user's
+    /// answer (`ClosedQuestionTracker.isOwed`) takes no head start over notes (`blocksNoteInput`): the note
+    /// no longer costs the user the question. The head start held notes for up to 5 min (#163: 200 s and
+    /// 263 s after a prose turn end); a question that cannot be owed keeps it.
     func staysOwed(_ question: CockpitQuestion) -> Bool {
         ClosedQuestionTracker.isOwed(question, sessionRuns: canOwe(question.sessionID), userTurn: nil)
     }

@@ -90,6 +90,7 @@ public struct NativeInstructionTarget: Codable, Equatable, Sendable {
 
 /// No prompt/body copy. The queue retains the payload; this receipt retains its identity.
 public struct NativeInstructionReceipt: Codable, Equatable, Sendable {
+    /// A worker's first brief, via the orchestrator or straight from a bound project lead (TC#101).
     public static let firstBriefScopes: Set<String> = ["worker-handoff", "autonomous-worker"]
 
     /// Case-iterable so the restart table and its tests can require a row for every stored phase.

@@ -101,6 +101,8 @@ extension CockpitRootView {
     /// A chat keeps its container's permissions even with full access by default: the sandbox is what
     /// keeps it out of the projects; the user can still raise them for one chat (ADR 0026).
     func projectDefaultPermissions(for projectID: ProjectID) -> SessionPermissionConfiguration {
+        // Chats follow the user's default like every tile; with the stricter container default a
+        // research chat asked for every command (30.09.2026). The rules file keeps projects read-only.
         if defaultsToFullAccess {
             return .fullAccessNoApproval
         }

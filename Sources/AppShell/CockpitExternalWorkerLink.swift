@@ -2,6 +2,10 @@ import CoreDomain
 import Foundation
 import MacIntegration
 
+/// The worker of an external delegation as it started: its branch name is then proven instead of
+/// derived from its folder (13:12:22, 18.11.2026: "link-loser Worker", TC#125). It has no parent and
+/// grants no end report, stop scope or close; a writing one holds its `ownedFiles` as writer claim (TC#303).
+/// The receipt keeps its one acceptor (TC#64). `CockpitWorkerLinks.externalLinks` keeps it apart.
 struct ExternalWorkerLink: Codable, Equatable {
     let delegationID: String
     let branch: String?
@@ -9,6 +13,7 @@ struct ExternalWorkerLink: Codable, Equatable {
     let worktree: String?
     var projectID: ProjectID?
     let startedAt: Date
+    /// The delegator's placement wish; kept across runtime switches and app restarts (TC#205).
     var placement: DelegationPlacement?
     /// Owned files declared by this external/board-started writing worker; nil for legacy or read-only links.
     var ownedFiles: [String]?

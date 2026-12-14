@@ -25,6 +25,9 @@ extension ClaudeCoordinatorEvaluator {
     }
 }
 
+/// TC#155: one usage line per run, so a 1 h measurement can tell per call whether the cached prefix was read
+/// and, if not, why. Across runs only the prefix (tools and system prompt) can be read from the cache: each run
+/// is a fresh process, so the message is written to the cache but never read back by the next run.
 extension ClaudeCoordinatorEvaluator {
     struct CachePrefix: Equatable {
         let fingerprint: String

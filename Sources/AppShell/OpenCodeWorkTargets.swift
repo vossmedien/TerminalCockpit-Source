@@ -3,6 +3,12 @@ import Foundation
 import ModelFeature
 import OpenCodeAdapter
 
+/// The one rule for where OpenCode work may land (ADR 0039, Nachtrag 3.11.2026): an account is a
+/// work target only while it stands in the user's account list, the CLI is installed and the
+/// account's own home holds a login. An unlisted account, such as the retired entry of earlier
+/// builds still named by a tile, a group or a policy, is never a target, whatever its home holds.
+/// Reading the login databases and locating the executable touch files, so `refresh()` does that
+/// off the main actor; synchronous main-actor callers (limit switch, worker choice) read the cache.
 @MainActor
 final class OpenCodeWorkTargets {
     struct Probe: Sendable {
@@ -111,6 +117,11 @@ final class OpenCodeWorkTargets {
         return OpenCodeAccountStore.load(defaults).map(\.id).filter { signedIn.contains($0) }
     }
 
+    /// The account an OpenCode worker starts in: the named one only while it is a target, otherwise
+    /// the first target in the user's order that the register does not pass over, with an open Go route
+    /// (`goOpen`, TC#73) first, then one whose free limit is not reached (`OpenCodeWorkerRouting.account`).
+    /// A named account stays exact. Fails with its reason before any tile exists; before the first read it
+    /// throws the retryable `NotLoaded`.
     func workerAccount(
         explicit: AccountID?, limited: Set<String>, goOpen: (AccountID) -> Bool = { _ in false },
     ) throws -> AccountID {

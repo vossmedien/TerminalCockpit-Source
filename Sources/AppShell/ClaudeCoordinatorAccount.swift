@@ -5,6 +5,15 @@ import Foundation
 import OrchestrationFeature
 import ProjectFeature
 
+/// The Claude subscription account the Claude coordinator runs on. An explicit choice through the
+/// runtime switch or the orchestration settings wins; without one (or when it is gone or an API key),
+/// the coordinator takes the subscription account with the most quota left, as automatic Claude
+/// workers do. An explicit choice whose 429 is still fresh, or whose quota is confirmed used up (TC#151),
+/// yields for that time to the automatic choice among the other accounts (TC#94: kept on an exhausted
+/// account outside any usable fallback group, the coordinator failed every five minutes for hours);
+/// with no other account left it stays, backs off and the quota switch says so.
+/// There is no fallback to the local `~/.claude`; API keys are never chosen automatically.
+/// An explicitly kept "Claude (lokal)" entry is a valid choice and then runs without `CLAUDE_CONFIG_DIR`.
 @MainActor
 public enum ClaudeCoordinatorAccount {
     static let storageKey = "cockpit.orchestrator.claude-account"
@@ -24,9 +33,13 @@ public enum ClaudeCoordinatorAccount {
         let accounts = ClaudeAccountsController.shared.accounts
         let usage = CockpitUsageBridge.shared.claude
         let limited = CockpitCoordinatorQuotaSwitch.cooling(CockpitCoordinatorQuotaSwitch.limited, now: Date())
+        // A saved subscription whose sign-in ended, expired or cannot be read keeps its usage window; it is no
+        // automatic target (TC#98: the shared login state, not `loggedIn` alone). Unchecked stays choosable.
         let claude = ClaudeAccountsController.shared
         let signedOut = Set(accounts.map(\.id).filter { claude.loginState($0).map { !$0.isUsable } == true })
         let blocked = Set(CockpitAccountWorkReserve.shared.blocked.keys).union(limited).union(signedOut)
+        // A confirmed used-up explicit choice yields like one with a fresh 429 (TC#151: the coordinator stood
+        // still on an exhausted account because only a 429 moved it, and Claude's limit is not always one).
         let used = exhausted(accounts, blocked: Set(CockpitAccountWorkReserve.shared.blocked.keys)) {
             freshRemaining(usage[$0.id.rawValue.uuidString])
         }

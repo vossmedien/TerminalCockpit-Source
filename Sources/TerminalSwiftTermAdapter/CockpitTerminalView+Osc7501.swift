@@ -1,6 +1,7 @@
 import Foundation
 import SwiftTerm
 
+/// `OSC 7501` program status of the tile's CLI (TC#80, ADR 0060); see `TerminalOsc7501Tap`.
 extension CockpitTerminalView {
     func setProgramStatusHandler(_ handler: (@MainActor (String) -> Void)?) {
         if let tap = programStatusTap {

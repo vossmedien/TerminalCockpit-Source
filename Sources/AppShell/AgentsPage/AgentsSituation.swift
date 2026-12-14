@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// What the Agents page's rail shows (TC#134): the orchestrator's own orders, nothing else. An order is
+/// a worker the orchestrator started itself, or a worker below a session it supervises (orchestrator →
+/// lead → worker, any depth). Free sessions, processes and native subagents are not orders; the old
+/// "Aktive Worker" counted only native subagents and read 0 beside thirty running workers.
 struct AgentsSituation: Equatable {
     struct Item: Identifiable, Equatable {
         let id: String

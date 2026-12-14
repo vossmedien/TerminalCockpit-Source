@@ -178,6 +178,9 @@ struct SessionStatusExplanationView: View {
 }
 
 extension View {
+    /// Copying through the context menu instead of `.textSelection`: selectable text is a platform view on
+    /// macOS, and a label or `.help` on it went through the label override that overflowed the stack
+    /// when an accessibility client read it (TC#397).
     func copyableText(_ text: String) -> some View {
         contextMenu {
             Button(String(localized: "Kopieren", bundle: .main)) {

@@ -40,6 +40,9 @@ public extension ExternalDelegationReceipt {
     /// `ended` and `unknown` are final; after this they are history, not something to act on.
     static let endedVisibility: TimeInterval = 3 * 24 * 60 * 60
 
+    /// Why a delegation that has not started yet waits while the app's launch hold stands, or nil
+    /// when nothing is held. Under the hold no plan, start or wake runs; "Noch nicht eingeplant" hid
+    /// that for 79 minutes after the crash of build 1984 (f1f3c535, 20.11.2026).
     static func launchHoldWait(_ state: LaunchHoldState?) -> String? {
         switch state {
         case .heldAwaitingDecision:

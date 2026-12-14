@@ -4,6 +4,7 @@ import CoreDomain
 import Foundation
 import InboxFeature
 
+/// TC#98: card, runtime switch and `cockpit_accounts` read one login state per subscription.
 extension ClaudeAccountsController {
     func refreshStatuses() async {
         for account in accounts {
@@ -35,6 +36,8 @@ extension ClaudeAccountsController {
     }
 }
 
+/// TC#98: a subscription login ends for good about 30 days after the sign-in. Three days ahead the card warns,
+/// and the inbox gets one entry per account and login end; a new sign-in has a new end and warns again.
 extension ClaudeAccountsController {
     static let expiryWarningsKey = "cockpit.claude.login-expiry-warnings"
 

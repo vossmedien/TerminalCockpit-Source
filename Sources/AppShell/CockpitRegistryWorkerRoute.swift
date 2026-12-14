@@ -17,6 +17,12 @@ struct RegistryWorkerRoute: Equatable {
     var spread = false
 }
 
+/// D1's precedence stays: a justified model ends routing and never reaches the register,
+/// Jev's class wins over the lead's. A named account keeps the exact D1 path; a named provider
+/// limits the register to it. Routine and demanding work is spread by quota over providers and accounts
+/// first (`quotaSpreadRoute`, 16.11.2026); only without a candidate there it goes through the register
+/// within Claude (`registerProvider`). Without a class, or when the register has no candidate or its
+/// choice fails the account's catalog, the fixed D1 table decides as before (and the Codex fallback with it).
 extension CockpitRootView {
     func registryWorkerRoute(
         _ request: DelegationRequest, project: PersistedProject, jev: LeadJevClass?,
@@ -38,6 +44,7 @@ extension CockpitRootView {
         let candidates = registerCandidates(planning: request.id)
         let decision = WorkerModelSelector.choose(
             taskClass, models: registry.registry.models, accounts: candidates.filter {
+                // TC#73: DeepSeek bills by API and runs only when the request names it.
                 AutomaticWorkerProviders.admits($0.provider, named: named)
                     && CockpitAutomaticAccountSelection.registerPermits($0.id, boundTo: binding)
                     && automaticAccountWorkRefusal($0.id, minimum: minimum) == nil
@@ -61,6 +68,8 @@ extension CockpitRootView {
         )
     }
 
+    /// One service per OpenCode account: the register passes over an account a running service, a start or
+    /// another plan under way holds, like the spread (TC#139: it chose the occupied Opencode 1).
     private func registerCandidates(planning delegation: String) -> [RegistryAccount] {
         let plans = CockpitWorkerPlans.live().filter { $0.key != delegation }.values
         return WorkerTaskClassRouting.skippingOccupiedOpenCode(

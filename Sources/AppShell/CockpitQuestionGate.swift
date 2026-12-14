@@ -2,6 +2,12 @@ import CoreDomain
 import Foundation
 import OrchestrationFeature
 
+/// When a supervised session's question reaches the user. Until 30.09.2026 a two-minute grace held it
+/// back so the coordinator could answer first; of the coordinator's 15 answers in the journal none was
+/// delivered (10 superseded, 5 cancelled), so every question only came two minutes late (FillIt). Now
+/// the coordinator gets the question at once and the user after a short settle; whoever answers first
+/// answers it, the other answer is not delivered (`CockpitAnswerRace`). The same for Claude and Codex
+/// sessions (ADR 0025); approvals and dialogs never waited and still do not.
 enum CockpitQuestionGate {
     @MainActor private static let evidence = CockpitJevEffectEvidence()
     @MainActor private static var evidenceKeys: [SessionID: String] = [:]
@@ -151,6 +157,9 @@ extension CockpitRootView {
         [ClaudeActivityMonitor.shared.userTurns[id], orchestration?.coordinatorAnswered[id]].compactMap(\.self).max()
     }
 
+    /// With YOLO on, a supervised session's question in the terminal waits for the coordinator's round
+    /// the question was handed to: before 30.09.2026 the coordinator had two minutes before YOLO's "ja",
+    /// and YOLO must not take that turn away now that the user sees the question within seconds.
     func yoloWaitsForCoordinator(_ question: CockpitQuestion, now: Date = Date()) -> Bool {
         guard question.route == .terminal, let askedAt = question.askedAt,
               now.timeIntervalSince(askedAt) < CockpitQuestionGate.coordinatorTurn

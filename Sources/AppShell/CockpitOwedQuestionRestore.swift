@@ -3,6 +3,12 @@ import CoreDomain
 import Foundation
 import InboxFeature
 
+/// Questions the user still owes an answer (`ClosedQuestionTracker.isOwed`) live in the question
+/// center's memory, and no session shows them any more. Until 17.11.2026 a restart of the Cockpit lost
+/// them and the Inbox marked them "Verfallen" on its first pass. The Inbox already keeps each one as a
+/// waiting entry; after a restart the center takes them back from there, before that first pass, so they
+/// stay on the desk and a late answer still reaches the session. Only an entry still waiting and not
+/// ignored or archived by the user comes back: one answered, superseded or closed stays as it is.
 @MainActor
 enum CockpitOwedQuestionRestore {
     /// Rebuilds the owed turn-end questions of open Claude sessions from the Inbox entries. `eventID`

@@ -137,6 +137,7 @@ extension CockpitRootView {
     }
 
     func removeUntouchedWorkerWorktree(_ directory: String, branch: String, repository: String) async {
+        // A follow-up's start plan names its predecessor's worktree (#104); that one is never this cleanup's.
         let path = URL(fileURLWithPath: directory).standardizedFileURL.path
         guard !CockpitWorkerLinks.shared.links.values.contains(where: {
             $0.reported && $0.worktree.map { URL(fileURLWithPath: $0).standardizedFileURL.path } == path

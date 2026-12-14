@@ -211,6 +211,13 @@ public enum TestUserDefaults {
         spawnCleanup(script)
     }
 
+    /// Starts `/bin/sh -c <script>` in this process group with standard streams on `/dev/null`.
+    ///
+    /// Only the three standard streams exist in the child: every other descriptor is closed before
+    /// `exec`. The cleanup process lives until the test process ends, in rounds of at most one hour,
+    /// and an inherited pipe end of another concurrently running test would keep that test's output
+    /// open until then — it would block while reading to EOF (5.11.2026: `ClaudeAPIKeychainTests` hung
+    /// for hours in `readDataOfLength:` for exactly this reason).
     private static func spawnCleanup(_ script: String) {
         var attributes: posix_spawnattr_t?
         guard posix_spawnattr_init(&attributes) == 0 else { return }

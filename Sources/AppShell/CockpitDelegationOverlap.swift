@@ -5,6 +5,9 @@ import Foundation
 import OrchestrationFeature
 import ProjectFeature
 
+/// TC#230 & TC#245: evaluates `owned_files` and exclusive `device:<name>` resource overlaps against
+/// active writers so conflicting delegations wait instead of being declined, resume once the holder
+/// reports or cancels, and honor `allow_overlap` only for file overlaps (never exclusive devices).
 extension WorkerAdmission {
     enum OverlapDisposition: Equatable {
         case allowed
@@ -111,6 +114,8 @@ extension CockpitDelegationDeferrals {
         "device-conflict|" + delegationID
     }
 
+    /// Posts or updates one visible Inbox event while a delegation waits on an exclusive `device:<name>`
+    /// resource; skips unchanged repeats so periodic cycles never spam the Inbox (TC#245).
     @discardableResult
     static func recordDeviceConflictInInbox(
         delegationID: String,
@@ -245,6 +250,7 @@ extension CockpitRootView {
 }
 
 extension OrchestratorAction {
+    /// Takes the request's contract (completing a planned one) and its `allow_overlap` reason (TC#230).
     mutating func adoptRequestTerms(of request: DelegationRequest) {
         contract = (contract ?? request.contract)?.completed(with: request.contract)
         let effectiveMode = request.agentMode ?? request.contract?.agentMode

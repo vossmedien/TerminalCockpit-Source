@@ -36,6 +36,9 @@ extension CockpitRootView {
         )
     }
 
+    /// The authority with the launch as the journal stores it, and that launch. The projection keeps only
+    /// the newest settled receipts: a launch older than those is not in `records`, and reading it only
+    /// from there sent five restored reports straight back to quarantine (Kandidat 2003, TC#148).
     func durableWorkerReportAuthority(
         handoff: String, logging: Bool = true,
     ) async throws -> (authority: CockpitSessionNoteAuthority, launch: NativeInstructionReceipt?) {
@@ -115,6 +118,8 @@ extension CockpitRootView {
         guard let context = receipt.workerReportAuthority, let captured = Data(base64Encoded: context),
               let original = try? JSONDecoder().decode(CockpitSessionNoteAuthority.self, from: captured),
               let parent = windowRegistry.session(for: original.source.sessionID),
+              // A handed-off parent keeps its tile; history account and model belong to the new conversation.
+              // The model is no binding of the same conversation either (`sameReportAssignment`, TC#148).
               (original.source.matches(parent) && parent.effectiveHistoryAccountID == original.sourceHistory)
               || Self.isHandedOffParent(original.source, current: parent),
               parent.permissions == original.sourcePermissions, parent.memory == original.sourceMemory,

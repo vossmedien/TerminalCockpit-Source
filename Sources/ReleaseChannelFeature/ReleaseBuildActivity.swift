@@ -1,5 +1,8 @@
 import Foundation
 
+/// What a `building` candidate really does (TC#43): waiting for build capacity or building. The build
+/// script writes `buildWaiting`/`buildRunning` JSON lines into the candidate's build log; the last one
+/// wins. A wait names the unmet condition, the last measured values, their time and the wait's end.
 public struct ReleaseBuildActivity: Equatable, Sendable {
     public enum State: String, Sendable {
         case waitingForCapacity
@@ -136,7 +139,7 @@ public struct ReleaseBuildActivity: Equatable, Sendable {
 }
 
 extension ReleaseBuildActivity.Measurement {
-    /// `BuildHost: CPU 45 %, Speicherdruck Stufe 2, 40.0 GiB frei`.
+    /// `Inhouse: CPU 45 %, Speicherdruck Stufe 2, 40.0 GiB frei`.
     var text: String {
         var values = [String(format: "CPU %.0f %%", cpuUsedPercent), "Speicherdruck Stufe \(memoryPressureLevel)"]
         if let diskFreeBytes {

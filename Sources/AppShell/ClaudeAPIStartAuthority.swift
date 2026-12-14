@@ -13,6 +13,11 @@ final class ClaudeAPIStartToken {
     }
 }
 
+/// Who may start a new Claude API conversation (user decisions 27.10.2026): the user in a session they
+/// start or switch themselves; an automatic limit switch onto an API member of the session's own enabled
+/// switch group, since the user put that account into the group in the account menu; and a delegation
+/// that names that API account explicitly (`cockpit_delegate` `account`). Every other new API start
+/// (implicit routing by Jev or class, restores, recovery) stays refused.
 extension ClaudeAPISessionSupport {
     /// One grant per tile, for exactly the target account: set by the switch or delegation path right
     /// before its start, taken by that one start, revoked when that path ends. Ceiling: a different start of
@@ -42,6 +47,9 @@ extension ClaudeAPISessionSupport {
         return true
     }
 
+    /// Only a start the user made asks: a worker, restore or automatic start has nobody to answer, and a
+    /// modal alert there blocked the whole app (MBC delegation ea18fd9d, 17.10.2026 21:57). An automatic
+    /// group or delegated start uses the account's bound or configured workspace without asking.
     static func confirmsWorkspace(manual: Bool, automatic: Bool, ask: () -> Bool) -> Bool {
         if manual {
             return ask()

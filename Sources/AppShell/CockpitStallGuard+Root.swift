@@ -142,6 +142,10 @@ extension CockpitRootView {
         ledger.openEvents = open.sorted()
     }
 
+    /// TC#346: a stall of a worker without process goes to its project's lead, not the user's inbox; a
+    /// `started` delegation the watchdog already tried to revive ends (`ended`) while its process stays gone.
+    /// False when the project has no bound lead (or the worker is that lead): the inbox keeps it then.
+    /// Synchronous on the main actor: between the running check and the close no reopen can start.
     private func settleWithLead(
         _ finding: CockpitStallGuard.Finding, retried: Set<String>, ledger: inout CockpitStallGuardLedger,
         now: Date,

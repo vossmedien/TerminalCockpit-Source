@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// TC#295: Direct Agent-to-Agent peer bus over MCP (`cockpit_peer`).
+/// Shares `ExternalPeerBus/{peers,messages,cursors}` with `~/.local/bin/agent-bus` so Claude,
+/// Codex (including `workspace-write` sandboxes), OpenCode and Antigravity exchange peer updates
+/// without a daemon or open port.
 extension DelegationMCPServer {
     func peerBusResult(_ arguments: [String: Any]) throws -> [String: Any] {
         guard let action = nonEmpty(arguments["action"]) else { throw DelegationToolError.missing("action") }

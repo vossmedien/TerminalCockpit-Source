@@ -15,6 +15,7 @@ final class WorkspaceSessionRuntime {
     var requiresFreshLaunch = false
     @ObservationIgnored var replacementInProgress = false
     @ObservationIgnored var lastResourceConfiguration: TerminalLaunchConfiguration?
+    /// Where this tile's terminal reports its program status (TC#80 E4b); tests bind their own.
     @ObservationIgnored var signalBoard = AgentSignalBoard.shared
     var sessionID: SessionID {
         descriptor.id

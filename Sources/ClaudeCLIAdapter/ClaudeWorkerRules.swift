@@ -1,5 +1,13 @@
 import Foundation
 
+/// A delegated worker starts with a compact rule profile instead of the user's large global
+/// instruction file; project instructions (AGENTS.md/CLAUDE.md in the worktree) still load.
+///
+/// Mechanism: Claude Code's `claudeMdExcludes` setting, passed for this session only via `--settings`,
+/// skips the user memory file `<config dir>/CLAUDE.md` (code.claude.com/docs/en/settings-reference).
+/// Probed with Claude Code 2.1.302 on 17.10.2026: the exclusion matches the path Claude discovers
+/// (the config directory's `CLAUDE.md`, not a symlink's target), while the project AGENTS.md and
+/// the auto-memory stay loaded. `--setting-sources` would also drop the user's settings and hooks.
 public enum ClaudeWorkerRules {
     /// The worker profile; nil only if it were empty, and then the global rules stay.
     public static let profile: String? = {

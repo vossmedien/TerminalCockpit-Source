@@ -146,6 +146,9 @@ extension CockpitRootView {
         questionCenter.userTurn = { userAnsweredAt($0) }
         installQuestionNotificationDelegate()
         var tick = 0
+        // Abfrageschleife: Herzschlag der Question-Loop, 1 Wakeup je 5 s ab Taktbeginn; Fragen, Freigaben, Zustellung,
+        // Stopp und Startanhalt laufen jeden Takt, andere Slots nur mit Lease, Facts-/Inbox-Änderung oder nach dem
+        // 60-s-Netz, danach mindestens 4× ihre Laufzeit Pause (TC#81). Grenze: eine Frage nach höchstens einem Takt.
         while !Task.isCancelled, !CockpitRunningSessionMemory.isTerminating, CockpitQuestionLoop.owns(owner) {
             let tickStart = ContinuousClock.now
             await CockpitInteractionQuiet.untilQuiet()
@@ -287,6 +290,7 @@ extension CockpitRootView {
               await orchestration.automaticResumeAllowed()
         else { return }
         CockpitOrchestrationLog.logger.notice("automatic resume of the paused coordinator")
+        // Every bulk switch pauses it: one lead's switch woke 31 tiles this way (1.11.2026, 10:22:37).
         await resumeOrchestration(stillWanted: { true }, restoreInactiveSelections: false)
     }
 }

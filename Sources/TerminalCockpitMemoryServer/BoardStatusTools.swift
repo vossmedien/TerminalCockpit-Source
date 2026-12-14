@@ -2,6 +2,11 @@ import CockpitInboxFeature
 import Foundation
 import SessionInsightFeature
 
+/// TC#208: `cockpit_board_set` lets a session set the board status of an issue in its own project's repository
+/// without `gh` on its host (Inhouse answered 401, light-host has none). The helper runs on this Mac for remote workers
+/// too (ADR 0063 §5), checks only the form and the calling tile, and writes the request beside the inbox. The app
+/// (`Sources/AppShell/CockpitBoardStatusRequests.swift`) re-checks session, project and repository, applies the
+/// board rules and writes with its own adapter; the helper waits briefly and returns the app's outcome.
 extension DelegationMCPServer {
     /// Tests set 0; the app works the requests every few seconds.
     nonisolated(unsafe) static var boardStatusWait: TimeInterval = 12
@@ -233,6 +238,8 @@ enum BoardStatusToolError: LocalizedError {
 
 enum BoardStatusToolDefinitions {
     static let name = "cockpit_board_set"
+    /// Board plan §4.2 „Wer setzt“ + TC#216 („Umgesetzt“ nach Lead-Abnahme & Integration auf Default-Branch) +
+    /// TC#358 („Abgenommen“ nur mit geschlossenem Issue und „## Journey-Abnahme: bestanden“; die App prüft).
     static let statuses = ["Zugeordnet", "Briefing", "Bereit", "Wartet auf dich", "Umgesetzt", "Abgenommen"]
 
     static var tool: [String: Any] {

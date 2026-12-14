@@ -3,6 +3,9 @@ import Foundation
 import MacIntegration
 
 extension CockpitSecretStore {
+    /// The app's secrets (TC#87) in the data protection keychain, moved once from `UserDefaults.cockpit`.
+    /// Like `CockpitPersistenceDefaults.shared`, only the app itself migrates; tests and other bundles
+    /// keep them in memory and never touch a keychain. Creating it starts loading every item.
     static let cockpit: CockpitSecretStore = {
         let isApp = Bundle.main.bundleIdentifier?.hasPrefix("de.exampleorg.TerminalCockpit") == true
         let store = isApp
@@ -19,6 +22,7 @@ extension CockpitSecretStore {
 }
 
 extension CompanionChangeTokenStore {
+    /// The iPhone zone's change token in the app's keychain (TC#87).
     static func keychain(_ secrets: CockpitSecretStore = .cockpit) -> Self {
         Self(
             load: {

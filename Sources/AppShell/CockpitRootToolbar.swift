@@ -21,6 +21,8 @@ extension CockpitRootView {
             )
             .disabled(!isPrimaryWindow)
         }
+        // Without it every item lines up at the leading edge, and macOS keeps `.primaryAction` items there
+        // too; the actions belong at the trailing edge (30.09.2026).
         ToolbarSpacer(.flexible)
         executionToolbarItems
         notificationToolbarItems

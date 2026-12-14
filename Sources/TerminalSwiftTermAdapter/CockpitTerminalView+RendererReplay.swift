@@ -31,6 +31,8 @@ extension CockpitTerminalView {
         rendererReplayCatchUp.append(slice)
     }
 
+    /// An intact renderer needs only output missed while hidden. A tile being shown (`hydrating`)
+    /// rebuilds from the headless state where it can (TC#83).
     func beginRendererReplay(hydrating: Bool = false) {
         cancelRendererReplay()
         let rebuild = rendererNeedsFullReplay || rendererPendingOutput.didDiscardBytes

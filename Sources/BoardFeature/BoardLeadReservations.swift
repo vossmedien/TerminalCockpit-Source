@@ -1,6 +1,8 @@
 import CoreDomain
 import Foundation
 
+/// A ticket admitted for one delegation (TC#169). Unbound until the board slot writes the binding once the
+/// worker's session exists; bound ones stay a while so `continues` finds its ticket without the board cache.
 public struct BoardLeadReservation: Codable, Equatable, Sendable {
     public var delegationID: String
     public var reference: BoardIssueReference
@@ -9,6 +11,8 @@ public struct BoardLeadReservation: Codable, Equatable, Sendable {
     public var lead: String?
     public var admittedAt: Date
     public var boundAt: Date?
+    /// TC#355: nil for an implementation order; for an acceptance order the accepted delegations whose
+    /// binding it replaces, so the board slot binds with `BoardStartRule.acceptance` as admitted.
     public var acceptance: [String]?
 
     public init(
@@ -24,6 +28,7 @@ public struct BoardLeadReservation: Codable, Equatable, Sendable {
         self.acceptance = acceptance
     }
 
+    /// The rule its binding is written with (TC#169, TC#202 late binding, TC#355 acceptance).
     public var bindingRule: BoardStartRule {
         if bindsLate {
             return .late
@@ -50,6 +55,8 @@ public struct BoardLeadReservations: Codable, Equatable, Sendable {
     public private(set) var waived: [String]?
     /// An unstarted reservation (approval still open) holds its ticket at most this long.
     public static let waitLimit: TimeInterval = 86400
+    /// Grace window after `markBound` during which a freshly bound ticket still counts against WIP
+    /// if the cached board snapshot has not mirrored its move to "In Arbeit" yet (TC#312).
     public static let boundMirrorGrace: TimeInterval = 30
     public static let keptBound = 200
 
@@ -134,6 +141,8 @@ public struct BoardLeadReservations: Codable, Equatable, Sendable {
         }
     }
 
+    /// TC#355: an acceptance order's admission found `released`, an accepted implementation order, bound to
+    /// `reference`; the board slot writes the new binding over it.
     public mutating func noteRelease(_ released: String, by delegationID: String, reference: BoardIssueReference) {
         for index in entries.indices where entries[index].delegationID == delegationID
             && Self.same(entries[index].reference, reference) && entries[index].acceptance != nil
@@ -174,6 +183,9 @@ public struct BoardLeadReservations: Codable, Equatable, Sendable {
         entries.filter { $0.delegationID == delegationID }.map(\.reference)
     }
 
+    /// Reservations in `repository` that occupy a WIP slot not yet mirrored as "In Arbeit" in `items`:
+    /// every unbound reservation, plus freshly bound ones (`boundAt` at or after `snapshotAt - grace`)
+    /// whose ticket still sits in "Bereit" (or is absent) in that older snapshot (TC#312).
     public func unmirroredReferences(
         repository: String, items: [BoardItem], snapshotAt: Date? = nil,
     ) -> [BoardIssueReference] {
@@ -202,6 +214,7 @@ public struct BoardLeadReservations: Codable, Equatable, Sendable {
         ).count
     }
 
+    /// TC#312 unmirrored reservations combined with the idle-worker reservation case from TC#282.
     func countedReservationReferences(
         repository: String, excluding reference: BoardIssueReference, items: [BoardItem],
         snapshotAt: Date?, idle: Set<String>,

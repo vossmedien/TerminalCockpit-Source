@@ -1,5 +1,8 @@
 import Foundation
 
+/// Every tool's schema declares `additionalProperties: false`; the server now holds callers to it. Until
+/// 16.11.2026 an unknown field was dropped in silence (`cockpit_delegate` with `account_id` started a
+/// worker on the default account, `cockpit_session_stop` with `target_session_id` stopped the caller).
 enum MCPArgumentValidation {
     struct UnknownFields: LocalizedError, Equatable {
         let tool: String

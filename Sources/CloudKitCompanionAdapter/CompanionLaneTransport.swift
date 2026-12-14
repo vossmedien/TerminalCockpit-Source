@@ -3,6 +3,16 @@ import CompanionAPI
 import Foundation
 import os
 
+/// iCloud with a fast lane beside it (ADR 0064, point 8). Every save still goes to iCloud. While a lane
+/// is attached, the same sealed records travel it first, and what arrives there is handed out by the
+/// next `changes` without asking iCloud. iCloud delivers the same records again later and nothing of
+/// that is held back here: a reader that failed after the lane's copy still gets iCloud's. So every
+/// reader sees such a record twice; that a command runs once stays with the bridge's ledger.
+///
+/// Each record leaves under the next number of this run and is kept in a journal before it is sent
+/// (TC#57/#60). A device that (re)connects, or sees a gap in the numbers, asks from its cursor; the
+/// other side answers with what followed and is still fresh. So a dropped connection costs no record
+/// until iCloud brings it, and a reconnect brings only what was missed.
 public final class CompanionLaneTransport: CompanionAlertSnapshotReading {
     public typealias Sink = @Sendable (String) -> Void
 

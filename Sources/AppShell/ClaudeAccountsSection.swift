@@ -8,6 +8,7 @@ import SwiftUI
 /// Claude Code accounts in the account window, with e-mail, plan and sign-in.
 struct ClaudeAccountsSection: View {
     let controller = ClaudeAccountsController.shared
+    /// Removal goes through the window's sheet, which names the sessions bound to the account (TC#102).
     var requestRemoval: (AccountRemovalCandidate) -> Void = { _ in }
     @State private var showsAPISetup = false
     @State private var editedAPIAccount: ClaudeAccount?
@@ -170,6 +171,7 @@ struct ClaudeAccountsSection: View {
         .padding(.vertical, 10)
     }
 
+    /// Card and switch read the same login state: an expired or unreadable login never shows "Angemeldet" (TC#98).
     private func chip(_ login: ClaudeLoginState?) -> AccountStatusChip {
         switch login {
         case .signedIn?: .init(text: String(localized: "Angemeldet", bundle: .main), tone: .ok)

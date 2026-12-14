@@ -6,6 +6,11 @@ import OrchestrationFeature
 import PersistenceAPI
 import ReleaseChannelFeature
 
+/// TC#229: the lead pulse per board project, derived in the board slot from its own listing (no further GitHub
+/// read) and the findings the existing watches already return: a lost worker (`CockpitBoardHousekeeping.fact`,
+/// `BoardWorkerLoss`) and a stalled delegation (`stallReason`). It is written to `board-pulse.json` beside the
+/// inbox for `cockpit_board_pulse`, and the lead watch's wakes carry its lines. No loop of its own: the slot's
+/// 60 s pass calls it. Threshold: `board.pulse.thresholdMinutes` (also a start argument), default 2 h.
 @MainActor
 final class CockpitBoardPulse {
     static let shared = CockpitBoardPulse()
@@ -85,6 +90,7 @@ final class CockpitBoardPulse {
         lines[repository.lowercased()] ?? []
     }
 
+    /// The lead watch's wake and notice lines (TC#229): each waiting ticket with its next command.
     func wakeLines(_ waiting: [BoardItem], repository: String, now: Date) -> [BoardPulseLine] {
         BoardPulse.wakeLines(waiting: waiting, pulse: lines(for: repository), now: now)
     }

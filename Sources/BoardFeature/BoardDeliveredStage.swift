@@ -1,6 +1,17 @@
 import CoreDomain
 import Foundation
 
+/// Aligns open board items between the `umgesetzt` label and the `Umgesetzt` column (TC#250):
+/// - Any open item in a work column (`In Arbeit`, `Abnahme`, `Bitte prüfen`) carrying label `umgesetzt`
+///   (case-insensitive) moves to `Umgesetzt` with a comment; `Abgenommen`, `Erledigt`, `Wartet auf dich`,
+///   `Umgesetzt` and `Unbekannt` keep their column.
+///   Its binding stays intact so reports and journeys still find the ticket.
+/// - Any open item in `Umgesetzt` without the label gets `umgesetzt` added.
+/// - TC#364: the column wins over a label a hand reset left behind (`BoardImplementedLedger.dropsLabel`): the label
+///   is removed with a comment, once, instead of moving the item back to `Umgesetzt`.
+/// - TC#391: a column before the work (`beforeWorkColumns`) wins over the label as well, also without the ledger's
+///   memory: a failed journey sets „Bereit“ (also through `board-ticket` or GitHub), and a label on a ticket nobody
+///   implemented (vsmBooking #199) is no delivery. The label is removed with a comment instead of moving the item.
 public enum BoardDeliveredStage {
     public enum Action: Equatable, Sendable {
         case moveToDelivered(from: BoardColumn)
@@ -17,6 +28,7 @@ public enum BoardDeliveredStage {
         .unbekannt,
     ]
 
+    /// TC#391: columns before the work; label `umgesetzt` there is left over or wrong, never a delivery.
     public static let beforeWorkColumns: Set<BoardColumn> = [.eingang, .zugeordnet, .briefing, .bereit]
 
     public static func action(for item: BoardItem, ledger: BoardImplementedLedger = .init()) -> Action? {
@@ -78,6 +90,9 @@ public extension BoardWorkflow {
         }
     }
 
+    /// Moves an accepted + E2E-proven + integrated item from `In Arbeit`/`Abnahme` to `Umgesetzt` with label
+    /// `umgesetzt` (TC#318). Callers decide first with `BoardTicketCompletion.step` (TC#364): only a declared
+    /// completion on a candidate no hand reset holds comes here.
     @discardableResult
     func markImplemented(_ item: BoardItem, candidate: String? = nil) async throws -> BoardItem? {
         guard [.inArbeit, .abnahme].contains(item.column) else { return nil }

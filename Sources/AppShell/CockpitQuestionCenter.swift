@@ -197,6 +197,13 @@ final class CockpitQuestionCenter {
         all.contains { $0.sessionID == sessionID && waitsForNativeInput($0) }
     }
 
+    /// Notes and handbacks wait while a dialog or selection is open, and are let in once it closed. A
+    /// question that only ended the session's turn at a free input line gives the user a head start,
+    /// then the note goes in as the next turn: an owner's note was the very answer a lead waited for,
+    /// and held as NOTE_WAITING_FOR_USER until it expired, it never arrived (#30, 19.10.2026).
+    /// The user's own reply that did not go in yet keeps its place.
+    /// `ownChannel`: the note goes over the tile's socket beside any question (wacht-nbg lead, notes held for
+    /// good as NOTE_WAITING_FOR_USER, 25.10.2026); only the user's unsent reply holds it.
     func blocksNoteInput(to sessionID: SessionID, now: Date = Date(), ownChannel: Bool = false) -> Bool {
         if heldReplies.hasUnsentReply(for: sessionID, source: replySource, unless: isOwed) {
             return true
@@ -249,6 +256,8 @@ final class CockpitQuestionCenter {
 }
 
 extension CockpitQuestionCenter {
+    /// Its question closed or was answered: the banner stays while one of its session is open, see TC#121.
+    /// `keeping`: open, though missed by this read; it keeps a closing question's banner, but takes none.
     func settleBanner(
         leaving question: CockpitQuestion, candidates: [CockpitQuestion], keeping: [CockpitQuestion] = [], now: Date,
     ) {

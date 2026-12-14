@@ -13,6 +13,8 @@ extension CockpitRootView {
     ) async throws -> [OrchestrationProcessBinding] {
         try check()
         try requireStoppedFrontendBinding(source, replacement: stoppedReplacement)
+        // A source just stopped may still settle (its backend ending, its receipts written, a context
+        // released): an unsettled inspection is read again, and only one unsettled every time refuses (TC#123).
         var unsettled = SessionAccountTransferError(
             .processInspection, "Originalprozessbindungen während der Prüfung geändert.",
         )

@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 
+/// #348: why `cockpit_delegate_cancel` cannot withdraw a delegation; the text is the caller's refusal.
 public enum DelegationWithdrawError: LocalizedError, Equatable {
     case unknown(String)
     case foreign(String)
@@ -9,6 +10,7 @@ public enum DelegationWithdrawError: LocalizedError, Equatable {
     case busy
     /// A write that would undo a withdrawal (`save` keeps `withdrawnAt` once set).
     case withdrawn(String)
+    /// TC#400: a `superseded` end without a valid proof (commit not an ancestor of the target, no ticket link).
     case unproven(String)
 
     public var errorDescription: String? {
@@ -37,6 +39,10 @@ public struct DelegationWithdrawal: Equatable, Sendable {
     public var alreadyWithdrawn = false
 }
 
+/// #348: the delegation's owner takes back an order that has not started. The receipt ends `declined` with the
+/// owner's reason and `withdrawnAt`; no start path takes a `declined` receipt (`CockpitDelegationDeferrals.mayPlan`
+/// and `mayLaunch` read `received` / `approved` only). The app frees file claims and the ticket binding when it
+/// sees `withdrawnAt` (`CockpitDelegationWithdrawal`).
 public extension DelegationInbox {
     static let maxWithdrawReasonLength = 500
     static let withdrawnReasonPrefix = "Vom Lead zurückgezogen: "
@@ -98,15 +104,20 @@ public extension DelegationInbox {
 }
 
 extension DelegationInbox {
+    /// A receipt as `save` writes it: a withdrawal is final, so a copy read before it (an app write racing the
+    /// helper's `withdraw`) never drops `withdrawnAt` and its end state (#348).
     func withdrawalKept(_ receipt: ExternalDelegationReceipt) throws -> ExternalDelegationReceipt {
         guard receipt.withdrawnAt == nil, externalReceipt(id: receipt.id)?.withdrawnAt != nil else { return receipt }
         throw DelegationWithdrawError.withdrawn(receipt.id)
     }
 
+    /// `body` under the report writer lock, as `withdraw`; false when the lock stayed busy (#363).
     func underWithdrawLock(_ body: () -> Bool) -> Bool {
         withdrawLockAttempt(body) ?? false
     }
 
+    /// `body` under the report writer lock, or nil after three busy tries. #363: `body` never runs without
+    /// the lock: an unlocked write could undo a withdrawal or a report committed meanwhile.
     func withdrawLockAttempt(_ body: () -> Bool) -> Bool? {
         for attempt in 0 ..< 3 {
             if let value = try? withReportWriterLock(body) {
@@ -120,6 +131,12 @@ extension DelegationInbox {
     }
 }
 
+/// #363: the acceptance path of #348 (`continues` an unstarted delegation) decided on receipts read before the
+/// lock, and `supersede` then replaced a predecessor that had started meanwhile. Here the decision is read where
+/// it is written: a predecessor still `received` or `approved`, without a report, and `admits` (the lead's rules,
+/// `CockpitDelegationSupersede.replaces`) over both receipts as they are under the lock. A predecessor that
+/// started stays for the placement, which stops its tile. The end is `supersede`'s: one abort report and
+/// `supersededBy`; its approved start content goes, as at a withdrawal, so nothing starts it again.
 public extension DelegationInbox {
     func supersedeUnstarted(
         id: String, by successor: String, reason: String, now: Date = Date(),
@@ -162,6 +179,7 @@ public extension DelegationInbox {
             if receipt.externalAgentID.isEmpty {
                 receipt.record(report, now: now)
             } else {
+                // An agent's acceptor records the report file on its normal path (TC#64), as in `supersede`.
                 receipt.state = .ended
                 receipt.reason = ExternalDelegationReceipt.redactedSummary(report.summary)
                 receipt.attention = nil

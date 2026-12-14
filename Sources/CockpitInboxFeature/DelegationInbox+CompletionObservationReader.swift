@@ -11,6 +11,12 @@ extension DelegationInbox {
     /// Listing kind of the decoded completion files in `InboxListingCache`.
     static let completionObservationKind = "completion-observation"
 
+    /// Every caller decoded the observation on its own: with 4,835 files each pass took an `lstat`
+    /// per receipt and two attribute reads per pending report (1910: ~360 samples in
+    /// `readCompletionObservation`, TC#90). The decoded files now stand for one listing revision of
+    /// the inbox, as the other receipt kinds already do; every write publishes by rename, so an
+    /// unchanged directory holds the same files. Classification stays per call, because whether
+    /// ended work counts as stalled depends on the current time.
     func readCompletionObservation() throws -> DelegationCompletionObservation {
         guard FileManager.default.fileExists(atPath: directory.path) else { return .init() }
         let files = try InboxListingCache.shared.receipts(in: directory, kind: Self.completionObservationKind) {

@@ -15,6 +15,7 @@ struct AccountManagementView: View {
     @Binding var requestedSystemCheckID: AccountID?
     let loadModels: (AccountID) async -> [RuntimeModelChoice]
     var readCapabilities: RuntimeCapabilitiesController.Reader?
+    /// The workspace's bound sessions and their move before a removal (TC#102); nil lists none.
     var removalContext: AccountRemovalContext?
     @State var newAlias = ""
     @State private var editedAccount: ManagedAccountProfile?
@@ -199,6 +200,7 @@ private extension AccountManagementView {
         newAlias.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// A Codex profile's removal; its bound sessions show in the sheet first (TC#102).
     func removalCandidate(_ account: ManagedAccountProfile) -> AccountRemovalCandidate {
         let local = account.homeKind == .existingLocal
         let deepSeek = Set(controller.accounts.filter { $0.usageProvider == .deepseek }.map(\.id))

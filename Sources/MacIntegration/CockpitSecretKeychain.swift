@@ -96,3 +96,19 @@ public struct CockpitSecretKeychain: Sendable {
         }
     }
 }
+
+/// The load lab's throwaway control token (TC#429): the ad-hoc signed lab copy reaches no keychain. Who may
+/// read it decides the caller (`CockpitBoardAcceptance.controlTokenFile`), never this reader.
+public enum CockpitLabTokenFile {
+    /// Only the user's own regular file without access for others, holding exactly one 32-byte hex token.
+    public static func token(at file: URL) -> String? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
+              attributes[.type] as? FileAttributeType == .typeRegular,
+              attributes[.ownerAccountID] as? Int == Int(getuid()),
+              attributes[.posixPermissions] as? Int == 0o600,
+              let token = try? String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .newlines),
+              token.utf8.count == 64, token.allSatisfy(\.isHexDigit)
+        else { return nil }
+        return token
+    }
+}

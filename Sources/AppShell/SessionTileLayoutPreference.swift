@@ -111,7 +111,7 @@ enum SessionTileLayout {
     static let terminalChrome: CGFloat = 20
     /// Automatic tiles are this much taller than the minimum; also one keyboard height step.
     static let heightStep: CGFloat = 64
-    /// One keyboard width step: a customer-beenth of the grid row.
+    /// One keyboard width step: a sixteenth of the grid row.
     static let widthStepShare: CGFloat = 1.0 / 16
 
     /// The header plus `lines` terminal lines at `fontSize`.

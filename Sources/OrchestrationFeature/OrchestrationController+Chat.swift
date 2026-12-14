@@ -7,6 +7,9 @@ public enum OrchestratorChatActions: Sendable {
     case readOnly
     /// Spoken project-lead requests and explicitly requested new sessions only.
     case startSession
+    /// A confirmed Cockpit session's information: forward it to a project lead, waking it, nothing else
+    /// (`OrchestratorActions.agentResolutionKinds`). Asked to forward a lead's request, the
+    /// orchestrator could only answer that it may not (24.10.2026).
     case agentResolution
     case all
 }
@@ -215,6 +218,8 @@ extension OrchestrationController {
         state.chat = retainedChatHistory(chat)
     }
 
+    /// How long a chat message stays; user decision 25.10.2026 (review P2-4), as quoted file contents
+    /// otherwise stayed until evicted or cleared by hand.
     static let chatRetention: TimeInterval = 30 * 24 * 60 * 60
 
     /// Internal traffic and visible Cockpit notices must not evict the user's conversation: each

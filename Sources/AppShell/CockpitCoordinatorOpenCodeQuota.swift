@@ -3,6 +3,11 @@ import Foundation
 import ModelFeature
 import OrchestrationFeature
 
+/// What holds an OpenCode coordinator (TC#151 review). Its account has two routes: the console's
+/// allowance is the Go plan's and holds the Go route only (lead decision 10.11.2026,
+/// `openCodeRegistryAccount`); the free models are held by the account's observed limit
+/// (`OpenCodeFreeLimitState`), for which the provider reports no stand. The coordinator is judged by
+/// the route its own model runs on, never by the other one.
 extension CockpitCoordinatorQuotaSwitch {
     /// The route an OpenCode coordinator spends: its Go plan (`opencode-go/`) or the free models, and
     /// whether the account's observed free limit holds it now.
@@ -52,6 +57,8 @@ extension CockpitCoordinatorQuotaSwitch {
 }
 
 extension CockpitRootView {
+    /// The reserve of the one list that keeps the account (Claude, OpenCode or the managed profiles);
+    /// account IDs are unique across the lists. An OpenCode account's reserve read 0 before (TC#151).
     nonisolated static func ownReserve(
         claude: Int?, openCode: Int?, antigravity: Int? = nil, managed: Int?,
     ) -> Int {

@@ -2,6 +2,12 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// Claude's plan approval (ExitPlanMode) as its own dialog on screen; it fires `PermissionRequest` like a tool
+/// permission, so it was refused as one only the terminal holds (TC#147 follow-up, TC#307). Its option 1 may
+/// switch the session to bypass permissions: `cockpit_session_answer` admits an allowed external agent, the
+/// target project's bound lead or the orchestrator (`PermissionDialogResponder`), only with the dialog id a
+/// receipt named, and logs every attempt. The tile itself never approves its own plan, and lead/orchestrator
+/// may select a bypass-permissions option only when the tile was already launched in bypass mode.
 extension PermissionDialog {
     static let planAnswerForbiddenCode = "PLAN_APPROVAL_FORBIDDEN"
 
@@ -99,6 +105,7 @@ extension CockpitRootView {
             let why = "Eine Planfreigabe braucht ihre Dialog-ID aus der Quittung; nichts gewählt."
             return .init(applied: false, line: "\(code): \(label): \(why)", reason: code)
         }
+        // TC#307: lead/orchestrator must not escalate a non-bypass tile into BYPASS PERMISSIONS (fail-closed if unreadable).
         if case .external = responder {
             return nil
         }

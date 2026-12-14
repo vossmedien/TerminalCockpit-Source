@@ -13,6 +13,10 @@ enum CockpitBoardStartOutcome: Equatable {
     case refused(String)
 }
 
+/// "Bereit" to "In Arbeit" in one click (AC-O4, board plan P3). The click writes a delegation through the
+/// inbox the MCP tool `cockpit_delegate` uses (approval, global STOP, account choice, own worktree); project
+/// stop and file lease it checks before writing (`CockpitBoardStartGuard`, TC#303). `BoardWorkflow.start`
+/// then writes binding and `In Arbeit`.
 @MainActor
 enum CockpitBoardStart {
     /// The declared identity of the receipt; it grants nothing (`ExternalDelegationReceipt`).
@@ -45,9 +49,11 @@ enum CockpitBoardStart {
                 bundle: .main,
             )
         }
+        // One shared WIP check over in-work items, unmirrored lead reservations and in-flight starts (TC#312).
         return bindings.clickHold(entry, among: entries, limits: limits, inFlight: inFlight, snapshotAt: snapshotAt)
     }
 
+    /// The registered folder whose `origin` is this repository or one of its earlier names (#31); nil without one.
     nonisolated static func folder(
         for repository: String, aliases: [String] = [], in folders: [String], remote: (String) -> String? = originURL,
     ) -> String? {
@@ -93,6 +99,7 @@ enum CockpitBoardStart {
     ) async -> CockpitBoardStartOutcome {
         let reference = entry.item.reference, guardrails = environment.guardrails
         await CockpitBoardLeadBindings.shared.load()
+        // No await between the shared WIP/reservation check and the in-flight claim: main actor, one step (TC#312).
         if let reason = disabledReason(for: entry, among: environment.entries, stopped: environment.stopped) {
             return .refused(reason)
         }
@@ -116,6 +123,8 @@ enum CockpitBoardStart {
             ) ?? guardrails.overlapRefusal(folder: folder, files: files, delegation: delegation) {
                 return .refused(refusal)
             }
+            // TC#41: a finished round's binding does not hold the start, its lead decision joins the new task.
+            // TC#182: items read fresh, a Status move alone leaves the issue's ETag.
             let (board, context) = try await CockpitBoardStaleBinding.released(
                 reference, on: adapter.freshReads, openSessions: environment.openSessions, inbox: environment.inbox,
             )
@@ -151,6 +160,11 @@ enum CockpitBoardStart {
     }
 }
 
+/// Delegations the user's own "Starten" clicks wrote in this run, each with the request the click wrote.
+/// Under the launch hold the delegation and report cycles take only these: a click is a single user
+/// action, not resumed automatic work. Process-local on purpose: a file in the shared inbox cannot add
+/// an ID, and one put there under a clicked ID is not the click's request (TC#36). The delegation
+/// path's approval, STOP and project stop apply unchanged.
 enum CockpitUserStartedDelegations {
     private static let clicks = Mutex<[String: (request: DelegationRequest, planned: Bool)]>([:])
 
@@ -212,6 +226,12 @@ struct CockpitBoardDelegations: BoardDelegationStarting {
         "Issue https://github.com/\(item.reference.repository)/issues/\(item.reference.number)\n\n\(body)"
     }
 
+    /// The first attempt ID that is free or still this run's own open attempt: a pending or started
+    /// attempt is reused, while a refusal (approval, project stop, stale) lets the next click submit anew
+    /// once the cause is gone. A finished delegation is passed over as well, so an old worker never takes
+    /// the binding of a new start (TC#41), and so is a receipt no click of this run wrote: the ID is
+    /// predictable, and a file put under it is not the click's work (TC#36). Nil once `maxAttempts`
+    /// IDs are used up.
     func attemptID(for item: BoardItem) -> String? {
         let base = Self.delegationID(for: item)
         return ([base] + (1 ... Self.maxAttempts).map { "\(base)-\($0)" }).first { id in

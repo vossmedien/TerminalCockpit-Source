@@ -3,6 +3,17 @@ import CoreDomain
 import Foundation
 import ReleaseChannelFeature
 
+/// Inputs a project lead has not taken in time. The vsmBooking lead's worker report waited 91 minutes
+/// and its user's message 161 minutes, unseen, until another agent's note happened to reach it
+/// (24.10.2026). Past the threshold the Cockpit wakes a sleeping lead and tries the input again at once
+/// (a channel input over the lead's own socket, ahead of typed ones). It never types an input twice:
+/// `unknown` stays unknown. Thresholds: the user's and the orchestrator's message 5 minutes, a report
+/// or note 10 minutes (ADR 0044).
+///
+/// These are system events, no failed messages: on 31.10.2026 nine lines arrived in one second as
+/// "Fehlgeschlagen" on the iPhone, most for a stopped lead that could not take them. A pass now writes
+/// one line per lead. It reaches the user's conversation only when the user can do something about
+/// it, once per input across restarts; everything else stays in the Cockpit's own timeline.
 @MainActor
 enum CockpitLeadDeliveryWatchdog {
     static let urgentThreshold: TimeInterval = 5 * 60
@@ -244,6 +255,7 @@ extension CockpitRootView {
         if CockpitResourceComposition.shared.isResuming(id) {
             return .reachable
         }
+        // A closed tile reads as pending; on 31.10.2026 that called 20 leads reachable that no wake could start.
         let session = workspaceSessions.first { $0.id == id }
         if session.flatMap(leadAccountHold) != nil {
             return .held

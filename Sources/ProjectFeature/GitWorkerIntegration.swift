@@ -72,6 +72,7 @@ public extension GitParallelWork {
     }
 }
 
+/// Where the main checkout stands against the project's default branch (TerminalCockpit #104).
 public struct GitMainCheckoutBase: Equatable, Sendable {
     /// Nil when Git names no default branch.
     public let defaultBranch: String?

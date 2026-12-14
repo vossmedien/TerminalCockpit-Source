@@ -84,6 +84,8 @@ enum CockpitFactsClock {
 enum CockpitSessionFactsInputs {
     private(set) static var untrackedRevision = 0
 
+    /// Also wakes the per-session rows: only the store's key sees this revision, and a key change alone
+    /// reached them with the next loop read (TC#79 review).
     static func changed() {
         untrackedRevision &+= 1
         CockpitSessionRows.inputsChanged()

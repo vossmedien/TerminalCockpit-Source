@@ -1,6 +1,8 @@
 import Foundation
 
+/// TC#352: what the safe removal of a finished worker's worktree says and how its branch goes with `-d`.
 extension GitWorktrees {
+    /// Names what keeps the worktree, so the lead's notice says which evidence folder or commit is left (TC#352).
     static func usedReason(head: String, branch: String, status: String, unique: String) -> String {
         // `output` trims the whole text, so the first line may have lost its leading status blank.
         let lines = status.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -32,6 +34,9 @@ extension GitWorktrees {
         let merge: String?
     }
 
+    /// Sets `origin/<default>` as upstream when that ref exists, so `branch -d` accepts a branch origin
+    /// already holds while the local default branch lags. Any failure leaves `-d` to judge against HEAD.
+    /// Returns the upstream it replaced, nil when it changed nothing, so a refused `-d` can put it back (TC#382).
     static func trackOriginDefault(
         _ branch: String, repository: URL, executor: any GitCommandExecuting,
     ) async -> PriorUpstream? {

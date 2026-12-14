@@ -39,6 +39,11 @@ extension CockpitRootView {
         return try await writeRuntimeHandoffPackage(source, transaction: transaction, goal: transaction.goal)
     }
 
+    /// An OpenCode source's history is only readable through its own tile service, and a read never
+    /// starts one (F2, 17.11.2026). A first read proves that service answers before anything changes;
+    /// then the turn is ended and read again while the service still runs. Either read failing ends the
+    /// switch with the source still running (a failing second read leaves only the turn interrupted).
+    /// Maintenance reads pause for the source until the stop; the handoff package then takes this capture.
     private func captureOpenCodeSourceBeforeStop(_ source: WorkspaceSession) async throws {
         guard source.isOpenCodeSession, let thread = source.threadID else { return }
         _ = try await captureFreshRuntimeJournal(source)

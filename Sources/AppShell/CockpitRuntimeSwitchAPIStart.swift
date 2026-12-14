@@ -2,6 +2,9 @@ import CoreDomain
 import Foundation
 import SessionFeature
 
+/// A new Claude API conversation needs the user's own choice with billing confirmation, or the one-time
+/// grant of a limit switch (user decisions 27.10.2026). Both are settled in prepare while the source still
+/// runs: the confirmation never waits behind a stopped source, and a refusal leaves the source as it was.
 extension CockpitRootView {
     func admitRuntimeSwitchAPIStart(
         _ transaction: RuntimeSwitchTransaction, adapter: CockpitRuntimeSwitchAdapter,
@@ -19,6 +22,9 @@ extension CockpitRootView {
                 "Claude-API-Konten starten nur, wenn du sie selbst wählst; Quelle bleibt unverändert.",
             )
         }
+        // A switch requested through the inbox (helper, bulk) has no one to click a modal dialog:
+        // it used to block the main thread forever (31.10.2026, leads to an API account). Only the
+        // window's own choice may confirm the billing start.
         guard CockpitRuntimeSwitchTransactions.requestID == nil else {
             throw NativeControlError(
                 "Claude-API-Konten nur im Fenster bestätigen; der Auftrag bleibt unverändert.",

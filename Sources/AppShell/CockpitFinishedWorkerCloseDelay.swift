@@ -25,6 +25,10 @@ extension CockpitRootView {
         return true
     }
 
+    /// Nil once the close delay of this accepted result has passed: counted from the report, or from the
+    /// first focus when that came later. User decision 26.10.2026 replaces TC-FOCUS-CLOSE (20.10.): an
+    /// accepted worker closes after the delay even if its tile was never focused; a tile in focus still
+    /// never closes. Otherwise what holds the tile, for "Warum dieser Status?".
     func closeDelayHold(
         _ session: WorkspaceSession, link: WorkerLink, goal: SessionGoalSnapshot?, now: Date,
     ) -> String? {
@@ -55,6 +59,9 @@ extension CockpitRootView {
         .compactMap(\.self).max()
     }
 
+    /// The delay runs from the report; a later first focus or a later input restarts it. Before
+    /// 27.10.2026 any input after the report held the tile for good, so a Cockpit notice into a finished
+    /// worker kept it open indefinitely.
     static func workerClosesAt(
         reportedAt: Date,
         focusedAt: Date?,

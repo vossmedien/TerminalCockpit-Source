@@ -229,6 +229,7 @@ private struct QuestionCardHeader: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Tabular monospaced short inbox number (`Q<n>`, TC#226 / TC#236), high contrast on hero hues and surfaces.
     @ViewBuilder private var shortIDBadge: some View {
         if let shortID = question.displayShortID {
             let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)

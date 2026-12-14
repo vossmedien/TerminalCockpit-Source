@@ -1,5 +1,8 @@
 import Foundation
 
+/// What belongs to the Cockpit itself and never goes to a project session as a message: on
+/// 29.09.2026 "Jev briefen" ended as a brief typed into an unrelated project whose own model is
+/// also called Jev (ADR 0027).
 enum OrchestratorCockpitRules {
     static let text = """
     {"aktion": "jev_einstellen", "jev": {"aktiv": true, "eingreifen": true, \

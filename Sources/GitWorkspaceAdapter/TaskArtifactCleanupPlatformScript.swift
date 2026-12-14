@@ -1,6 +1,6 @@
 import Foundation
 
-/// Exact-object probes shared by the local Git guard and the BuildHost janitor adapter.
+/// Exact-object probes shared by the local Git guard and the Inhouse janitor adapter.
 enum TaskArtifactCleanupPlatformScript {
     static let source = #"""
     import base64, hashlib, json, os, pathlib, plistlib, stat, subprocess, sys
@@ -76,7 +76,7 @@ enum TaskArtifactCleanupPlatformScript {
             raise OSError('Erwartetes Verzeichnis fehlt')
         device = p.lstat().st_dev
         for root, dirs, files in os.walk(p, followlinks=False, onerror=lambda error: (_ for _ in ()).throw(error)):
-            if '.buildHost-keep' in dirs or '.buildHost-keep' in files:
+            if '.inhouse-keep' in dirs or '.inhouse-keep' in files:
                 raise OSError('Gültiger Keepmarker; Owner muss konkrete Abhängigkeit klären')
             for name in dirs:
                 s = (pathlib.Path(root) / name).lstat()

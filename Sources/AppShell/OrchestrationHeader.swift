@@ -3,6 +3,8 @@ import DesignSystem
 import OrchestrationFeature
 import SwiftUI
 
+/// Head of the orchestrator card (Signal, TC#53): tile, name, status, mode and YOLO, the model line,
+/// and the actions. Coral marks only "Fortsetzen", the one main action while paused.
 struct OrchestrationHeader: View {
     let controller: OrchestrationController
     let resume: () async -> Void

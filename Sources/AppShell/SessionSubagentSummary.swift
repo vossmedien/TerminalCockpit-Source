@@ -38,6 +38,8 @@ struct SessionSubagentSummary: Equatable {
     }
 }
 
+/// A session's native children, read from its own row (TC#79): the environment value stays equal
+/// while the rows change, so only the reader of the changed session updates.
 struct SessionSubagentLookup: Equatable {
     var rows: CockpitSessionRowLookup = .empty
 
@@ -46,6 +48,7 @@ struct SessionSubagentLookup: Equatable {
     }
 }
 
+/// A session's shells, monitors, subagents and workflow runs, read from its own row (TC#79).
 struct SessionBackgroundWorkLookup: Equatable {
     var rows: CockpitSessionRowLookup = .empty
 

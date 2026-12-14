@@ -1,6 +1,10 @@
 import CompanionAPI
 import Foundation
 
+/// The slow half of the orphan sweep: reading the alerts and state zones whole. It took about four
+/// minutes on 13.10.2026, every ten minutes, and inside the sync tick it held up every iPhone
+/// command meanwhile ("wartet auf den Mac", answers to questions that had moved on). It runs on its
+/// own; the next tick removes what it found.
 @MainActor
 final class CompanionOrphanSweep {
     var job: Task<Void, Never>?
@@ -31,6 +35,12 @@ extension CompanionBridge {
         _ = processStart
     }
 
+    /// Question records left in iCloud by an earlier run of the Mac: removals follow what this run
+    /// uploaded, so a question that was gone before a restart stayed on the iPhone for good (six
+    /// restarts on 29.09.2026 left several). After a start, and every hour, the alerts zone
+    /// is read whole and every question that is not open now is removed. Sessions, chat and the
+    /// orchestrator in the state zone had the same gap: a tile closed before a restart stayed on
+    /// the iPhone. The read runs beside the tick (`CompanionOrphanSweep`); a later tick removes.
     func removeOrphanedRecords(current: Set<String>, now: Date) async throws {
         if let failure = orphanSweep.failure {
             orphanSweep.failure = nil

@@ -3,7 +3,7 @@ import Observation
 
 /// What the user typed or picked on a question card, kept by question rather than by the card: only
 /// one card is open at a time, and a card leaves while its dialog is being sent. Switching cards or a
-/// failed send kept nothing before (review of sample).
+/// failed send kept nothing before (review of a694aebb).
 @MainActor
 @Observable
 final class CockpitQuestionDrafts {

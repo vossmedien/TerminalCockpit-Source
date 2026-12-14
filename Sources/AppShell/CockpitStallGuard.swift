@@ -1,6 +1,14 @@
 import CoreDomain
 import Foundation
 
+/// The hourly watchdog over all projects. On 17.11.2026 ten workers in five projects stood 11–23 h, found
+/// only by comparing transcript times by hand (empty accounts, stop latches, closed processes). Each sweep
+/// looks for work that stopped moving and either starts it again through a path that exists (reopen through
+/// the reopen control, a Claude continuation through `sendToClaudeWhenReady`) or names it in the inbox with
+/// reason and action. It builds no switch or resume path of its own: the limit switch, the limited-goal
+/// resume (TC#117) and the delegation reconciliation keep theirs, and a tile one of them owns is only
+/// reported. One action per stall episode, also across restarts (`CockpitStallGuardLedger`); a second sweep
+/// that finds the same episode still standing reports it instead of acting again.
 enum CockpitStallGuard {
     nonisolated static let interval: TimeInterval = 60 * 60
     nonisolated static let idleLimit: TimeInterval = 60 * 60
@@ -10,7 +18,9 @@ enum CockpitStallGuard {
     enum Kind: String, Codable, Sendable {
         case idleGoal, closedGoal, emptyAccount, stoppedGoal, ownedElsewhere
         case forwardedWithoutLead, startedWithoutProcess
+        /// TC#52: a tile whose Cockpit tools stayed lost, a goal that keeps running into the same wall.
         case toolsDisconnected, goalLoop
+        /// TC#148: a lead with open work (an undelivered input, a report it never reacted to) and no turn.
         case idleLead
     }
 
@@ -45,6 +55,7 @@ enum CockpitStallGuard {
         var toolsLostSince: Date?
         /// A goal still running in rounds that cannot meet it (`CockpitStallGuardGoalLoop`), unpaused.
         var goalLoop: CockpitStallGuardGoalLoop?
+        /// Paused by the Cockpit (TC#52): only lost tools or a goal that kept running count.
         var pausedByCockpit = false
     }
 
@@ -140,6 +151,7 @@ extension CockpitStallGuard {
             finding.action = String(localized: "Stopp aufheben oder das Ziel beenden.", bundle: .main)
         } else if let empty = tile.accountEmpty {
             (finding.kind, finding.reason) = (.emptyAccount, finding.reason + " " + empty)
+            // Only a credit account is topped up; a used-up subscription quota waits for its reset (#119).
             let resets = String(
                 localized: "Reset abwarten oder über „Modell/Anbieter wechseln …“ umstellen.", bundle: .main,
             )

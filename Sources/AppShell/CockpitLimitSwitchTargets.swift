@@ -53,6 +53,7 @@ extension CockpitRootView {
     /// What the account's own reading says about a target. A missing or stale Claude snapshot is
     /// "not proven", not "no room": the same verdict the target choice ranks by.
     func limitSwitchQuotaVerdict(_ accountID: AccountID) -> CockpitLimitSwitch.QuotaVerdict {
+        // A subscription Claude Code refuses (payment past due) has no room, whatever its window reads (TC#165).
         if accountSubscriptionRefusal(accountID) != nil {
             return .exhausted
         }
@@ -102,6 +103,9 @@ extension CockpitRootView {
         )
     }
 
+    /// When the worker on this tile reported: from its link, or, for a worker without one (an external
+    /// agent's or a board start's; TC#46, DFC6249D and 98737D6F), from the reported receipt bound to the
+    /// tile. A tile that another delegation still has open has not reported.
     func limitSwitchReportedAt(_ session: WorkspaceSession) -> Date? {
         if let link = CockpitWorkerLinks.shared.links[session.id] {
             return link.reported ? link.reportedAt ?? link.startedAt : nil
@@ -115,6 +119,11 @@ extension CockpitRootView {
         return observation.reportedReceipts.filter(own).compactMap { $0.report?.reportedAt }.max()
     }
 
+    /// The one owed-work verdict of the limit pass and the group pass (`CockpitLimitSwitch.owesWork`). A
+    /// correction the Cockpit relayed to a Codex worker is no own user turn, so its delivery counts as a
+    /// prompt, and a tile in a turn, or whose goal the reserve paused mid-work, owes that work whatever
+    /// its report says. Background work alone does not: a finished worker's CLI may still hold a shell. A
+    /// delegation its durable record closed owes nothing, whatever followed (TC#296 slice 1).
     func limitSwitchOwesWork(_ session: WorkspaceSession, status: SessionStatus? = nil) -> Bool {
         guard !isReportedBoardIntake(session.id), !limitSwitchSkipsClosedDelegation(session) else { return false }
         switch status ?? sessionStatus(for: session) {
@@ -133,6 +142,10 @@ extension CockpitRootView {
         )
     }
 
+    /// True for a reported worker that owes nothing: an automatic switch leaves it on its account. Moving
+    /// it only woke a finished CLI elsewhere, and with its worktree gone the move failed and left the tile
+    /// as failed (TC#46). It closes through the existing closure; the log names the skip once, and it is
+    /// asked again on every pass, so a later correction moves it.
     func limitSwitchLeavesFinishedWorker(_ session: WorkspaceSession) -> Bool {
         guard !limitSwitchOwesWork(session) else {
             CockpitLimitSwitch.leftFinished.remove(session.id)
@@ -175,6 +188,9 @@ extension CockpitRootView {
         return true
     }
 
+    /// Proof that no member of `group` other than the source can take the session: each one is exhausted
+    /// (`groupIsExhausted`) or its read catalog lacks what the session runs (TC#296: "OpenAi Zweit-Account"
+    /// had 71 % but not the workers' model, so their group stayed undecided and never crossed to Claude).
     func limitSwitchGroupCannotCarry(
         _ group: CockpitAccountFallbackGroup, for session: WorkspaceSession, excluded: Set<AccountID>,
         candidates: [NewSessionTaskRequest.Candidate],
@@ -196,6 +212,9 @@ extension CockpitRootView {
         }
     }
 
+    /// Proof that no group of the chain can take the session. A member lacking the model counts only for a
+    /// worker at its hard limit: an early (threshold) switch and a lead keep the former proof, so neither
+    /// crosses providers sooner than before (TC#296).
     func limitSwitchChainCannotCarry(
         _ chain: [CockpitAccountFallbackGroup], for session: WorkspaceSession, excluded: Set<AccountID>,
         candidates: [NewSessionTaskRequest.Candidate], hardLimit: Bool,
@@ -208,6 +227,8 @@ extension CockpitRootView {
         }
     }
 
+    /// A delegated worker, never a lead (TC#292), held on an account a fresh reading shows at 0 %
+    /// (`CockpitLimitSwitch.strandsWorker`). The cheap checks come first: this runs per tile every pass.
     func limitSwitchStrandedWorker(_ session: WorkspaceSession, status: SessionStatus) -> Bool {
         guard CockpitLimitSwitch.strandedStatuses.contains(status) else { return false }
         return CockpitLimitSwitch.strandsWorker(
@@ -225,7 +246,14 @@ extension CockpitRootView {
     }
 }
 
+/// The TC#296 rules for a worker stranded at its account's limit, apart from the enum's body.
 extension CockpitLimitSwitch {
+    /// TC#296 (5.12.2026): a worker held by its provider's limit dialog ("Usage limit reached", "You're out of
+    /// Codex messages") reads as waiting, one whose thread then fell to `systemError` as checking or
+    /// unavailable. None of them is `.limited`, so five workers stood on exhausted accounts until the
+    /// orchestrator had them moved by hand. A fresh reading at 0 % without Codex credits proves the limit;
+    /// a waiting tile also needs the limit dialog on its screen, so a real open question is never moved.
+    /// The caller adds that only a delegated worker, never a lead (TC#292), moves on it.
     nonisolated static func strandsWorker(
         status: SessionStatus, remaining: Double?, showsLimit: Bool, hasCredits: Bool,
     ) -> Bool {

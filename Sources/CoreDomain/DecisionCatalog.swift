@@ -89,7 +89,7 @@ public enum DecisionCatalog {
     )
 
     /// Word lists missed questions in other languages and without "?" and took reports with optional
-    /// to-dos for questions (SampleCrawler, 29.09.).
+    /// to-dos for questions (CaeliCrawler, 29.09.).
     public static let turnEnd = DecisionQuestion(
         name: "turn_end",
         instructions: """

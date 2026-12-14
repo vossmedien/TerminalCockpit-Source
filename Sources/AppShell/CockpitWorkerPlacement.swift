@@ -6,6 +6,9 @@ import OrchestrationFeature
 import PersistenceAPI
 import ProjectFeature
 
+/// The place each lead worker got in this app run (`WorkerPlacement`, TerminalCockpit #104). The brief
+/// names it with its reason; a taken-over worktree is the predecessor's and is never released by a failed
+/// start of its successor.
 @MainActor
 enum CockpitWorkerPlacements {
     private(set) static var decisions: [String: WorkerPlacement.Decision] = [:]
@@ -16,6 +19,9 @@ enum CockpitWorkerPlacements {
     /// owns the worktree; a start that never got one gives it back after `reservationLimit`.
     private static var reservations: [String: (delegation: String, at: Date)] = [:]
     static let reservationLimit: TimeInterval = 15 * 60
+    /// Lead workers placed but not yet linked to a tile, per project: between the decision and the journal
+    /// claim no writer claim names them, yet they write (#176). A link, a failed start or `reservationLimit`
+    /// ends the entry; from its link on the worker counts as a live writer claim.
     private static var unlinked: [String: (project: ProjectID, at: Date)] = [:]
 
     /// Placed lead workers of `project` other than `delegation` that have no tile link yet. Ends the entries of
@@ -31,6 +37,9 @@ enum CockpitWorkerPlacements {
         return Set(unlinked.filter { $0.key != delegation && $0.value.project == project }.keys)
     }
 
+    /// Every other writer the main checkout is refused for (#176): linked and journal claims, bare or as their
+    /// launch intent, placed lead workers without a link, and the live tiles in the main checkout; each delegation
+    /// once. The lead never counts.
     static func parallelWriters(
         _ claims: [WorkerAdmission.Running], unlinked: Set<String>, occupants: Set<String> = [],
         except delegation: String,
@@ -58,6 +67,8 @@ enum CockpitWorkerPlacements {
         releaseMacLeadDelegation(delegation)
     }
 
+    /// Delegations a successor replaced in this app run (TC#243): placed again, they take no writer place and
+    /// hold no worktree; their receipt's `supersededBy` is the durable record.
     private static var retired: Set<String> = []
 
     static func retire(_ delegation: String) {
@@ -138,6 +149,7 @@ extension CockpitRootView {
     ) async -> (decision: WorkerPlacement.Decision, base: GitMainCheckoutBase) {
         let root = URL(fileURLWithPath: project.canonicalPath).standardizedFileURL
         var predecessor = await predecessorFacts(action.continues, project: project, executor: executor)
+        // TC#243: a predecessor another delegation already replaced keeps its worktree for that successor.
         if let id = action.continues, predecessor != nil,
            let held = await Task.detached(priority: .utility, operation: {
                DelegationInbox.standard.externalReceipt(id: id)
@@ -177,6 +189,7 @@ extension CockpitRootView {
     ) async -> (existing: (directory: String, branch: String?)?, base: GitMainCheckoutBase?)? {
         guard let parent, action.handoffID == id, action.workDraft == nil, base == project.canonicalPath
         else { return nil }
+        // TC#243: the delegation this one replaces ends first; its stopped tile frees the worktree it continues.
         await supersedePredecessors(of: id, continues: action.continues, parent: parent.id)
         let placed = await placeLeadWorker(
             action, project: project, delegation: id, parent: parent.id, executor: executor,
@@ -198,6 +211,8 @@ extension CockpitRootView {
         }
     }
 
+    /// Other writers of the main checkout for this delegation: live claims, journal claims, unlinked placements and
+    /// the live tiles in the checkout (#176, #194).
     private func parallelWriterCount(
         project: PersistedProject, root: URL, parent: SessionID, delegation: String,
     ) -> Int {

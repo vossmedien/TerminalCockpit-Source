@@ -186,8 +186,10 @@ struct BenchmarkProcessTree: Equatable, Sendable {
         }
         return .init(roots: combinedRoots, groups: combinedGroups, initialProcesses: processes)
     }
+}
 
-    private func overlappingRootsMatch(_ other: Self) -> Bool {
+private extension BenchmarkProcessTree {
+    func overlappingRootsMatch(_ other: Self) -> Bool {
         roots.intersection(other.roots).allSatisfy { root in
             let current = initialProcesses.filter { $0.processIdentifier == root }
             let candidate = other.initialProcesses.filter { $0.processIdentifier == root }
@@ -195,7 +197,7 @@ struct BenchmarkProcessTree: Equatable, Sendable {
         }
     }
 
-    private func boundGroupLeaders(
+    func boundGroupLeaders(
         currentByPID: [Int32: BenchmarkProcessRow],
     ) throws -> Set<BenchmarkTrackedProcess> {
         var leaders: Set<BenchmarkTrackedProcess> = []
@@ -215,9 +217,7 @@ struct BenchmarkProcessTree: Equatable, Sendable {
         }
         return leaders
     }
-}
 
-private extension BenchmarkProcessTree {
     static func hydrated(_ rows: [BenchmarkProcessRow]) throws -> [BenchmarkProcessRow] {
         try rows.map { row in
             if row.startIdentity != nil, row.executablePath?.first == "/" {

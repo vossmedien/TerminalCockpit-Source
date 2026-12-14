@@ -76,6 +76,8 @@ public protocol OrchestrationSubagentInterrupting: Sendable {
     ) async throws -> Bool
 }
 
+/// Interrupts the running turn of a supervised session on its own original native backend
+/// (`turn/interrupt`), instead of a Ctrl-C into its terminal (TC#268 P4).
 public protocol OrchestrationTurnInterrupting: Sendable {
     /// False when no turn was running. Throws `notManaged` when this runtime holds no original
     /// backend for the session; it never starts a server or resumes a thread.

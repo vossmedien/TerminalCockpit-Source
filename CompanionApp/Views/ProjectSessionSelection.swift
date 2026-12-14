@@ -113,12 +113,12 @@ struct SessionSwitcherSheet: View {
 }
 
 extension CompanionSessionSnapshot {
-    /// "Titel · Claude · Account · sample": unique even when two sessions share a title.
+    /// "Titel · Claude · Account · 1A2B3C4D": unique even when two sessions share a title.
     var switchTitle: String {
         headline + " · " + identityLine
     }
 
-    /// "Claude · Account · sample": provider, account and short ID that tell parallel sessions apart.
+    /// "Claude · Account · 1A2B3C4D": provider, account and short ID that tell parallel sessions apart.
     var identityLine: String {
         provider + " · " + (account.map { $0 + " · " } ?? "") + String(sessionID.uuidString.prefix(8))
     }

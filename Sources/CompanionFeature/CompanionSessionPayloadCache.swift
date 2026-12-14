@@ -1,6 +1,11 @@
 import CompanionAPI
 import Foundation
 
+/// Reuses encoding, never upload acknowledgements. Every envelope keeps the current tick's date.
+/// One entry per current session, so a tick encodes only the sessions that changed. A fixed bound of
+/// 256 re-encoded every session beyond it on every tick: 1,026 sessions on 26.10.2026 (closed ones are
+/// mirrored too), ~770 encodings per tick, the bridge's largest cost in the 1718 sample. The snapshots
+/// share their text with the row memo and the payloads with the upload ledger, so an entry costs little.
 struct CompanionSessionPayloadCache: Sendable {
     private struct Entry: Sendable {
         let snapshot: CompanionSessionSnapshot

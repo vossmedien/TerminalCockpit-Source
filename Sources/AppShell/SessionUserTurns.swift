@@ -27,6 +27,9 @@ enum SessionUserTurns {
         sessionID.flatMap { ClaudeActivityMonitor.shared.userTurns[$0] }
     }
 
+    /// What ends a coordinator's "decision required" for a Claude session: the user's own turn, or a later
+    /// turn after which the session asks nothing any more. The bmos lead (26.10.2026) went on with peer
+    /// notes for hours after the decision was raised, asked nothing, and still showed "wartet auf dich".
     @MainActor static func decisionTurn(_ sessionID: SessionID) -> Date? {
         let monitor = ClaudeActivityMonitor.shared
         let attention = monitor.attention[sessionID]

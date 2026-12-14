@@ -38,8 +38,17 @@ struct GoalLoopTracker {
     static let window: TimeInterval = 5 * 60
     static let minimumRounds = 6
     static let shortReply = 400
+    /// Rounds in a row that end on the same reply, however slow and whatever tools they call: the
+    /// goal check keeps finding the goal unmet and Claude keeps saying why it cannot finish
+    /// (user request 17.10.2026: stop after a few such rounds instead of burning quota).
     static let repeatedRounds = 4
     static let repeatedSimilarity = 0.8
+    /// Rounds in a row that each open on a "⛔" blocker line (ADR 0037), however it is worded and
+    /// with at most a tool search each, close together: bb0f14be reworded "⛔ Blocker: … nicht verbunden"
+    /// and searched its tools again in each of 307 rounds (18.11.2026), so neither rule above held. A
+    /// worker that names a blocker (ADR 0037) while it works on other parts calls more tools. A round that
+    /// opens on "Unverändert" says the same without the sign: the reported adpilot worker 34530F7E answered
+    /// "Unverändert: Ich warte auf den Lead …" in other words and read the board each round (TC#190).
     static let blockerRounds = 3
     static let blockerTools = 2
     static let blockerWindow: TimeInterval = 30 * 60
@@ -122,6 +131,9 @@ struct GoalLoopTracker {
         return idleLoop(last: last) ?? repeatedLoop(last: last) ?? blockerLoop(last: last)
     }
 
+    /// The rounds with a reply so far: the latest one may still be open. In a fast Stop-hook loop the next
+    /// round starts as soon as the reply is written, so the latest round has none yet whenever the transcript
+    /// is read and would break every count of replies (TC#52). Its start still tells the loop's freshness.
     private var closedRounds: ArraySlice<Round> {
         rounds.last?.reply.isEmpty == true ? rounds.dropLast() : rounds[...]
     }
@@ -194,6 +206,9 @@ struct GoalLoopTracker {
             || sameBlocker(reply, latest)
     }
 
+    /// Both replies open with a "⛔" blocker line (ADR 0037) naming mostly the same cause, however the
+    /// rest is worded: a vsmBooking worker repeated "Blocker: Das Branding … Owner-Login mit MFA fehlt"
+    /// for 15 rounds, each time phrased a little differently (17.10.2026).
     static func sameBlocker(_ first: String, _ second: String) -> Bool {
         let opening = { (text: String) in
             text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""

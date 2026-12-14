@@ -34,6 +34,8 @@ public struct CompanionInventoryChanges: Sendable {
 public enum CompanionSubscription: Sendable, Equatable {
     /// Visible push with generic text; the iPhone's service extension replaces it locally.
     case alert(CompanionZone)
+    /// Content-available push for background refresh. The iPhone takes `.silent(.receipts)` for the
+    /// receipts of its commands (TC#59): a few writes per command, unlike the state zone's.
     case silent(CompanionZone)
 
     public var zone: CompanionZone {
@@ -42,6 +44,16 @@ public enum CompanionSubscription: Sendable, Equatable {
         }
     }
 
+    /// Subscriptions earlier versions registered; removed when preparing.
+    ///
+    /// Only the iPhone subscribes to the alerts zone, and it no longer takes the state zone's silent
+    /// push: some 270 state saves an hour spent the few background pushes iOS grants an app, so the
+    /// silent push of a question closed on the Mac was throttled too and its notification stayed
+    /// (audit 30.09.2026). The phone reads the state zone with every alerts push and while open.
+    ///
+    /// The companion spike (Spikes/CompanionProbe) left two subscriptions in the same container: a
+    /// visible "Cockpit-Probe · Neue Probe vom Mac" alert on the alerts zone that rang with every real
+    /// alert (05.10.2026) and a silent one on the phone zone. The Mac retires both with its own.
     public var retiredIDs: [String] {
         switch self {
         case let .alert(zone):

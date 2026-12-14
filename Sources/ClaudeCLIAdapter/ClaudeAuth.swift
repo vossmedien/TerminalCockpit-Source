@@ -69,6 +69,8 @@ public enum ClaudeAuth {
         return directory
     }
 
+    /// An isolated account reads the user's own global instructions and skills: without them 8 of 9
+    /// Cockpit Claude accounts ran without the global rules (17.10.2026). Links only what is missing.
     static func inheritUserConfiguration(into directory: URL, from user: URL) {
         for name in ["CLAUDE.md", "skills"] {
             let source = user.appending(path: name), target = directory.appending(path: name)
@@ -82,6 +84,8 @@ public enum ClaudeAuth {
     public static func status(
         configurationDirectory: URL?, environment: [String: String],
     ) async -> ClaudeAuthStatus? {
+        // `auth status` exits 1 when signed out but still prints its JSON: read the output, not the exit code.
+        // Before, that read was nil and the card kept the last "signed in" (TC#98).
         guard let output = await run(
             ["auth", "status", "--json"], configurationDirectory, environment, 30, acceptsFailure: true,
         ) else { return nil }
@@ -185,6 +189,8 @@ public enum ClaudeAuth {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
+        // The pipe closes with the command, not with the last reference: an autorelease pool can
+        // keep that until its thread idles (TC#120). A failed start leaves both ends open.
         do { try process.run() } catch {
             try? output.fileHandleForReading.close()
             try? output.fileHandleForWriting.close()

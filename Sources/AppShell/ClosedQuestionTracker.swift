@@ -79,6 +79,7 @@ struct ClosedQuestionTracker {
     }
 
     static let restartGrace: TimeInterval = 10 * 60
+    /// An unanswered turn-end question whose session moved on ages out after 24 hours (TC#320).
     static let owedMaxAge: TimeInterval = 24 * 60 * 60
 
     /// The restored questions whose sessions may still be starting (`restore`), by ID.
@@ -86,6 +87,12 @@ struct ClosedQuestionTracker {
         Set(restoredUntil.filter { now < $0.value }.keys)
     }
 
+    /// Whether a question gone from its session's reads is still the user's to answer (user decision
+    /// 17.11.2026). Only a session's own question at the end of a turn can be: it leaves the reads when
+    /// the session takes any new turn, and a note, a handback or a hook's feedback is no answer (168 of
+    /// 180 Inbox questions marked "Verfallen" until 17.11.2026 went this way). A dialog leaves the reads
+    /// when it closes, which is an answer or a cancel, so it closes as before. `userTurn` is when the user,
+    /// or the coordinator answering for them, last wrote to the session; a turn since `askedAt` settles it.
     static func isOwed(_ question: CockpitQuestion, sessionRuns: Bool, userTurn: Date?, now: Date? = nil) -> Bool {
         guard sessionRuns, question.route == .terminal, question.source == .turnEnd, question.dialog == nil,
               let askedAt = question.askedAt else { return false }

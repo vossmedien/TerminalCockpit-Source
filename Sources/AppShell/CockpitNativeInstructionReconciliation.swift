@@ -92,6 +92,8 @@ extension CockpitRootView {
         } catch { return false }
     }
 
+    /// A report whose parent or handover is gone can never settle: the stale rule closes it once
+    /// instead of a conflict line on every pass (1.11.2026).
     private func reportCannotSettle(_ record: NativeInstructionRecord) async -> Bool {
         guard Self.workerReportProbeApplies(record.receipt),
               (try? workerReportAuthority(for: record, logging: false)) == nil else { return false }
@@ -105,6 +107,8 @@ extension CockpitRootView {
             && [.waiting, .sending, .submitted, .unknown].contains(receipt.phase)
     }
 
+    /// The parent tile or its handover is gone, so the report can never settle. The existing stale
+    /// rule closes it once, with its reason, instead of a conflict line on every pass (1.11.2026).
     private func retireUndeliverableWorkerReport(_ record: NativeInstructionRecord) async {
         guard record.receipt.canRetireAsStale(at: Date()) else { return }
         _ = try? await NativeInstructionJournal.shared.retireStale(record)
@@ -224,6 +228,10 @@ enum ClaudeInstructionRecord {
         return wrapped == "<pasted_content id=\"\(id)\">\n\(text)\n</pasted_content id=\"\(id)\">"
     }
 
+    /// A paste Claude split into several `<pasted_content>` blocks with whitespace seams still proves the
+    /// brief when nothing but frame tags and whitespace differ, the hook digest's rule. A record holding only
+    /// part of it does not: worker f4bc7d9f got 2 965 of 9 324 characters (13.11.2026), a brief without
+    /// its contract and report lines.
     static func carries(_ record: String, brief text: String) -> Bool {
         let brief = normalized(text)
         return !brief.isEmpty && (normalized(record) == brief || ClaudePeerEnvelope.referencedText(in: record) == text)

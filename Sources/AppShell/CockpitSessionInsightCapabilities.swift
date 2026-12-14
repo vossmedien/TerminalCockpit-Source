@@ -2,6 +2,10 @@ import Foundation
 import SessionInsightFeature
 
 extension CockpitSessionInsight {
+    /// Only on real change (TC#81): a tile's token depends on the key and its ID alone, but every insight run
+    /// read each tile's token file and derived its token on the main actor. Tokens are written again when the
+    /// set of tiles changes and at the latest after `SessionInsightSnapshot.rewriteInterval`, which also
+    /// restores a token file removed from outside; in between the run reuses the hashes it published.
     @MainActor
     struct CapabilityTokens {
         var ids: [String]?

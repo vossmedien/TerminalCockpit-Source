@@ -28,6 +28,8 @@ public enum ReportFactCheck {
         }.prefix(maxCandidates).map(\.self)
     }
 
+    /// A path is owned when it equals an entry, lies below a folder entry or matches a glob entry.
+    /// `[` and `]` are literal (Next.js `[locale]` folders, TC#347); only `*` and `?` are wildcards.
     public static func isOwned(_ path: String, by owned: [String]) -> Bool {
         owned.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.contains { entry in
             let folder = entry.hasSuffix("/") ? entry : entry + "/"

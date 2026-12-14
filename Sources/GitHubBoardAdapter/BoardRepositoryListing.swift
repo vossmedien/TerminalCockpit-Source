@@ -1,5 +1,8 @@
 import Foundation
 
+/// Adds the repository of a newly created project to `board.json` (TC#168). A trust boundary of its own in
+/// front of the allowlist, which only judges names: only a github.com repository of the owner the listed
+/// ones belong to, never a folder of a customer project and never an ASF/Sixt name.
 public enum BoardRepositoryListing {
     /// Reason only: an `origin` URL can carry credentials and is never part of an error or a log.
     public enum Refusal: String, Equatable, Sendable {
@@ -25,7 +28,7 @@ public enum BoardRepositoryListing {
         var intakeRepository: String?
     }
 
-    /// A folder under `Websites-Shops`, or one with an CustomerA/CustomerB name on its path. Judged on the given and on
+    /// A folder under `Websites-Shops`, or one with an ASF/Sixt name on its path. Judged on the given and on
     /// the canonical path (symlinks and spelling resolved), for the folder and for the Git config it uses.
     public static func isCustomerFolder(_ path: String) -> Bool {
         let folder = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL

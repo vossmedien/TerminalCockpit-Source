@@ -1,6 +1,7 @@
 import Foundation
 import LeitstandFeature
 
+/// Fetches the deterministic hourly report from the relay's `/api/report` endpoint (TC#322).
 public enum LeitstandHourlyReportClient {
     public static func fetch(
         from address: String?,

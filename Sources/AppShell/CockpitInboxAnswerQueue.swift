@@ -1,6 +1,15 @@
 import CockpitInboxFeature
 import Foundation
 
+/// Inbox answers (`cockpit_inbox_action answer`) beside the inbox pass, one at a time per session
+/// (TC#133). Before, the pass awaited each answer up to five minutes: one busy tile held every later
+/// action, whose question meanwhile changed or closed, and the answer failed silently. Now an attempt
+/// is short, an answer that typed nothing waits durably in its receipt (`InboxAnswerDelivery`) and is
+/// tried again, an answer whose question closed goes to the session as a Cockpit message, and a final
+/// failure is announced. The effects come from `Hooks`, so the order is testable without a tile.
+/// TC#405: nothing stays `queued` for good. A waiting answer fails with its reason after
+/// `InboxAnswerPolicy.deliveryLimit` of this run, an attempt that hangs past `hungAfter` ends `unknown` and frees
+/// its session, and a note still unaccepted after `noteLimit` is withdrawn from the journal (or left unconfirmed).
 @MainActor
 final class CockpitInboxAnswerQueue {
     static let shared = CockpitInboxAnswerQueue()
@@ -10,6 +19,8 @@ final class CockpitInboxAnswerQueue {
     @TaskLocal static var attemptDeadline: TimeInterval?
     /// Set for an attempt's typing (`typeWhenFree`): marked right before its first paste or Return.
     @TaskLocal static var typingProbe: TypingProbe?
+    /// Set for an attempt (`deliverInboxAnswer`): a hook pick kept for one of several questions names the
+    /// questions still open, so the attempt reads as kept, not delivered (TC#288).
     @TaskLocal static var keptPick: KeptPick?
     /// After a start the question center may not list a question its tile still shows; until then an
     /// answer whose question the inbox still holds open waits instead of becoming a note.
@@ -25,6 +36,8 @@ final class CockpitInboxAnswerQueue {
         var open: String?
     }
 
+    /// One attempt's typing: short (`attemptLength`), with its typing probe. `kept` names the questions
+    /// still open where the attempt only kept a pick for one of several (TC#288).
     static func attempting(
         probe: TypingProbe, _ body: @MainActor () async -> Bool,
     ) async -> (delivered: Bool, kept: String?) {
@@ -37,6 +50,8 @@ final class CockpitInboxAnswerQueue {
         return (delivered, kept.open)
     }
 
+    /// When this queue began; with `recognitionGrace` the window after an app start, and the earliest anchor
+    /// of an answer's deadline (TC#405).
     let startedAt: Date
     private let clock: @MainActor () -> Date
 
@@ -56,6 +71,7 @@ final class CockpitInboxAnswerQueue {
     enum Announcement: Equatable {
         case waiting(String)
         case delivered(String?)
+        /// A pick kept for one of several questions; delivered comes with the last pick (TC#288).
         case kept(String)
         case failed(String)
         case unconfirmed(String)
@@ -67,17 +83,21 @@ final class CockpitInboxAnswerQueue {
         var attempt: @MainActor (InboxActionRequest) async -> InboxAnswerAttempt
         var noteState: @MainActor (String) async -> NoteState
         var announce: @MainActor (InboxActionRequest, Announcement) async -> Void
+        /// A note past `noteLimit`: withdraw it while it still waits; the state it ends in (TC#405).
         var expireNote: @MainActor (_ intent: String, _ reason: String) async -> NoteState = { _, reason in
             .unconfirmed(reason)
         }
     }
 
     private var running: [String: Task<Void, Never>] = [:]
+    /// Each attempt under way: its receipt, session key and start, to end one that hangs (TC#405).
     private var underWay: [String: (receipt: InboxActionReceipt, key: String, began: Date)] = [:]
     private var abandoned = Set<String>()
     private var busySessions = Set<String>()
     private var recovered = Set<String>()
 
+    /// Starts the due answers among `queued` and returns at once; anything else in it is not touched.
+    /// An overdue answer gets one more attempt; an attempt that hangs past `hungAfter` ends (TC#405).
     func start(_ queued: [InboxActionReceipt], desk: InboxDecisionDesk, now: Date? = nil, hooks: Hooks) async {
         let now = now ?? clock()
         if recovered.insert(desk.directory.path).inserted {
@@ -109,6 +129,8 @@ final class CockpitInboxAnswerQueue {
         }
     }
 
+    /// Follows the answers that went out as notes until their journal entry settles.
+    /// A note past `noteLimit` of this run is withdrawn while it waits, so its receipt ends (TC#405).
     func track(desk: InboxDecisionDesk, hooks: Hooks) async {
         let notes = await Task.detached(priority: .utility) { desk.noteTracking() }.value
         for receipt in notes {

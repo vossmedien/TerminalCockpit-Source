@@ -171,6 +171,8 @@ private struct CockpitRowButtonBody: View {
     var body: some View {
         configuration.label
             .contentShape(.rect)
+            // Signal rule (board 2026-11-20-signal-alle-bereiche, `Regeln`): hover is the raised row, pressed
+            // the track tone, radius 10; the grey primary wash read as the old look (TC#24 D2).
             .background(rowFill, in: .rect(cornerRadius: CockpitSignal.rowRadius, style: .continuous))
             .scaleEffect(
                 CockpitControlInteraction.scale(

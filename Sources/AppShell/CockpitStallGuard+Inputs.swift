@@ -3,6 +3,10 @@ import CockpitInboxFeature
 import CoreDomain
 import Foundation
 
+/// `lastInputAt` is the 15 s retry throttle (queue, notes, legacy recovery), so failed, rejected and unclear
+/// attempts all write it. The watchdog therefore does not read it: a lead with a hanging input would look
+/// active on every retry and never be woken (TC#148). It reads the journal's proof that a turn took an
+/// input; whatever else reached a session shows in its transcript or view.
 @MainActor
 enum CockpitProvenDeliveries {
     /// The last input a session's own turn proves it took; none while an input still waits for it.
@@ -35,6 +39,7 @@ extension CockpitRootView {
             tile.waitsForUser = statuses[session.id] == .waiting || waitsForUser(session.id)
             tile.lastActivity = await stallGuardLastActivity(session)
             tile.stop = stallGuardStop(session, running: tile.running, lastActivity: tile.lastActivity)
+            // Deliberately stopped tiles/projects are resting by user choice, not stalled work (TC#320).
             if tile.stop != nil {
                 continue
             }
@@ -47,6 +52,7 @@ extension CockpitRootView {
                     localized: "Der Claude-Ziel-Wächter stößt sie an, ohne dass sie weiterarbeitet.", bundle: .main,
                 )
             }
+            // A running Claude goal may loop or lack its Cockpit tools however busy it looks (TC#52).
             if tile.isClaude, tile.running, let turn = await stallGuardClaudeTurn(session) {
                 (tile.toolsLostSince, tile.goalLoop) = await stallGuardLoopAndTools(session, turn: turn)
             }
@@ -147,6 +153,7 @@ extension CockpitRootView {
         return nil
     }
 
+    /// 0 %, refused credit or per-use billing: no automatic work goes there (TC#117).
     func stallGuardAccountEmpty(_ account: AccountID, session: SessionID?) -> String? {
         if accountBillsPerUse(account) {
             return String(
@@ -168,6 +175,9 @@ extension CockpitRootView {
         return String(localized: "Ein Entwurf des Nutzers wartet in der Kachel.", bundle: .main)
     }
 
+    /// A goal whose checks Claude capped waits for the user. What the limited-goal resume takes (TC#117) is
+    /// that path's, which has not solved it within the hour: a limit stop, or a process that ended mid-goal.
+    /// A running tile with an open goal only counts for it when held by its limit.
     private func stallGuardClaudeOwner(
         _ session: WorkspaceSession, turn: ClaudeTranscript, running: Bool,
     ) -> String? {

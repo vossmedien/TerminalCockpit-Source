@@ -64,6 +64,7 @@ extension CockpitRootView {
         _ updating: ProjectUpdateReceipt, project: PersistedProject, store: ProjectUpdateInbox,
     ) async throws {
         let request = updating.request
+        // TC#309: the board-start pause and rules are app state of their own, set before any rename.
         if request.boardStartPaused != nil || request.boardStartRules != nil {
             try CockpitBoardStartSettings.shared.update(
                 project.id, paused: request.boardStartPaused, rules: request.boardStartRules,

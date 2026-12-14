@@ -1,6 +1,10 @@
 import AppKit
 import SwiftTerm
 
+/// A rebuilt renderer takes the headless emulator's state instead of parsing the recorded output
+/// again (TC#83): since TC#82 that emulator runs on the parse queue and has consumed every byte,
+/// so a pooled tile shows its screen, scrollback, cursor and scroll position without the replay
+/// overlay. The replay stays the way back and the fallback (see `TerminalRendererScreenCopy`).
 extension CockpitTerminalView {
     /// Fills the renderer from the headless copy; false leaves it reset for the replay.
     func hydrateRendererFromHeadless(allowFallbackWhenReleased: Bool = false) -> Bool {

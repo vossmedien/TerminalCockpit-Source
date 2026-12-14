@@ -29,6 +29,9 @@ public enum CockpitSignal {
     /// "Bitte prüfen": the iPhone's lilac project slot as a status, with text contrast in light mode.
     public static let review = dynamic(dark: 0xB79CFF, light: 0x5B3FC4)
     public static let stroke = dynamic(dark: 0xF6F3FA, light: 0x14101C, alpha: 0.09)
+    /// A disabled main action: the empty-track fill with secondary text (6,1:1 dark, 5,1:1 light), which
+    /// also sets it apart from the raised capsules beside it. Fading the coral instead left dark text on
+    /// dimmed coral at about 2:1 in both appearances (board issue #24).
     public static let disabledFill = trackOff
     public static let disabledText = secondary
     /// Signal cards are rounder than the system panels (iPhone 26–30 pt, Mac windows are denser).

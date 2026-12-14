@@ -21,6 +21,7 @@ extension CockpitRootView {
         let shortIDs = Self.publishedShortIDsByEventID(entries)
         return companionQuestions(now: now, shortIDs: shortIDs).map { question in
             var row = LeitstandSyncService.questionRow(question, titles: titles)
+            // TC#179: the decision this row is, so the web and `cockpit_inbox_decisions` compare by ID.
             if question.boardIssue != nil {
                 row.eventID = listed.contains(question.questionID) ? question.questionID : nil
             } else if let asked = questionCenter.question(id: question.questionID) {
@@ -31,6 +32,7 @@ extension CockpitRootView {
                     listed: listed,
                 )
             }
+            // TC#226 / TC#236: bind Q<n> strictly to the published eventID (nil when unpublished).
             row.shortID = row.eventID.flatMap { shortIDs[$0] }
             return row
         }
@@ -143,6 +145,8 @@ extension CockpitRootView {
 }
 
 extension CockpitBoardOverviewSource {
+    /// TC#344: share the pulse's bounded, local delivery proof with the read-only dashboard.
+    /// Never persist it in the board listing, use it for verdicts or keep it after invalidation.
     var leitstandEntries: [BoardOverviewEntry] {
         guard let boardID = CockpitBoardComposition.shared.evidenceBoardID else { return entries }
         return Self.projectDeliveries(entries, boardID: boardID, proofs: CockpitBoardPulse.shared.deliveryProofs)

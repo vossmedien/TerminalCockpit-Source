@@ -90,6 +90,11 @@ extension CockpitRootView {
         return .init(source: session, goal: goal, quotaPause: pause)
     }
 
+    /// A native goal stopped at the limit keeps `usageLimited` on the new account and nothing resumed
+    /// it (19.10.2026: a projectx goal stayed limited for hours after its switch). It continues only
+    /// through the durable, exactly bound resume port; its consumer checks the new account's quota,
+    /// reserve, manual pause and STOP again. A tile that is not running keeps its goal until opened.
+    /// False only when the port refused the request.
     func resumeUsageLimitedGoal(_ id: SessionID) async -> Bool {
         guard let session = workspaceSessions.first(where: { $0.id == id }), !session.isClaudeSession,
               runtimeStore.runtime(for: id)?.lifecycle.isRunning == true, !userPausedGoal(session),

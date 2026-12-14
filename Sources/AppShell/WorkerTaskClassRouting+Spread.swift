@@ -6,6 +6,13 @@ import PersistenceAPI
 import ProjectFeature
 import SessionFeature
 
+/// Routine and demanding work goes to the account with the most quota left per session, whatever its
+/// provider (user decision 16.11.2026, TC#115; replaces "routine and demanding stay on Claude" of
+/// 26.10.2026). Candidates: every Claude subscription, every Codex subscription above its reserve and
+/// every OpenCode account with an open Go route, each with its best model for the class
+/// (`WorkerAccountSpread`). Accounts billed per use and providers that run only when named never
+/// qualify; a named account keeps the exact path, a named provider limits the candidates to it, a
+/// justified model never reaches this route. Without a candidate the earlier routes decide as before.
 extension WorkerTaskClassRouting {
     static func spreadsByQuota(_ taskClass: DelegationTaskClass?) -> Bool {
         taskClass == .routine || taskClass == .demanding
@@ -45,6 +52,10 @@ extension WorkerTaskClassRouting {
     }
 }
 
+/// The accounts chosen for delegations whose planning is under way. Planning runs concurrently per
+/// request and suspends between its choice and the approval that counts as load, so a burst would send
+/// every worker to the same account (review TC#115). The entry goes when the worker launches, when its
+/// route fails, or after `lifetime`.
 @MainActor
 enum CockpitWorkerPlans {
     static let lifetime: TimeInterval = 600

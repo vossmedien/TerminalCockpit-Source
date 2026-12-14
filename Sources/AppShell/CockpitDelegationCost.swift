@@ -91,6 +91,11 @@ enum DelegationCostLine {
     }
 }
 
+/// TC#135: the intakes text decisions left `planned` are settled at the first report or lead decision after the
+/// state is loaded, and again at the next ones while a decided intake could not move (a binding update in flight,
+/// a lead task not yet on its new thread, a failed save), at most `maximumPasses` passes in a row: an intake that
+/// can never move (its lead was replaced) must not make every later report read all receipts again. A live settle
+/// that did not apply starts the passes afresh, also while a pass runs.
 @MainActor
 enum DelegationIntakeReconciliation {
     static let maximumPasses = 3

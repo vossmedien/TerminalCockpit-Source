@@ -1,6 +1,18 @@
 import Darwin
 import Foundation
 
+/// Always-on main-thread stall log (TC#39, TC#325): an off-main heartbeat that records each stall once,
+/// with a content-free context snapshot, into its own small rotating log files.
+///
+/// Three kinds are logged: `stall` (the main thread stops answering a probe for `threshold`),
+/// `busy` (its CPU share over the last `busyWindow` reaches 70 %, answering or not, so a spinning
+/// hang can show both lines) and `stack` (when a stall lasts 10 s, one off-main `/usr/bin/sample`
+/// capture per stall and per 10 min, bounded in size and rotated to at most five files).
+/// Normal operation costs the main thread one empty block per `interval`; CPU time and counters are
+/// read from the monitor's queue
+/// and the context is captured there only when a line is written, so the provider must never touch
+/// the main thread. Lines are written synchronously on that queue, without the Swift concurrency
+/// pool, so a hang that blocks the pool is still logged. Mutable state is confined to `queue`.
 public final class MainThreadStallMonitor: @unchecked Sendable {
     public typealias ContextProvider = @Sendable () -> [String: String]
     public typealias CPUClock = @Sendable () -> UInt64?

@@ -44,6 +44,7 @@ extension CockpitRootView {
         bound: @MainActor () -> Bool,
     ) async -> String? {
         var typed = false
+        // From the first key on, an inbox answer's attempt is never repeated (TC#133).
         CockpitInboxAnswerQueue.typingProbe?.mayHaveSent = true
         do {
             // The field may have the cursor already; a digit would then be part of the answer.
@@ -56,6 +57,7 @@ extension CockpitRootView {
             }
             typed = true
             try lifecycle.sendPastedText(text)
+            // TC#188: a long answer shows in the field only after a while; Return waits for the words.
             var looks = 0
             while true {
                 try await Task.sleep(for: .milliseconds(400))
@@ -124,6 +126,11 @@ extension CockpitRootView {
         TerminalChoiceParser.choices(in: screen).contains { $0 == choice }
     }
 
+    /// Two reads of one question's words. A small tile scrolls the question's first rows away while
+    /// the dialog grows: the cursor's footer hint takes a row, typed words wrap over more (vsmBooking,
+    /// 19.10.2026: the prompt shrank to its tail after the paste, Return never went out and the words
+    /// stayed in the field). A tail that is left still is the same question when it is long enough to
+    /// tell questions apart; a short ending ("deployen?") is not.
     nonisolated static func samePrompt(_ current: String?, _ asked: String?) -> Bool {
         guard let current, let asked else { return current == asked }
         if current == asked {
@@ -196,6 +203,11 @@ extension CockpitRootView {
             return !start.isEmpty && collapse(field).contains(start)
         }
 
+        /// A long answer scrolls the text row itself out of a small tile: Claude then draws only the field's
+        /// last rows above the frame's rule, "Chat about this" below it and its scroll mark ("↑ 16 more
+        /// lines"); no row carries the cursor. The field ending in these words is the text row still focused
+        /// (real pty, Claude Code 2.1.332, 14×60: 876 characters stayed "getippt, aber nicht abgeschickt",
+        /// TC#147). A cursor on any shown row, another row number or no scroll mark is not this field.
         static func scrolledFieldHolds(_ text: String, choice: TerminalChoice, on screen: String) -> Bool {
             let rows = screen.split(separator: "\n", omittingEmptySubsequences: false)
                 .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -224,6 +236,8 @@ extension CockpitRootView {
             value.filter { !$0.isWhitespace }
         }
 
+        /// The typed words on screen, wrapped rows read as one line: their beginning, or their end where a
+        /// long answer scrolled its beginning out of a small tile (TC#147).
         static func showsTyped(_ text: String, on screen: String) -> Bool {
             let start = String(collapse(text).prefix(24))
             guard !start.isEmpty else { return false }

@@ -4,6 +4,7 @@ import Foundation
 public enum GitHubBoardError: Error, Equatable, Sendable, CustomStringConvertible {
     case repositoryNotAllowed(String)
     case tokenUnavailable
+    /// 401: GitHub rejects the token itself (expired, revoked); only this may replace it (TC#95).
     case unauthorized
     /// 403 without an exhausted rate limit: missing scope, SSO or a secondary limit; the token stays.
     case forbidden

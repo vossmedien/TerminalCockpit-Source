@@ -58,6 +58,8 @@ struct RuntimeBulkSwitchSheet: View {
         })
     }
 
+    /// Opened for every session, the sheet takes the coordinator along like "Alle auswählen" does: a
+    /// switch of all tiles must not leave it alone on the account the user leaves (TC#152).
     static func includesCoordinator(initialSelection: Set<SessionID>?, coordinatorAccountID: AccountID?) -> Bool {
         initialSelection == nil && coordinatorAccountID != nil
     }

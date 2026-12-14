@@ -8,6 +8,7 @@ import UserNotifications
 enum CockpitQuestionChoiceNotifications {
     nonisolated static let chooseActionPrefix = "cockpit.choose."
     nonisolated static let recommendAction = "cockpit.choose.recommended"
+    /// A button of an option the question names in its words: answers with that option's text (TC#147).
     nonisolated static let answerActionPrefix = "cockpit.answer."
     /// The answers behind those buttons, in their order; the banner carries them, the page key stays.
     nonisolated static let textAnswersKey = "textAnswers"
@@ -128,6 +129,8 @@ enum CockpitQuestionChoiceNotifications {
 
     private static var registering: Task<Void, Never>?
 
+    /// The categories every registration keeps. Each write replaces the whole set: the limit switch's
+    /// "Konto wechseln" lost its category at the first question page (TC#118 review).
     static var fixedCategories: Set<UNNotificationCategory> {
         Set([
             CockpitQuestionNotifications.category, CockpitQuestionNotifications.goalWaitCategory,

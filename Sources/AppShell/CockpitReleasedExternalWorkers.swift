@@ -28,6 +28,7 @@ extension CockpitRootView {
                   CockpitRemovedWorktrees.isReportedExternalWorker(session, receipt: receipt),
                   let report = receipt.report, let outcome = DelegationOutcome(reported: report.outcome),
                   outcome != .success else { continue }
+            // TC#113: the cancelled board intake 7215D2CA kept its CLI on Inhouse without any logged reason.
             if let hold {
                 CockpitReleasedWorkers.noteHold(session.id, delegation: id, outcome: outcome.rawValue, reason: hold)
                 continue

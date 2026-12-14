@@ -1,6 +1,10 @@
 import CoreDomain
 import Foundation
 
+/// When a follow-up step may start (TC#344): after another ticket is accepted, or once an address answers
+/// publicly ("Link setzen, sobald die Domain öffentlich ist"). A condition the Cockpit cannot check is `manual`:
+/// the ticket still exists, its lead starts it. A step that is a prerequisite of another ticket (TC#392) waits on
+/// nothing: it starts at once and the other ticket carries the dependency, never the reverse cycle.
 public enum BoardFollowUpCondition: Codable, Equatable, Sendable {
     case ticketDone(BoardIssueReference)
     case prerequisite(of: BoardIssueReference)
@@ -35,6 +39,7 @@ public struct BoardFollowUp: Codable, Equatable, Sendable {
     public var condition: BoardFollowUpCondition
     /// Files the step may change: the line's own, else the reporting delegation's.
     public var ownedFiles: [String]
+    /// The files the line itself names (`Dateien:`), for the duplicate check (TC#414); nil in older entries.
     public var namedFiles: [String]?
     public var createdAt: Date
     /// The ticket made for it; nil until the board pass created it.
@@ -62,6 +67,11 @@ public struct BoardFollowUp: Codable, Equatable, Sendable {
     }
 }
 
+/// TC#344, gap 1: a follow-up step never lives only in a report's prose. A report line
+/// `Folgeschritt: <was> | wenn: <Bedingung> [| Dateien: `a`, `b`]` becomes a board ticket in „Briefing“ with a
+/// complete briefing and the label `grund:bedingung`; once its condition holds the Cockpit moves it to „Bereit“
+/// and starts it over the start button's own path, without a lead turn. Pure: the caller reads reports, the
+/// board and the network.
 public enum BoardFollowUps {
     public static let linePrefix = "folgeschritt:"
     public static let conditionLabel = BoardLabel.blockReasonPrefix + BoardLabel.waitingForCondition
@@ -72,13 +82,20 @@ public enum BoardFollowUps {
     public static let perReport = 5
     /// A condition still open, or a fired ticket never started, after this goes back to the lead.
     public static let maxWait: TimeInterval = 7 * 24 * 60 * 60
+    /// Words that make a `#12` in a condition the ticket to wait for; a bare reference counts as well.
     static let ticketWords = ["nach", "abnahme", "abgenommen", "erledigt", "umgesetzt", "geschlossen"]
+    /// A ticket right after a prerequisite word is the one waiting on the step (TC#392: „vor #12“, „Voraussetzung
+    /// für #12“, „blockiert #12“, „bevor #12 abgenommen ist“). Only these switch; with „nach“ in the words it
+    /// stays an ordinary follow-up, and so does a negated or „erst“ phrasing („nicht vor #12“ means wait), so a
+    /// misread never drops a real one.
     static let prerequisitePattern = #"\b(?:vor|bevor|voraussetzung\w*(?: für| von)|blockiert|blockt)\s+"#
         + #"(?:abnahme(?: von)?\s+)?"# + referencePattern
     static let referencePattern = #"(?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?#(\d+)"#
     /// One follow-up step as a report line names it.
     public typealias Step = (title: String, condition: BoardFollowUpCondition, files: [String])
 
+    /// The follow-up steps a report names (summary and next step), in order, at most `perReport`. A bare `#12`
+    /// refers to `repository`.
     public static func parse(_ texts: [String], repository: String?) -> [Step] {
         var seen = Set<String>()
         var result: [Step] = []
@@ -158,6 +175,7 @@ public enum BoardFollowUps {
         return ("Folgeschritt: " + followUp.title, body)
     }
 
+    /// The comment on the ticket a prerequisite step was made for (TC#392).
     public static func dependencyComment(_ followUp: BoardFollowUp, step: BoardIssueReference) -> String {
         "Abhängigkeit: \(step.text) ist Voraussetzung für dieses Ticket "
             + "(Folgeschritt aus Auftrag \(followUp.delegationID): „\(followUp.title)“)."

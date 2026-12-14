@@ -4,6 +4,11 @@ import SwiftUI
 import Synchronization
 import TerminalSwiftTermAdapter
 
+/// Content-free context for the main-thread stall log (TC#39): what the sidebar scroll view and the
+/// workspace looked like when the main thread stopped answering or stayed busy. Views write only on
+/// change; the stall monitor reads off-main, together with the pointer, the app's window bounds, the
+/// body counters of the main views and the terminal feed. `CockpitPerformanceLog` reads the same
+/// counters once a minute as rates.
 enum CockpitStallDiagnostics {
     struct SidebarScroll: Equatable {
         var contentWidth: Int

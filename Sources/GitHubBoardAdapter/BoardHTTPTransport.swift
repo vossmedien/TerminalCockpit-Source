@@ -38,6 +38,7 @@ public protocol BoardHTTPTransport: Sendable {
     func send(_ request: BoardHTTPRequest) async throws -> BoardHTTPResponse
 }
 
+/// GitHub's rate limit of one resource (`core` for REST, `graphql`) as its last answer said (TC#198).
 public struct BoardRateLimit: Sendable, Equatable {
     public var limit: Int?
     public var remaining: Int
@@ -165,6 +166,9 @@ public struct URLSessionBoardTransport: BoardHTTPTransport {
     }
 }
 
+/// Lab-only transport wrapper returning HTTP 403 with `x-ratelimit-remaining: 0` and a near-future
+/// `x-ratelimit-reset` until `resetAt`, then forwarding to `underlying` (TC#332). Never used outside
+/// explicit isolated lab launches.
 public struct SimulatedRateLimitBoardTransport: BoardHTTPTransport {
     private let underlying: any BoardHTTPTransport
     private let resetAt: Date
@@ -219,6 +223,8 @@ public enum BoardTransportFactory {
     }
 }
 
+/// The adapter follows a redirect itself, on the API host only (#31): URLSession would otherwise
+/// forward the request, headers included, wherever `Location` points.
 private final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
     func urlSession(
         _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse,
@@ -228,6 +234,7 @@ private final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
     }
 }
 
+/// Parses RFC 7231 `Retry-After` values (delta-seconds or HTTP-date) for HTTP 429 refusals (TC#225).
 private enum BoardRetryAfter: Equatable {
     case deltaSeconds(TimeInterval)
     case httpDate(Date)

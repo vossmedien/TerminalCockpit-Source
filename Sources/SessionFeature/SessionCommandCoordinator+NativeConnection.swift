@@ -19,6 +19,7 @@ public extension SessionCommandCoordinator {
         guard let native = sessionCommander as? any CodexNativeQuestionConnecting else {
             throw CodexInstructionSourceError.runtimeUnavailable
         }
+        // Pre-trust the project/worktree in config.toml so Codex starts without a trust prompt (TC#270).
         await CodexWorkspaceTrust.trust(
             workingDirectory, codexHomePath: sessionCommander.runtime.environment["CODEX_HOME"],
         )
@@ -90,6 +91,11 @@ public extension SessionCommandCoordinator {
     }
 }
 
+/// Codex CLI asks once per folder/worktree whether to trust it; CLI `-c` overrides do not suppress
+/// that prompt (measured on codex-cli 0.174.0), whereas `[projects."<realpath>"]` with
+/// `trust_level = "trusted"` in `$CODEX_HOME/config.toml` starts straight into the composer (TC#270).
+/// Only a Cockpit-managed account home gets the entry, and only for the started folder; the user's own
+/// `~/.codex/config.toml` is never written, so an existing-local account keeps the marked Return fallback.
 public enum CodexWorkspaceTrust {
     private static let lock = NSLock()
     public static let userCodexHome = FileManager.default.homeDirectoryForCurrentUser

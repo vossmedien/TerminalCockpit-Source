@@ -2,6 +2,10 @@ import CockpitInboxFeature
 import Foundation
 import SessionInsightFeature
 
+/// TC#229: `cockpit_board_pulse` gives a project lead its board pulse: `RUHIG` or one `HANDLUNG:` line per ticket
+/// with its next command. The app derives it in its board slot and writes `board-pulse.json` beside the inbox
+/// (`Sources/AppShell/CockpitBoardPulse.swift`); the helper only reads it, for the caller's own project: the
+/// session's project, else the board project whose folder holds `cwd`. No GitHub read.
 extension DelegationMCPServer {
     /// The whole catalog this server offers; the scheduling tools depend on the coordinator binding.
     var toolCatalog: [[String: Any]] {

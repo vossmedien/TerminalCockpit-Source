@@ -27055,18 +27055,18 @@
         }
       }
     },
-    "Hostregel: „%@“ (PID %@) läuft lokal%@, während dieser Mac zu %lld %% belegt ist (Grenze 80 %%). Schwere Builds und Tests über `~/bin/build-host-run -- <befehl>` starten; das Cockpit beendet nichts.": {
+    "Hostregel: „%@“ (PID %@) läuft lokal%@, während dieser Mac zu %lld %% belegt ist (Grenze 80 %%). Schwere Builds und Tests über `~/bin/inhouse-run -- <befehl>` starten; das Cockpit beendet nichts.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hostregel: „%@“ (PID %@) läuft lokal%@, während dieser Mac zu %lld %% belegt ist (Grenze 80 %%). Schwere Builds und Tests über `~/bin/build-host-run -- <befehl>` starten; das Cockpit beendet nichts."
+            "value": "Hostregel: „%@“ (PID %@) läuft lokal%@, während dieser Mac zu %lld %% belegt ist (Grenze 80 %%). Schwere Builds und Tests über `~/bin/inhouse-run -- <befehl>` starten; das Cockpit beendet nichts."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Host rule: “%@” (PID %@) is running locally%@ while this Mac is %lld %% busy (limit 80 %%). Start heavy builds and tests via `~/bin/build-host-run -- <command>`; the cockpit ends nothing."
+            "value": "Host rule: “%@” (PID %@) is running locally%@ while this Mac is %lld %% busy (limit 80 %%). Start heavy builds and tests via `~/bin/inhouse-run -- <command>`; the cockpit ends nothing."
           }
         }
       }
@@ -52318,12 +52318,12 @@
         }
       }
     },
-    "z. B. TerminalCockpit, Example Studio, SwiftUI": {
+    "z. B. TerminalCockpit, Vossmedien, SwiftUI": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "e.g. TerminalCockpit, Example Studio, SwiftUI"
+            "value": "e.g. TerminalCockpit, Vossmedien, SwiftUI"
           }
         }
       }

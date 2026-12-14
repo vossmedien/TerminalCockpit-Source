@@ -22,6 +22,8 @@ extension CockpitRootView {
         }.value
     }
 
+    /// A worker's link keeps the folder it was launched in: its lead stays bound after the move (TC#107).
+    /// Only the launch folder itself is mapped, also across a second move; a link to another folder is not.
     static func recordWorkerRelocation(
         of tile: SessionID, from old: String, to fallback: String, links: CockpitWorkerLinks = .shared,
     ) {
@@ -66,6 +68,9 @@ extension CockpitRootView {
         return adopted
     }
 
+    /// Claude keeps a conversation under its folder's name (`ClaudeTranscriptStore`): a tile moved out of a
+    /// removed folder takes it along, else it can neither resume nor hand over (TC#99). `former` are the
+    /// folders the tile ran this conversation in; the original stays. Nil for a tile without Claude thread.
     func carryClaudeTranscript(
         _ session: WorkspaceSession, from former: [String],
     ) async -> ClaudeHandoffArchive.TranscriptAvailability? {

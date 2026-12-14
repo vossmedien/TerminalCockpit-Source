@@ -5,6 +5,9 @@ import GitWorkspaceAdapter
 import ProjectFeature
 import ReleaseChannelFeature
 
+/// TC#346: queue entries the base already delivered leave the release queue by themselves. On 11.12.2026 eight
+/// entries of 06./07.12. still waited: four commits already in `origin/main`, the rest of tickets closed after
+/// their content came in another way. Only proven facts retire an entry; an unknown read keeps it.
 enum CockpitReleaseDeliveredEntries {
     static let actor = "cockpit:release-queue-watch"
 
@@ -18,6 +21,12 @@ enum CockpitReleaseDeliveredEntries {
         var tickets: Set<Int> = []
     }
 
+    /// The tickets an entry is bound to, first match wins: the ticket its branch names (`…board-<n>…`), the
+    /// board binding of the delegation its worker branch names (`cockpit/<provider>-<id>`) in this repository,
+    /// else the tickets the lead's acceptance names (`TC#320`, `#320`). The last covers entries whose binding
+    /// left the book (`keptBound`) or never existed, like `9b0d84ed0` on `cockpit/claude-6a9436e0` (TC#346).
+    /// The acceptance is free text: a ticket it merely mentions ("Folge von #200") binds the entry as well, so an
+    /// entry retires by it only once every ticket it names is closed.
     static func tickets(
         of entry: ReleaseQueueEntry, repository: String?, mark: String? = nil, bindings: BoardLeadReservations,
     ) -> Set<Int> {
@@ -36,8 +45,8 @@ enum CockpitReleaseDeliveredEntries {
         return tickets(ofAcceptance: entry.acceptedBy, mark: mark)
     }
 
-    /// The initials of a repository's name words from its slug or remote URL, `exampleorg/TerminalCockpit` or
-    /// `git@github.com:exampleorg/TerminalCockpit.git` → `TC`; nil below two letters. The board slug is lowercase.
+    /// The initials of a repository's name words from its slug or remote URL, `vossmedien/TerminalCockpit` or
+    /// `git@github.com:vossmedien/TerminalCockpit.git` → `TC`; nil below two letters. The board slug is lowercase.
     static func mark(ofRepository slug: String) -> String? {
         var name = slug.split(whereSeparator: { $0 == "/" || $0 == ":" }).last.map(String.init) ?? slug
         if name.lowercased().hasSuffix(".git") {
@@ -62,6 +71,9 @@ enum CockpitReleaseDeliveredEntries {
         return String(last).lowercased()
     }
 
+    /// The tickets of this repository a lead's acceptance names: `#<n>`, or `<mark>#<n>` with this repository's
+    /// project mark (`TC#320` for TerminalCockpit). A foreign reference (`owner/repo#12`, `adpilot#5`, `AP#5`)
+    /// names none.
     static func tickets(ofAcceptance text: String, mark: String?) -> Set<Int> {
         let pattern = #"(?<![\w/#])(?:[A-Z]{1,4})?#[0-9]{1,6}(?![\w])"#
         var tickets: Set<Int> = []

@@ -5,6 +5,12 @@ import Foundation
 import GitHubBoardAdapter
 import OrchestrationFeature
 
+/// TC#169: the book of tickets admitted for a delegation (`board-lead-bindings.json` in the app support
+/// folder) and its binding in the 60 s board slot. Admission reserves a ticket before anything else awaits;
+/// the slot writes binding and "In Arbeit" through `BoardWorkflow.start` once the receipt names the worker's
+/// session. The book survives a restart, a missing or broken file reads as empty and never holds the slot.
+/// TC#202: a lead's decision with `ticket` reserves a delegation that ran unbound (`reserveLate`); the slot binds
+/// it the same way, with `BoardStartRule.late` and the worker it ran with.
 @MainActor
 final class CockpitBoardLeadBindings {
     static let shared = CockpitBoardLeadBindings()
@@ -53,6 +59,8 @@ final class CockpitBoardLeadBindings {
         Task.detached(priority: .utility) { await writer.write(snapshot, generation: next) }
     }
 
+    /// Why a click or auto-start may not start this ticket: a lead's order reserved it, or the work in
+    /// progress together with unmirrored reservations and in-flight starts fills the WIP limit (TC#312).
     func clickHold(
         _ entry: BoardOverviewEntry, among entries: [BoardOverviewEntry],
         limits: BoardWIPLimitSettings = CockpitBoardWIPLimitStore.load(),
@@ -193,6 +201,7 @@ extension CockpitRootView {
             guard let lead, let id = UUID(uuidString: lead) else { return }
             CockpitWorkerLinks.shared.queue(text, for: SessionID(rawValue: id), sender: .cockpit)
         }
+        // TC#199: below 20 % the reserve gate admits this full tick at most every 10 min; bindings are not gated.
         if bound, CockpitBoardReserveGate.shared.admitsFullPass() {
             await CockpitBoardComposition.shared.tick()
         }
@@ -200,6 +209,10 @@ extension CockpitRootView {
 }
 
 extension CockpitRootView {
+    /// TC#202: checks the ticket a lead's decision binds late and reserves it before the decision is recorded, as
+    /// admission does. Nil without `ticket` or when the delegation already holds it; a returned reservation is
+    /// released when the decision is not recorded. A project off the board, an unread board, a delegation without
+    /// worker session or a ticket the delegation may not take refuse, and nothing is reserved.
     func reserveLateBoardTicket(
         _ input: InboxLeadDecision, of delegationID: String, in project: ProjectID, lead: String,
     ) async throws -> BoardIssueReference? {

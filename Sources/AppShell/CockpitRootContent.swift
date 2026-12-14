@@ -114,6 +114,9 @@ extension CockpitRootView {
             CockpitRootToolbarRegion(root: self, mode: mode)
                 .customizationBehavior(.reorderable)
         }
+        // No `.toolbarBackground` here: SwiftUI hosts it as a view across the whole titlebar, and AppKit
+        // treats that view as covering the drag area, so the window could not be moved (TC#108).
+        // `CockpitWindowChrome` keeps the titlebar opaque instead.
         .onChange(of: focusedSessionID, initial: true) { _, focusedSessionID in
             if focusedSessionID != nil {
                 searchFieldFocused = false

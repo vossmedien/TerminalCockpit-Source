@@ -21,6 +21,13 @@ extension CodexPersistentAppServer {
             )
             return RetainedLaunch(record: record, token: token, executable: attachedExecutable, existing: existing)
         } catch CodexManagedServerError.unavailable where existing != nil {
+            // The retained backend was started with another profile (for example before an
+            // account transfer) and cannot serve this launch (PS5ModBridge, 30.10.2026). Its
+            // receipt names the exact process; stop only that identity, prove the host released
+            // it, then start fresh. This server already holds the controller lock, so the shared
+            // stop path cannot take it a second time.
+            // Only a readable token whose profile binding differs proves the mismatch; the host's
+            // process must be the one the receipt names.
             guard let record, record.identity.pid == existing, store.hasValidToken,
                   await stopMismatchedRetained(record.identity, store: store) else {
                 throw CodexManagedServerError.unavailable

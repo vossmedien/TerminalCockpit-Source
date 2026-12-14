@@ -7,6 +7,7 @@ extension CompanionEnvironment {
         let sync = sync
         let commands = commands
         let presence = sync.presence
+        // The lease goes up beside the first read: the Mac reads every second while it holds (TC#59).
         Task { await presence.handle(.foreground) }
         Task { await commands.recordShownReceiptNotices() }
         await sync.start()

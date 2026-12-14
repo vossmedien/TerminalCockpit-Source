@@ -6,7 +6,7 @@ enum TaskArtifactCleanupRemoteScript {
 
     import contextlib, fcntl, importlib.machinery, importlib.util, pwd, socket
     user_home = pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir)
-    janitor_path = user_home / 'buildHost/toolchains/bin/buildHost-cleanup'
+    janitor_path = user_home / 'inhouse/toolchains/bin/inhouse-cleanup'
 
     def devices():
         output = run(['/usr/bin/xcrun', 'simctl', 'list', 'devices', '--json'])
@@ -42,13 +42,13 @@ enum TaskArtifactCleanupRemoteScript {
 
     def remote():
         global mutating
-        if socket.gethostname().split('.')[0].lower() != 'build-host':
-            raise OSError('Falscher Build-Host; kein Effekt')
+        if socket.gethostname().split('.')[0].lower() != 'macbookpro2026':
+            raise OSError('Falscher Inhousehost; kein Effekt')
         kind = a['kind']
         if kind == 'scratch':
-            allowed_parent = user_home / 'buildHost/scratch'
+            allowed_parent = user_home / 'inhouse/scratch'
         elif kind == 'ssdScratch':
-            allowed_parent = pathlib.Path('/Volumes/Daten/BuildHost/Scratch')
+            allowed_parent = pathlib.Path('/Volumes/Daten/Inhouse/Scratch')
             if a['identity']['volumeUUID'] != 'ECA41777-8BB8-4520-A6EF-15102996F14B':
                 raise OSError('Ungebundene SSD; kein Effekt')
         elif kind == 'simulator':
@@ -56,7 +56,7 @@ enum TaskArtifactCleanupRemoteScript {
             if p.name != a['simulatorID']:
                 raise OSError('Simulatorpfad stimmt nicht mit exakter UDID überein')
         else:
-            raise OSError('Nicht unterstützte BuildHostobjektklasse')
+            raise OSError('Nicht unterstützte Inhouseobjektklasse')
         if p.parent != allowed_parent or os.path.realpath(p.parent) != str(p.parent):
             raise OSError('Kein direkt zugeordnetes Objekt oder umgebundene Eltern')
         installed = [pathlib.Path('/Applications/Terminal Cockpit.app'),

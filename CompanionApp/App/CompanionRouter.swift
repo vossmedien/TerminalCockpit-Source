@@ -21,6 +21,7 @@ final class CompanionRouter {
     /// The question a tapped notification or card opens, to answer it right away.
     var answeringQuestionID: String?
     var showsVoice = false
+    /// The quota sheet over "Jetzt" (TC#131).
     var showsQuota = false
 
     /// A conversation has its own field; the bar steps aside and the tabs with it.

@@ -119,6 +119,10 @@ extension OpenCodeSessionSupport {
         }.value
     }
 
+    /// Ends the background services an earlier run left in this app's own account homes (3.11.2026).
+    /// The whole sweep is bounded (`OpenCodeOrphanedServices.timeout`): a hanging `ps`/`lsof` ends at
+    /// the deadline and nothing is killed, so the window start can wait for it. Only the primary window
+    /// runs it: at start (`OpenCodeStartupOrder`) and in the orphan sweep (`sweepOrphanProcesses`).
     static func reapOrphanedServices(
         accountsRoot: URL? = nil,
         listing: @escaping OpenCodeOrphanedServices.Listing = OpenCodeOrphanedServices.liveListing,
@@ -257,6 +261,9 @@ extension OpenCodeSessionSupport {
         )
     }
 
+    /// The tiles whose state home holds a service registry, with that registry's environment (as in
+    /// `removeOrphan`). The CLI writes `state/opencode/service.json` when a tile's service starts
+    /// (18.11.2026: 10 running services, 14 such files, 133 tile folders); `service status` decides.
     static func startedTileRegistries(
         accountsRoot: URL, environment: [String: String],
     ) -> [OpenCodeRestartInterrupt.Tile] {

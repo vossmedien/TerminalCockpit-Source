@@ -60,6 +60,8 @@ extension CockpitRootView {
         await flushCompletionAnnouncements()
         await reportOrphanedAccountSessions(automation)
         await runInboxHygiene()
+        // Actions before the list: an archived entry leaves it in this pass, not the next (TC#138); an
+        // answer leaves it once delivered, its wake brings the next pass.
         await runInboxActions()
         await publishInboxDecisions()
         return true
@@ -116,6 +118,8 @@ extension CockpitRootView {
         case let .delegation(id): taskID = nil; sourceID = id
         default: taskID = nil; sourceID = nil
         }
+        // A declared Claude dialog is one occurrence (its tool-use ID) on every page: the page key came
+        // and went with the screen and split it into two inbox entries 10 s apart (13.10.2026).
         return .init(
             provider: automationProvider(for: session.accountID), occurrenceID: occurrenceID,
             accountID: session.accountID, projectID: session.projectID,

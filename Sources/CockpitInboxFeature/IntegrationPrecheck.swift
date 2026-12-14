@@ -50,7 +50,7 @@ public struct IntegrationPrecheck: Codable, Equatable, Sendable {
         self.visual = visual
     }
 
-    /// One line for the lead: "Vorchecks: Merge ok (…) / Diff ok / Tests belegt @sample [/ Sicht belegt]".
+    /// One line for the lead: "Vorchecks: Merge ok (…) / Diff ok / Tests belegt @abc1234 [/ Sicht belegt]".
     public var summary: String {
         "Vorchecks: " + [merge, diff, tests, visual].compactMap { $0?.label }.joined(separator: " / ")
     }
@@ -218,7 +218,11 @@ public struct IntegrationPrecheck: Codable, Equatable, Sendable {
 }
 
 public extension IntegrationPrecheck {
+    /// The hard gates: missing live evidence for deploy or host work (TC#344, `LiveEndState`), and a proven merge
+    /// conflict of the reviewed revision refuses `accepted` in review;
+    /// every other precheck stays a hint. A delivery acceptance is not gated, since integration may resolve it.
     static func acceptanceBlock(_ decision: LeadHandbackDecision, for receipt: LeadHandbackReceipt) -> String? {
+        // TC#344: work on a deploy or host state is accepted against its observed live end state (`LiveEndState`).
         if receipt.deliverySubmission == nil, decision.sourceRevision == receipt.sourceRevision,
            let live = LiveEndState.refusal(
                accepting: decision.outcome == .accepted, criteria: receipt.contract.acceptanceCriteria,
